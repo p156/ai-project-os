@@ -5,10 +5,13 @@
 ### 1.1 システム名称
 仮称：AI Project OS
 
-### 1.2 目的
-AI Project OSは、人間とAIエージェントが長期間にわたって同一のプロジェクトを継続できるようにするための、個人向けプロジェクト知識基盤である。
+### 1.2 利用形態
+本システムは完全個人利用専用とする。利用者は1名のみとし、SaaS化、第三者提供、組織利用、共同編集、マルチテナント、課金、ユーザー招待、RBACは設計対象としない。
 
-AIとの会話そのものを中心に据えず、以下を独立したデータとして管理する。
+### 1.3 目的
+人間とAIエージェントが長期間にわたり同一プロジェクトを継続できる、個人用のプロジェクト知識基盤を構築する。
+
+管理対象：
 
 - Project
 - Goal
@@ -19,108 +22,45 @@ AIとの会話そのものを中心に据えず、以下を独立したデータ
 - Note
 - Activity
 
-これらをAIエージェントから検索・参照・更新可能にする。
+基本思想は「AIが記憶する」のではなく「AIが必要な記憶を取りに行ける」環境を作ることである。
 
-### 1.3 基本コンセプト
-「AIが記憶する」のではなく、「AIが必要な記憶を取りに行ける」環境を作る。
+### 1.4 実行方式
+Windows上で単体アプリケーションとして利用できることを優先する。
 
-AIエージェントそのものに長期記憶を依存せず、プロジェクト情報はAI Project OS側で保持する。AIは必要な情報を検索して作業し、その結果を再びシステムへ記録する。
-
-### 1.4 基本サイクル
+最終的な配布形態はWindows実行ファイル（EXE）を目標とする。EXE起動時にローカルHTTPサーバーを開始し、Web UIをブラウザまたはアプリ内WebViewで表示する。
 
 ```text
-Project
-  ↓
-Goal
-  ↓
-Task
-  ↓
-Work
-  ↓
-Decision / Context / Artifact
-  ↓
-Knowledge
-  ↓
-AI Agent
-  ↓
-Work
-  ↓
-Knowledge更新
+AIProjectOS.exe
+  │
+  ├─ Python Application
+  │   ├─ Local HTTP API
+  │   ├─ Web UI
+  │   ├─ MCP Server
+  │   ├─ Context Engine
+  │   └─ Storage Service
+  │
+  ├─ SQLite
+  └─ data/
+      └─ artifacts/
 ```
+
+MVPではDockerおよびPostgreSQLを必須としない。
 
 ### 1.5 Source of Truth
-プロジェクト情報の正本はAI Project OSとする。AIエージェントのチャット履歴は正本として扱わない。
+構造化データの正本はローカルDatabaseとする。Artifact本体はローカルストレージへ保存する。AIのチャット履歴は正本として扱わない。
 
-優先順位：
+### 1.6 コアデータ
+Project、Goal、Task、Context、Decision、Artifact、Note、ActivityをコアEntityとする。
 
-1. Structured Database
-2. Artifact Storage
-3. Knowledge Document
-4. External Note
-5. AI Chat History
-
-重要な仕様変更や意思決定はDecisionとして記録する。
-
-### 1.6 コアデータモデル
-
-#### Project
-すべての情報の所属単位。
-
-#### Goal
-達成したい状態。親子関係による階層構造を持つ。
-
-#### Task
-Goalを実現するための具体的作業。
-
-#### Context
-AIおよび人間がプロジェクトを理解するための前提・制約・背景・調査結果等。
-
-#### Decision
-確定した意思決定。決定内容、理由、日時、関連情報、状態、変更履歴を保持する。
-
-#### Artifact
-設計書、Markdown、PDF、表計算、JSON、画像、音声、動画、ソースコード等の成果物。
-
-#### Note
-構造化する前のメモやアイデアを保持する。
-
-#### Activity
-人間およびAIによる操作・作業履歴。
+Decisionは上書きで履歴を消さず、状態遷移と置換関係を保持する。
 
 ### 1.7 AI Context Engine
-AI Context Engineは、AIから要求された内容に応じて関連情報を収集し、AIが処理しやすいContext Packageを生成する。
+ユーザー要求に関連するProject情報を選択し、AI向けContext Packageへ組み立てる。
 
-処理：
+全Projectデータを毎回渡さず、Goal、Task、Decision、Context、Artifact、Activityから関連情報を選択する。
 
-1. Project Identification
-2. Intent Analysis
-3. Goal Retrieval
-4. Task Retrieval
-5. Decision Retrieval
-6. Context Retrieval
-7. Artifact Retrieval
-8. Activity Retrieval
-9. Relevance Scoring
-10. Context Assembly
-
-全データを毎回AIへ渡すのではなく、要求に関連する情報のみを選択する。
-
-### 1.8 AI Gateway
-AI接続部分を抽象化し、特定のAIサービスに依存しない。
-
-```text
-AI Project OS
-      │
-      ▼
- AI Gateway
-      │
-      ├── MCP
-      ├── REST API
-      └── Future Adapter
-              │
-              ▼
-       External AI Agent
-```
+### 1.8 AI接続
+MCPを主要なAI接続方式とする。特定AIサービスにデータ保存を依存しない。
 
 想定接続先：
 
@@ -130,106 +70,47 @@ AI Project OS
 - その他MCP対応AI
 
 ### 1.9 AI操作権限
+単一ユーザーであってもAI操作の安全境界は維持する。
 
-#### READ
-参照のみ。AIが実行可能。
+- READ：参照
+- WRITE：通常の追加・更新。Activityを記録
+- PROTECTED_WRITE：破壊的・重要な変更。ユーザー承認必須
 
-#### WRITE
-記録可能だがActivity Logへ履歴を残す。
+### 1.10 データ配置
+標準ではアプリケーション用データディレクトリへ保存する。
 
-#### PROTECTED WRITE
-重要な変更。ユーザー確認を必要とする。
+将来、Artifact保存先およびバックアップ先としてNASパスを指定可能にする。NAS上でアプリ本体を常時稼働させることはMVP要件としない。
 
-対象例：
-
-- Decision確定
-- Project削除
-- Goal削除
-- Artifact削除
-- 大規模なTask変更
-- 既存Decisionの置換
-
-### 1.10 ローカルファースト
-初期版はWindows PC上のDocker環境で動作させる。
-
-```text
-Windows PC
-└── Docker
-    ├── Web UI
-    ├── Backend
-    ├── MCP Server
-    ├── Database
-    └── Storage
-```
-
-将来的にはNAS上のDockerへ移行し、PC停止中でも利用可能な構成を目標とする。
-
-### 1.11 Obsidianとの役割分担
-AI Project OSは構造化データ、Goal、Task、Decision、Artifact、Activity、AI Contextを管理する。
-
-Obsidianは人間向けノート、アイデア、長文メモ、Markdown閲覧、Knowledge Baseとして利用する。
-
-必要に応じて同期機能を追加する。
+### 1.11 Obsidian
+Obsidian連携はMVP対象外とする。将来必要になった場合、Markdown Export/Importまたは同期機能として追加する。
 
 ### 1.12 MVP
-
-#### Core
-- Project
-- Goal
-- Task
-- Context
-- Decision
-- Artifact
+- Project / Goal / Task
+- Context / Decision / Artifact / Note
 - Activity
-
-#### UI
-- Dashboard
-- Project一覧
-- Project詳細
-- Goal Tree
-- Task一覧
-- Context
-- Decision Log
-- Artifact Browser
-- Activity Timeline
-- Search
-
-#### AI
+- Keyword Search
+- Web UI
+- Local HTTP API
 - MCP Server
-- Project Search
-- Goal Search
-- Task Search
-- Context Search
-- Decision Search
-- Artifact Search
-- Context Package生成
+- AI Context Package
+- SQLite
+- Local Artifact Storage
+- Backup / Export
+- Windows EXE化
 
-#### AI Write
-- Task更新
-- Context追加
-- Decision候補作成
-- Artifact登録
-- Activity登録
-
-#### Infrastructure
-- Docker
-- PostgreSQL
-- Local File Storage
-- Backup
-
-### 1.13 MVP対象外
-- CRM
+### 1.13 明示的な対象外
+- 複数ユーザー
+- Organization / Team / Workspace
+- RBAC
+- ユーザー招待
+- マルチテナント
+- SaaS
 - 課金
-- 企業管理
-- 複雑なユーザー権限
-- ビデオ会議
-- チャットサービス
-- 音声通話
-- 売上管理
-- 会計
-- 人事管理
+- CRM
+- 会計・人事
+- 独自チャット・通話
+- Docker必須運用
+- PostgreSQL必須運用
 
 ### 1.14 最終目標
-「どのAIを使用しても、プロジェクトの続きを開始できる状態」を実現する。
-
-AIはProject、Goal、Task、Decision、Context、Artifact、Activityを必要に応じて取得し、前回の作業地点から作業を継続する。作業結果は再びシステムへ保存し、次回以降のAIが利用できる状態にする。
+ユーザーがAIに「このプロジェクトの続きをやって」と依頼したとき、AIがローカルのProject情報を取得して前回の作業地点を把握し、作業結果を再び同じ知識基盤へ保存できる状態を完成形とする。
