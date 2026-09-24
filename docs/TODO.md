@@ -1,0 +1,1017 @@
+# AI Project OS — Implementation TODO
+
+> このファイルは実装作業の進捗管理用チェックリストである。
+> 設計上の根拠は `docs/01_overview.md` 〜 `docs/13_implementation-plan.md` を参照する。
+>
+> 原則：上位Phaseの完了条件を満たしてから次Phaseへ進む。ただし、独立して検証できるテスト・ドキュメント整備は並行してよい。
+
+## 進捗ルール
+
+- [ ] 未着手
+- [x] 完了
+- 作業途中の項目は、必要に応じて子チェックボックスで進捗を分解する。
+- 「実装した」だけでは完了にしない。該当するValidation、Error Handling、Test、Security確認、Documentation更新まで含めて完了とする。
+- 設計変更が必要になった場合は、コードだけを変更せず対応する `docs/*.md` も更新する。
+- MVP外の機能は、MVP完了まで原則として着手しない。
+
+---
+
+# Phase 0 — Technical Spike
+
+## 目的
+
+本体機能を大量に実装する前に、Windowsローカルアプリとして成立するかを検証する。
+
+## 0.1 Backend最小構成
+
+- [ ] `backend/` を作成する
+- [ ] Python Project設定を作成する
+- [ ] FastAPIを導入する
+- [ ] Uvicornを導入する
+- [ ] 最小Application Entry Pointを作成する
+- [ ] `GET /health` を実装する
+- [ ] `{"status":"ok"}` 相当を返せることを確認する
+- [ ] 起動・終了時に致命的Errorが発生しないことを確認する
+
+**完了条件:** ローカルでBackendを起動し、BrowserまたはHTTP ClientからHealth Checkに成功する。
+
+## 0.2 SQLite Spike
+
+- [ ] SQLite Databaseを作成する
+- [ ] Foreign Keysを有効化する
+- [ ] WAL Modeを検証する
+- [ ] Test Tableを作成する
+- [ ] Insert / Select / Updateを確認する
+- [ ] Transaction Commitを確認する
+- [ ] Transaction Rollbackを確認する
+- [ ] Application再起動後もDataが保持されることを確認する
+
+**完了条件:** SQLiteをApplication Dataとして安全に利用できる基本条件が成立する。
+
+## 0.3 Frontend最小構成
+
+- [ ] `frontend/` を作成する
+- [ ] Frontend Frameworkを確定する
+- [ ] 最小画面を作成する
+- [ ] Production Buildを生成できるようにする
+- [ ] Build済みStatic AssetsをFastAPIから配信する
+- [ ] `GET /` で画面が表示されることを確認する
+- [ ] Release利用時にNode.js Development Serverが不要であることを確認する
+
+**完了条件:** FastAPI単体からBuild済みWeb UIを表示できる。
+
+## 0.4 Windows User Data Directory
+
+- [ ] Windows User Data Directory取得処理を実装する
+- [ ] `%LOCALAPPDATA%\AIProjectOS` 相当へData Rootを作成する
+- [ ] `data/` を作成する
+- [ ] `artifacts/` を作成する
+- [ ] `backups/` を作成する
+- [ ] `logs/` を作成する
+- [ ] `temp/` を作成する
+- [ ] `runtime/` を作成する
+- [ ] Application DirectoryとUser Data Directoryが分離されていることを確認する
+
+## 0.5 Browser Auto Open
+
+- [ ] Local Server起動完了を判定する
+- [ ] Health Check成功後に既定Browserを開く
+- [ ] 起動前にBrowserが開かないことを確認する
+- [ ] Browser Auto Openを無効化できる余地を残す
+- [ ] Port変更時も正しいURLを開けることを確認する
+
+## 0.6 PyInstaller Spike
+
+- [ ] PyInstaller設定を追加する
+- [ ] One-folder形式でBuildする
+- [ ] FastAPIを同梱する
+- [ ] Frontend Static Assetsを同梱する
+- [ ] SQLite利用を確認する
+- [ ] User Data Directoryへの書込みを確認する
+- [ ] Build後のEXEからBrowser UIを表示する
+- [ ] Python未導入環境で起動確認する
+- [ ] Node.js未導入環境で起動確認する
+
+## 0.7 Single Instance
+
+- [ ] Windows Mutex等の方式を選定する
+- [ ] 1つ目のInstanceを正常起動する
+- [ ] 2つ目のInstanceを検出する
+- [ ] 2つ目から既存UIを開けるようにする
+- [ ] 2つ目のProcessを安全に終了する
+- [ ] 異常終了後のStale状態で起動不能にならないことを確認する
+
+## 0.8 System Tray
+
+- [ ] Tray Libraryを選定する
+- [ ] Tray Iconを表示する
+- [ ] Open操作を実装する
+- [ ] Exit操作を実装する
+- [ ] Browserを閉じてもBackendが継続することを確認する
+- [ ] PyInstaller版でもTrayが動作することを確認する
+
+## 0.9 MCP Spike
+
+- [ ] MCP SDKを選定・導入する
+- [ ] Transport方式を検証する
+- [ ] 最小MCP Serverを作成する
+- [ ] `ping` または `get_app_info` Toolを作成する
+- [ ] AI ClientからToolを呼び出す
+- [ ] Tool Resultを正常取得する
+- [ ] Packaging後のMCP接続方式を検証する
+- [ ] MCPをApplication内蔵にするか別EXEにするか判断する
+
+## Phase 0 Gate
+
+- [ ] EXEからFastAPIが起動する
+- [ ] BrowserでFrontendが表示される
+- [ ] SQLiteへ保存できる
+- [ ] 再起動後もDataが残る
+- [ ] 二重起動を防止できる
+- [ ] Trayから終了できる
+- [ ] MCP Clientから最小Toolを呼べる
+- [ ] Python未導入環境で動作する
+- [ ] Node.js未導入環境で動作する
+- [ ] Phase 0で判明したArchitecture変更を設計書へ反映する
+
+---
+
+# Phase 1 — Foundation / Core / Database
+
+## 1.1 Project基盤
+
+- [ ] Backend正式Project構成を確定する
+- [ ] `domain/` を作成する
+- [ ] `application/` を作成する
+- [ ] `infrastructure/` を作成する
+- [ ] `api/` を作成する
+- [ ] `mcp/` を作成する
+- [ ] `security/` を作成する
+- [ ] Test Frameworkを設定する
+- [ ] Formatterを設定する
+- [ ] Linterを設定する
+- [ ] Dependency Versionを固定する
+
+## 1.2 Configuration
+
+- [ ] Runtime Configuration Modelを定義する
+- [ ] Data Directory設定を実装する
+- [ ] Artifact Root設定を実装する
+- [ ] Backup Root設定を実装する
+- [ ] Log Level設定を実装する
+- [ ] Browser Auto Open設定を実装する
+- [ ] Secretを通常Configurationへ平文保存しない構造にする
+
+## 1.3 Logging / Request ID
+
+- [ ] Logging初期化を実装する
+- [ ] Log Rotationを実装する
+- [ ] Request IDを生成する
+- [ ] API ErrorとRequest IDを関連付ける
+- [ ] Secret Maskingの基盤を実装する
+- [ ] Authorization / token / password等がLogへ出ないことをTestする
+
+## 1.4 Database Engine
+
+- [ ] SQLite Connection管理を実装する
+- [ ] Foreign Keys ONを強制する
+- [ ] WAL設定を実装する
+- [ ] Transaction境界を定義する
+- [ ] Migration Toolを導入する
+- [ ] Schema Version管理を実装する
+- [ ] 初期Migrationを作成する
+- [ ] Empty DatabaseからSchemaを再現できることをTestする
+
+## 1.5 共通Domain
+
+- [ ] ID生成を共通化する
+- [ ] UTC Timestamp方針を実装する
+- [ ] Status Enum方針を統一する
+- [ ] Domain Validation Errorを定義する
+- [ ] NOT_FOUNDを定義する
+- [ ] VALIDATION_ERRORを定義する
+- [ ] CONFLICTを定義する
+- [ ] INVALID_STATEを定義する
+- [ ] STORAGE_ERRORを定義する
+- [ ] INTERNAL_ERRORを定義する
+
+## 1.6 Activity基盤
+
+- [ ] Activity Entity / Tableを実装する
+- [ ] actorを記録する
+- [ ] operationを記録する
+- [ ] targetを記録する
+- [ ] beforeを記録する
+- [ ] afterを記録する
+- [ ] request_idを記録する
+- [ ] Secret / Binary /巨大本文をActivityから除外する
+- [ ] WRITE失敗時に成功Activityを残さないことを確認する
+
+## 1.7 API Foundation
+
+- [ ] `/api/v1` Prefixを作成する
+- [ ] 共通Validation Error Responseを実装する
+- [ ] 共通Application Error Handlerを実装する
+- [ ] `GET /health` を正式化する
+- [ ] `GET /health/detail` を実装する
+- [ ] OpenAPIが必要以上の内部情報を公開しないことを確認する
+
+## Phase 1 Gate
+
+- [ ] MigrationでDatabaseを構築できる
+- [ ] Transaction Testが通る
+- [ ] Activityを記録できる
+- [ ] API Error Formatが統一されている
+- [ ] Health Checkが成功する
+- [ ] Unit Test基盤が安定している
+
+---
+
+# Phase 2 — Project / Goal / Task
+
+## 2.1 Project
+
+- [ ] Project Entityを実装する
+- [ ] Project Statusを実装する
+- [ ] Project Create Serviceを実装する
+- [ ] Project Get Serviceを実装する
+- [ ] Project List Serviceを実装する
+- [ ] Project Update Serviceを実装する
+- [ ] Project Archive Serviceを実装する
+- [ ] Project APIを実装する
+- [ ] Project Validation Testを作成する
+- [ ] 全Project WRITEがActivityへ残ることを確認する
+
+## 2.2 Goal
+
+- [ ] Goal Entityを実装する
+- [ ] Parent Goalを実装する
+- [ ] Child Goal取得を実装する
+- [ ] Current Stateを実装する
+- [ ] Completion Criteriaを実装する
+- [ ] Priorityを実装する
+- [ ] Goal Create / Update / Move / Archiveを実装する
+- [ ] Goal Tree取得を実装する
+- [ ] 自分自身をParentにできないようにする
+- [ ] 循環参照 `A → B → C → A` を拒否する
+- [ ] 別ProjectのGoalをParentにできないようにする
+
+## 2.3 Task
+
+- [ ] Task Entityを実装する
+- [ ] TODOを実装する
+- [ ] IN_PROGRESSを実装する
+- [ ] BLOCKEDを実装する
+- [ ] COMPLETEDを実装する
+- [ ] CANCELLEDを実装する
+- [ ] Priorityを実装する
+- [ ] Due Dateを実装する
+- [ ] Goal Relationを実装する
+- [ ] State Transition Ruleを確定する
+- [ ] Task Create / Update / Complete / Archiveを実装する
+- [ ] 不正State Transitionを拒否する
+- [ ] 別ProjectのGoalへTaskを関連付けられないことを確認する
+
+## Phase 2 Gate
+
+- [ ] Projectを作成・更新・Archiveできる
+- [ ] Goal Treeを構築できる
+- [ ] Goal Cycleを拒否できる
+- [ ] Taskを作成・更新・完了できる
+- [ ] Cross Project Relationを拒否できる
+- [ ] WRITEがActivityへ記録される
+
+---
+
+# Phase 3 — Decision / Context / Note / Artifact
+
+## 3.1 Decision
+
+- [ ] Decision Entityを実装する
+- [ ] DRAFTを実装する
+- [ ] ACTIVEを実装する
+- [ ] SUPERSEDEDを実装する
+- [ ] REJECTEDを実装する
+- [ ] Decision Create Draftを実装する
+- [ ] Decision Historyを保持する
+- [ ] Supersede Relationを保持する
+- [ ] ACTIVE Decisionを単純上書きしない
+- [ ] Phase 7までProtected State変更を限定する
+
+## 3.2 Context
+
+- [ ] Context Entityを実装する
+- [ ] Context Typeを実装する
+- [ ] Titleを実装する
+- [ ] Contentを実装する
+- [ ] Sourceを実装する
+- [ ] Goal Relationを実装する
+- [ ] Task Relationを実装する
+- [ ] Created Byを実装する
+- [ ] Cross Project Relationを拒否する
+
+## 3.3 Note / Inbox
+
+- [ ] Note Entityを実装する
+- [ ] 未整理状態を表現する
+- [ ] ORGANIZED等の整理済み状態を設計書と整合させる
+- [ ] Note Create / Update / Archiveを実装する
+- [ ] Inbox一覧取得を実装する
+
+## 3.4 Artifact Metadata
+
+- [ ] Artifact Entityを実装する
+- [ ] Artifact Version Entityを実装する
+- [ ] Nameを保持する
+- [ ] Descriptionを保持する
+- [ ] Typeを保持する
+- [ ] MIME Typeを保持する
+- [ ] File Sizeを保持する
+- [ ] SHA-256を保持する
+- [ ] Current Versionを保持する
+- [ ] Goal / Task Relationを保持する
+
+## 3.5 Artifact Storage
+
+- [ ] Application管理Pathを生成する
+- [ ] Project ID単位Directoryを作る
+- [ ] Artifact ID単位Directoryを作る
+- [ ] Version単位Directoryを作る
+- [ ] VersionをImmutableにする
+- [ ] 同一Versionの上書きを禁止する
+- [ ] UploadをTemporary File経由にする
+- [ ] 保存完了前にDBを確定状態にしない
+- [ ] 失敗時Temporary FileをCleanupする
+
+## 3.6 Artifact Security
+
+- [ ] `../` を拒否する
+- [ ] Windows絶対Pathを拒否する
+- [ ] UNC Pathによる脱出を拒否する
+- [ ] Filenameを物理Pathとして信用しない
+- [ ] Reserved Nameを安全に扱う
+- [ ] Upload Size Limitを実装する
+- [ ] Client申告MIMEだけを信用しない
+- [ ] Artifactを自動実行しない
+- [ ] Scriptを自動実行しない
+- [ ] Archiveを自動展開しない
+
+## Phase 3 Gate
+
+- [ ] Decision Draftを作成できる
+- [ ] Contextを登録できる
+- [ ] NoteをInboxへ登録できる
+- [ ] ArtifactをUploadできる
+- [ ] Artifact Versionを追加できる
+- [ ] SHA-256を検証できる
+- [ ] Path Traversal Testが通る
+- [ ] Activityへ変更が残る
+
+---
+
+# Phase 4 — Search / Context Engine
+
+## 4.1 SQLite FTS5検証
+
+- [ ] FTS5利用可否を確認する
+- [ ] ProjectをIndexする
+- [ ] GoalをIndexする
+- [ ] TaskをIndexする
+- [ ] DecisionをIndexする
+- [ ] ContextをIndexする
+- [ ] NoteをIndexする
+- [ ] Artifact MetadataをIndexする
+- [ ] 日本語検索品質を実データで確認する
+- [ ] 日本語検索が不十分な場合のFallback方針を決める
+
+## 4.2 Global Search
+
+- [ ] Search Query Modelを定義する
+- [ ] Search Result Modelを定義する
+- [ ] Result Limitを実装する
+- [ ] Project Filterを実装する
+- [ ] Entity Type Filterを実装する
+- [ ] `GET /search` を実装する
+
+## 4.3 Query Interpreter
+
+- [ ] Keyword抽出を実装する
+- [ ] Decision Hintを実装する
+- [ ] Task Hintを実装する
+- [ ] Artifact Hintを実装する
+- [ ] Recent Hintを実装する
+- [ ] MVPでLLM Query Rewriteへ依存しない
+
+## 4.4 Candidate Retrieval / Ranking
+
+- [ ] Entity Type別Candidate取得を実装する
+- [ ] Base Priorityを実装する
+- [ ] Text Relevanceを実装する
+- [ ] Goal Bonusを実装する
+- [ ] Status Bonusを実装する
+- [ ] Recency Bonusを実装する
+- [ ] ACTIVE Decisionを優先する
+- [ ] IN_PROGRESS Taskを優先する
+- [ ] Query内容に応じたEntity Weightを反映する
+
+## 4.5 Deduplication / Budget
+
+- [ ] Entity ID重複を除去する
+- [ ] Source Relation重複を処理する
+- [ ] Normalized Exact Text重複を処理する
+- [ ] Hash重複を処理する
+- [ ] `max_items` を実装する
+- [ ] `max_characters` を実装する
+- [ ] 上限超過時のTruncation Ruleを定義する
+
+## 4.6 Context Package
+
+- [ ] `build_context_package` Serviceを実装する
+- [ ] Project情報を含める
+- [ ] Goalを含める
+- [ ] ACTIVE Decisionを含める
+- [ ] Relevant Taskを含める
+- [ ] Relevant Contextを含める
+- [ ] Relevant Artifact Metadataを含める
+- [ ] Selection Reasonを保持する
+- [ ] Debug Scoreを保持する
+- [ ] Candidate Countを保持する
+
+## Phase 4 Gate
+
+- [ ] Project情報を横断検索できる
+- [ ] ACTIVE DecisionがDRAFTより優先される
+- [ ] Active Taskが完了Taskより優先される
+- [ ] Goal指定がRankingへ反映される
+- [ ] max_itemsを超えない
+- [ ] max_charactersを超えない
+- [ ] Context Packageを生成できる
+- [ ] Selection Reasonを確認できる
+
+---
+
+# Phase 5 — Web UI
+
+## 5.1 Frontend Foundation
+
+- [ ] Routingを実装する
+- [ ] API Clientを実装する
+- [ ] 共通Error Handlingを実装する
+- [ ] Loading表示を実装する
+- [ ] Toastを実装する
+- [ ] Empty Stateを実装する
+- [ ] Error Panelを実装する
+- [ ] Focus表示を確認する
+- [ ] Semantic HTMLを使用する
+
+## 5.2 App Shell
+
+- [ ] Sidebarを実装する
+- [ ] Headerを実装する
+- [ ] Dashboard Linkを実装する
+- [ ] Projects Linkを実装する
+- [ ] Inbox Linkを実装する
+- [ ] Approvals Link placeholderを実装する
+- [ ] Activity Linkを実装する
+- [ ] Settings Linkを実装する
+- [ ] Global Search入口を実装する
+- [ ] MCP Status placeholderを実装する
+
+## 5.3 Dashboard
+
+- [ ] Recent Projectsを表示する
+- [ ] IN_PROGRESS Tasksを表示する
+- [ ] BLOCKED Tasksを表示する
+- [ ] DRAFT Decisionsを表示する
+- [ ] Recent Activityを表示する
+- [ ] 不要なAnalytics Graphを追加しない
+
+## 5.4 Project UI
+
+- [ ] Project Listを実装する
+- [ ] New Projectを実装する
+- [ ] Project Filterを実装する
+- [ ] Project Overviewを実装する
+- [ ] Project Navigationを実装する
+
+## 5.5 Goal UI
+
+- [ ] Goal Treeを表示する
+- [ ] Goal Detailを表示する
+- [ ] Goal Createを実装する
+- [ ] Goal Editを実装する
+- [ ] Goal Moveを実装する
+- [ ] Related Tasksを表示する
+- [ ] Related Decisionsを表示する
+
+## 5.6 Task UI
+
+- [ ] Task Listを実装する
+- [ ] Status Filterを実装する
+- [ ] Goal Filterを実装する
+- [ ] Priority Filterを実装する
+- [ ] Task Createを実装する
+- [ ] Task Editを実装する
+- [ ] Status変更を実装する
+- [ ] Blocked状態を視覚的に区別する
+
+## 5.7 Decision UI
+
+- [ ] ACTIVE Sectionを実装する
+- [ ] DRAFT Sectionを実装する
+- [ ] HISTORY Sectionを実装する
+- [ ] Statusを色だけに依存させない
+- [ ] Decision Detailを実装する
+- [ ] Decision Draft Reviewを実装する
+
+## 5.8 Context / Inbox UI
+
+- [ ] Context Listを実装する
+- [ ] Context Searchを実装する
+- [ ] Context Filterを実装する
+- [ ] Context Detailを実装する
+- [ ] Inbox Listを実装する
+- [ ] Note Archiveを実装する
+- [ ] Convert機能のMVP採用可否を決定する
+
+## 5.9 Artifact UI
+
+- [ ] Artifact Listを実装する
+- [ ] Upload UIを実装する
+- [ ] Artifact Detailを実装する
+- [ ] Version Historyを実装する
+- [ ] Downloadを実装する
+- [ ] Upload Errorを安全に表示する
+
+## 5.10 Activity / Context Preview
+
+- [ ] Activity Timelineを実装する
+- [ ] Actor Filterを実装する
+- [ ] Operation Filterを実装する
+- [ ] Activity Detailを実装する
+- [ ] AI Context Previewを実装する
+- [ ] Selected Itemを表示する
+- [ ] Selection Reasonを表示する
+- [ ] Item Budgetを表示する
+- [ ] Character Budgetを表示する
+
+## Phase 5 Gate
+
+- [ ] Web UIだけで主要Project Dataを管理できる
+- [ ] ACTIVE / DRAFTを誤認しにくい
+- [ ] Error時にRequest IDを確認できる
+- [ ] 狭いWindowでも主要操作が可能
+- [ ] Keyboard Focusを視認できる
+
+---
+
+# Phase 6 — MCP
+
+## 6.1 MCP Foundation
+
+- [ ] Phase 0結果からTransportを確定する
+- [ ] MCP Server起動方式を正式化する
+- [ ] Core Application ServiceをMCPから再利用する
+- [ ] MCP専用にBusiness Logicを複製しない
+- [ ] Tool共通Error Formatを定義する
+- [ ] AI ActorをActivityへ記録する
+
+## 6.2 READ Tools
+
+- [ ] `search_projects`
+- [ ] `get_project`
+- [ ] `get_project_state`
+- [ ] `get_goal`
+- [ ] `list_tasks`
+- [ ] `search_knowledge`
+- [ ] `list_decisions`
+- [ ] `search_artifacts`
+- [ ] `get_recent_activity`
+- [ ] `build_context_package`
+
+## 6.3 WRITE Tools
+
+- [ ] `create_task`
+- [ ] `update_task`
+- [ ] `add_context`
+- [ ] `add_note`
+- [ ] `create_decision_draft`
+- [ ] `register_artifact`
+
+## 6.4 MCP Validation
+
+- [ ] 全Tool Input Schemaを定義する
+- [ ] project_idを必要なWRITEで必須にする
+- [ ] Cross Project Writeを拒否する
+- [ ] EnumをValidationする
+- [ ] Limit値をClampまたはRejectする
+- [ ] 任意SQL Toolを作らない
+- [ ] 任意File Path Toolを作らない
+- [ ] AI入力内容によってPermissionが変化しないことをTestする
+
+## 6.5 MCP Status UI
+
+- [ ] Enabled状態を表示する
+- [ ] Transportを表示する
+- [ ] Last Requestを表示する
+- [ ] Last AI Writeを表示する
+- [ ] 取得不能な情報を捏造表示しない
+
+## Phase 6 Gate
+
+- [ ] AI ClientからProjectを検索できる
+- [ ] Project Stateを取得できる
+- [ ] Context Packageを取得できる
+- [ ] Taskを作成・更新できる
+- [ ] Context / Noteを追加できる
+- [ ] Decision Draftを作成できる
+- [ ] AI WRITEがActivityへ記録される
+
+---
+
+# Phase 7 — Approval / Security
+
+## 7.1 Approval Domain
+
+- [ ] Approval Entityを実装する
+- [ ] PENDINGを実装する
+- [ ] APPROVEDを実装する
+- [ ] REJECTEDを実装する
+- [ ] EXECUTEDを実装する
+- [ ] CONFLICTEDを実装する
+- [ ] PayloadをValidationする
+- [ ] Target Fingerprint方式を確定する
+- [ ] executed_atを実装する
+
+## 7.2 Protected Write
+
+- [ ] Decision Activationを直接実行できないようにする
+- [ ] Decision Supersedeを直接実行できないようにする
+- [ ] `request_decision_activation` を実装する
+- [ ] `request_decision_supersede` を実装する
+- [ ] Owner Approval後のみProtected Operationを実行する
+- [ ] MCP HandlerからProtected Serviceを迂回できない構造にする
+
+## 7.3 Approval Safety
+
+- [ ] 同一Approvalを2回実行できないようにする
+- [ ] Stale Approvalを検出する
+- [ ] Approval作成後にTargetが変わった場合CONFLICTにする
+- [ ] Before / Afterを保存・表示する
+- [ ] Reject後に実行できないことを確認する
+
+## 7.4 Approval UI
+
+- [ ] Pending一覧を表示する
+- [ ] Sidebar Badgeを表示する
+- [ ] Review画面を実装する
+- [ ] Beforeを表示する
+- [ ] Afterを表示する
+- [ ] Requested Byを表示する
+- [ ] Approveを実装する
+- [ ] Rejectを実装する
+- [ ] Protected操作を通常Saveと視覚的に区別する
+
+## 7.5 Local HTTP Security
+
+- [ ] Loopback Onlyを強制する
+- [ ] `0.0.0.0` Bindを禁止する
+- [ ] Session Token方式を確定する
+- [ ] 起動ごとにTokenを生成する
+- [ ] Tokenを永続保存しない
+- [ ] TokenをLogへ出さない
+- [ ] Origin Validationを実装する
+- [ ] Host Validationを実装する
+- [ ] CORSをRestrictedにする
+- [ ] Cookie利用時はCSRF対策を実装する
+
+## 7.6 XSS / Input / Resource Limits
+
+- [ ] User TextをEscapeする
+- [ ] AI TextをEscapeする
+- [ ] Markdown利用時Raw HTMLを制限する
+- [ ] javascript: URLを禁止する
+- [ ] API Request Body Limitを実装する
+- [ ] Artifact Size Limitを実装する
+- [ ] Search Result Limitを実装する
+- [ ] Context max_itemsを強制する
+- [ ] Context max_charactersを強制する
+
+## 7.7 Security Test
+
+- [ ] 不正Session Tokenを拒否する
+- [ ] 不正Originを拒否する
+- [ ] SQL InjectionでQuery構造が変わらない
+- [ ] XSS文字列が実行されない
+- [ ] AIがDecisionを直接ACTIVE化できない
+- [ ] Approval Replayを拒否する
+- [ ] Stale Approvalを拒否する
+- [ ] Cross Project Writeを拒否する
+- [ ] Path Traversalを拒否する
+- [ ] SecretがLogへ出ない
+- [ ] Prompt Injection文字列でPermissionが変化しない
+
+## Phase 7 Gate
+
+- [ ] Owner承認なしでProtected Stateを変更できない
+- [ ] Local APIの主要攻撃面に対策が入っている
+- [ ] Security Testが通る
+
+---
+
+# Phase 8 — Backup / Recovery
+
+## 8.1 Backup Core
+
+- [ ] SQLite Backup API等でSnapshotを作成する
+- [ ] 稼働中DBの単純File Copyを使用しない
+- [ ] Snapshot Integrity Checkを実行する
+- [ ] Backup対象Artifact一覧をSnapshot基準で確定する
+- [ ] ArtifactをCopyする
+- [ ] Artifact Sizeを検証する
+- [ ] Artifact SHA-256を検証する
+
+## 8.2 Manifest
+
+- [ ] Backup Format Versionを保存する
+- [ ] Backup IDを保存する
+- [ ] Created Atを保存する
+- [ ] Application Versionを保存する
+- [ ] Schema Versionを保存する
+- [ ] Database Hashを保存する
+- [ ] Artifact Countを保存する
+- [ ] Artifact検証情報を保存する
+- [ ] Recovery Settingsを保存する
+
+## 8.3 Backup Workflow
+
+- [ ] Working Directoryを作成する
+- [ ] 完成前Packageを正常Backupとして登録しない
+- [ ] Final Verificationを実行する
+- [ ] 成功後にBackup Rootへ移動する
+- [ ] FAILED状態を記録する
+- [ ] 異常終了後Working Directoryを検出する
+- [ ] Cleanupできるようにする
+
+## 8.4 Backup UI
+
+- [ ] Create Backup Nowを実装する
+- [ ] Backup一覧を表示する
+- [ ] Statusを表示する
+- [ ] Verification Resultを表示する
+- [ ] Sizeを表示する
+- [ ] Failure Reasonを表示する
+- [ ] Progressを表示する
+- [ ] 正確に算出不能な偽百分率を表示しない
+
+## 8.5 Restore
+
+- [ ] Manifestを検証する
+- [ ] Format Versionを検証する
+- [ ] Schema Versionを検証する
+- [ ] Database Hashを検証する
+- [ ] Database Integrityを検証する
+- [ ] Artifact Countを検証する
+- [ ] Artifact Hashを検証する
+- [ ] 必要Disk Spaceを確認する
+- [ ] Restore前Emergency Backupを作成する
+- [ ] Emergency Backup失敗時は標準Restoreを中止する
+- [ ] Restore Working Areaへ展開する
+- [ ] Working Areaを検証する
+- [ ] Controlled Switchを実装する
+- [ ] Post-Restore Checkを実行する
+- [ ] 失敗時にCurrent Dataを維持する
+
+## 8.6 Migration連携
+
+- [ ] Schema Migration必要性を判定する
+- [ ] Migration前Backupを必須化する
+- [ ] Backup Verify後にMigrationする
+- [ ] Migration失敗時に成功扱いしない
+- [ ] 旧状態へ戻す経路を確認する
+- [ ] Newer Unsupported Schemaを旧Applicationで開かない
+
+## 8.7 NAS Backup（MVP採用時）
+
+- [ ] Backup RootにUNC Pathを設定できる
+- [ ] Ownerだけが設定できる
+- [ ] AIから任意UNC Pathを指定できない
+- [ ] Localで完成・検証してからNASへ転送する
+- [ ] NAS電源OFFを処理する
+- [ ] Network切断を処理する
+- [ ] Disk Fullを処理する
+- [ ] Permission Errorを処理する
+- [ ] 転送失敗でCurrent Dataを変更しない
+
+## Phase 8 Gate
+
+- [ ] Full Backupを作成できる
+- [ ] Backup Verificationが通る
+- [ ] 別の空環境へRestoreできる
+- [ ] Project Dataが一致する
+- [ ] Artifact Hashが一致する
+- [ ] Restore失敗時に元Dataを保持できる
+- [ ] Migration前Backupが機能する
+
+---
+
+# Phase 9 — Packaging / Distribution
+
+## 9.1 Release Build
+
+- [ ] Frontend Production Buildを作成する
+- [ ] Static AssetsをBackend Packageへ配置する
+- [ ] PyInstaller One-folder Buildを正式化する
+- [ ] Version情報を埋め込む
+- [ ] Git Commit SHAを埋め込む
+- [ ] Build Typeを埋め込む
+- [ ] Development機能をReleaseで制限する
+
+## 9.2 Launcher統合
+
+- [ ] Single Instanceを統合する
+- [ ] Port選択を統合する
+- [ ] Local Server起動を統合する
+- [ ] Health Checkを統合する
+- [ ] Browser Auto Openを統合する
+- [ ] Trayを統合する
+- [ ] Shutdown Sequenceを統合する
+- [ ] Crash後のTemporary State確認を実装する
+
+## 9.3 Diagnostics
+
+- [ ] Application Versionを表示する
+- [ ] Commit SHAを表示する
+- [ ] Schema Versionを表示する
+- [ ] Data Directoryを表示する
+- [ ] Artifact Rootを表示する
+- [ ] Backup Rootを表示する
+- [ ] Server Addressを表示する
+- [ ] MCP Statusを表示する
+- [ ] Last Backupを表示する
+- [ ] Database Integrityを確認できる
+
+## 9.4 Release Artifact
+
+- [ ] `AIProjectOS-vX.Y.Z-win-x64.zip` を生成する
+- [ ] SHA-256を生成する
+- [ ] `SHA256SUMS.txt` を生成する
+- [ ] LICENSEを同梱する
+- [ ] Third-party License要件を確認する
+- [ ] 必要ならThird-party Noticesを同梱する
+
+## Phase 9 Gate
+
+- [ ] ZIPを展開できる
+- [ ] EXEをダブルクリックして起動できる
+- [ ] Pythonの別途導入が不要
+- [ ] Node.jsの別途導入が不要
+- [ ] Browserが開く
+- [ ] DataがUser Data Directoryへ保存される
+- [ ] Release更新でUser Dataを上書きしない
+
+---
+
+# Phase 10 — Release Validation
+
+## 10.1 Clean Environment
+
+- [ ] Python未導入環境を用意する
+- [ ] Node.js未導入環境を用意する
+- [ ] Git未導入環境を用意する
+- [ ] Source Codeなしで実行する
+- [ ] EXE起動を確認する
+- [ ] Browser表示を確認する
+
+## 10.2 Persistence Scenario
+
+- [ ] Projectを作成する
+- [ ] Goalを作成する
+- [ ] Taskを作成する
+- [ ] Applicationを終了する
+- [ ] 再起動する
+- [ ] Dataが残っていることを確認する
+
+## 10.3 Core Scenario
+
+- [ ] Projectを作成する
+- [ ] Goalを作成する
+- [ ] Taskを作成する
+- [ ] Decision Draftを作成する
+- [ ] Contextを作成する
+- [ ] Artifactを登録する
+- [ ] Activityを確認する
+- [ ] Searchで各Entityを発見できる
+
+## 10.4 AI / MCP Scenario
+
+- [ ] AI Clientを接続する
+- [ ] `search_projects` を呼ぶ
+- [ ] `get_project_state` を呼ぶ
+- [ ] `build_context_package` を呼ぶ
+- [ ] `create_task` を呼ぶ
+- [ ] `add_context` を呼ぶ
+- [ ] `create_decision_draft` を呼ぶ
+- [ ] AI WRITEがActivityへ残ることを確認する
+
+## 10.5 Approval Scenario
+
+- [ ] AIからDecision Activationを要求する
+- [ ] Pending Approvalが作成される
+- [ ] OwnerがBefore / Afterを確認する
+- [ ] Approveする
+- [ ] DecisionがACTIVEになる
+- [ ] 同じApprovalを再実行できないことを確認する
+- [ ] 別CaseでRejectが機能することを確認する
+
+## 10.6 Backup / Restore Scenario
+
+- [ ] Backupを作成する
+- [ ] Backup Verificationを確認する
+- [ ] 空環境を用意する
+- [ ] BackupからRestoreする
+- [ ] Project数を確認する
+- [ ] Entity内容を確認する
+- [ ] Artifact Hashを確認する
+
+## 10.7 Upgrade Scenario
+
+- [ ] 旧VersionでDataを作成する
+- [ ] 新Versionへ更新する
+- [ ] Pre-Migration Backupを確認する
+- [ ] Migrationを実行する
+- [ ] Dataを確認する
+- [ ] Unsupported Downgradeを拒否する
+
+## 10.8 Failure Scenario
+
+- [ ] Process Killを試験する
+- [ ] Port Conflictを試験する
+- [ ] Disk Full相当を試験する
+- [ ] Missing Artifactを試験する
+- [ ] Invalid Backupを試験する
+- [ ] Stale Approvalを試験する
+- [ ] Invalid MCP Inputを試験する
+- [ ] 二重起動を試験する
+- [ ] 異常終了後に再起動できることを確認する
+
+## Phase 10 Gate / MVP Release判定
+
+- [ ] 主要User FlowがClean Environmentで再現できる
+- [ ] AI Context取得が機能する
+- [ ] AI WRITEが権限境界内で機能する
+- [ ] Protected WriteがApprovalを迂回できない
+- [ ] Backupから復旧できる
+- [ ] Critical Bugが残っていない
+- [ ] 設計書と実装の重大な乖離がない
+
+---
+
+# MVP後まで保留する項目
+
+以下はMVPを遅らせないため原則保留する。
+
+- [ ] Dark Theme
+- [ ] Kanban View
+- [ ] Advanced Analytics
+- [ ] Vector Database
+- [ ] Embedding Search
+- [ ] Knowledge Graph Visualization
+- [ ] Cloud Sync
+- [ ] Mobile App
+- [ ] Team / Account
+- [ ] Billing / Subscription
+- [ ] Plugin Marketplace
+- [ ] Workflow Builder
+- [ ] Generic Shell Agent
+- [ ] Auto Update
+- [ ] Installer
+- [ ] Code Signing
+- [ ] Incremental Backup
+- [ ] Deduplicated Backup
+- [ ] Cloud Backup
+- [ ] Database Encryption
+- [ ] 独自AI Chat UI
+
+---
+
+# MVP最終Acceptance Scenario
+
+- [ ] `AIProjectOS.exe` を起動する
+- [ ] BrowserでProjectを作成する
+- [ ] Goal / Task / Decision / Context / Artifactを登録する
+- [ ] AI ClientからMCP接続する
+- [ ] AIがProjectを検索する
+- [ ] AIがProject Stateを取得する
+- [ ] AIがContext Packageを取得する
+- [ ] AIがTask / Contextを追加する
+- [ ] AIがDecision Draftを作成する
+- [ ] AIがActivationを要求する
+- [ ] Ownerが内容を確認してApproveする
+- [ ] DecisionがACTIVEになる
+- [ ] 別AI SessionからACTIVE Decisionを再取得できる
+- [ ] Full Backupを作成する
+- [ ] 別環境へRestoreする
+- [ ] Project DataとArtifactが復旧する
+
+この一連のScenarioが成立した時点を、AI Project OS MVPの完成基準とする。
