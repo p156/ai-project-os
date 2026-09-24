@@ -1,0 +1,1665 @@
+# 13. 実装計画
+
+## 13.1 目的
+
+本章では、01〜12で定義したAI Project OSの設計を、実装可能な開発PhaseとTaskへ分解する。
+
+目的は以下である。
+
+- 実装順序を固定する
+- 依存関係を明確にする
+- MVPに不要な機能の先行実装を防ぐ
+- 各Phaseの完了条件を定義する
+- Technical Spikeで高リスク要素を先に検証する
+- 各Phase終了時点で動作確認可能な状態を維持する
+
+---
+
+# 13.2 基本方針
+
+実装は以下の順序を基本とする。
+
+```text
+Phase 0   Technical Spike
+Phase 1   Foundation / Core / Database
+Phase 2   Project / Goal / Task
+Phase 3   Decision / Context / Note / Artifact
+Phase 4   Search / Context Engine
+Phase 5   Web UI
+Phase 6   MCP
+Phase 7   Approval / Security
+Phase 8   Backup / Recovery
+Phase 9   Packaging
+Phase 10  Release Validation
+```
+
+UIを先に完成させてBackendを後付けする方式は採用しない。
+
+Core DomainとApplication Serviceを先に安定させ、REST API、UI、MCPをその上に構築する。
+
+---
+
+# 13.3 Dependency Overview
+
+```text
+Technical Spike
+      │
+      ▼
+Foundation / Database
+      │
+      ├─────────────┐
+      ▼             ▼
+Project Core     Activity
+      │             │
+      ▼             │
+Goal / Task         │
+      │             │
+      ▼             │
+Decision / Context / Artifact
+      │
+      ▼
+Search / Context Engine
+      │
+      ├───────────────┐
+      ▼               ▼
+REST / Web UI        MCP
+      │               │
+      └───────┬───────┘
+              ▼
+      Approval / Security
+              │
+              ▼
+      Backup / Recovery
+              │
+              ▼
+          Packaging
+              │
+              ▼
+      Release Validation
+```
+
+---
+
+# 13.4 Repository構成
+
+初期候補：
+
+```text
+ai-project-os/
+├─ backend/
+│  ├─ app/
+│  │  ├─ api/
+│  │  ├─ application/
+│  │  ├─ domain/
+│  │  ├─ infrastructure/
+│  │  ├─ mcp/
+│  │  ├─ security/
+│  │  └─ main.py
+│  ├─ migrations/
+│  ├─ tests/
+│  └─ pyproject.toml
+│
+├─ frontend/
+│  ├─ src/
+│  ├─ public/
+│  ├─ tests/
+│  └─ package.json
+│
+├─ packaging/
+│  ├─ pyinstaller/
+│  └─ scripts/
+│
+├─ docs/
+│
+├─ scripts/
+│
+├─ .github/
+│  └─ workflows/
+│
+├─ README.md
+├─ LICENSE
+└─ .gitignore
+```
+
+実装開始時にFramework固有構成へ調整する。
+
+---
+
+# 13.5 Phase 0 — Technical Spike
+
+## 目的
+
+本格実装前に、後戻りコストが高い技術要素を最小Prototypeで検証する。
+
+## Task 0.1 Backend起動
+
+最小FastAPI Applicationを作成する。
+
+Endpoint：
+
+```text
+GET /health
+```
+
+期待：
+
+```json
+{
+  "status": "ok"
+}
+```
+
+---
+
+## Task 0.2 SQLite
+
+最小SQLite Databaseを作成する。
+
+確認：
+
+- File生成
+- Transaction
+- Foreign Key
+- WAL
+- 再起動後Data保持
+
+---
+
+## Task 0.3 Frontend Static Delivery
+
+FrontendをBuildし、FastAPIからStatic Assetを配信する。
+
+確認：
+
+```text
+GET /
+→ Web UI表示
+```
+
+Development Serverを使わないRelease構成を確認する。
+
+---
+
+## Task 0.4 Browser Auto Open
+
+Server Ready後に既定Browserを開く。
+
+起動前にBrowserを開かない。
+
+---
+
+## Task 0.5 PyInstaller
+
+FastAPI + SQLite + Static FrontendをOne-folderでPackagingする。
+
+Clean Environmentで起動確認する。
+
+---
+
+## Task 0.6 Single Instance
+
+Windows Mutex等で二重起動を検出する。
+
+Second Instance起動時に既存UIを開く。
+
+---
+
+## Task 0.7 System Tray
+
+Trayから：
+
+- Open
+- Exit
+
+を実行できるPrototypeを作成する。
+
+Packaging後も動作することを確認する。
+
+---
+
+## Task 0.8 MCP Spike
+
+MCP SDKを利用して最小Toolを1つ実装する。
+
+例：
+
+```text
+ping
+```
+
+または：
+
+```text
+get_app_info
+```
+
+stdio / Streamable HTTPのClient互換性を確認する。
+
+---
+
+## Task 0.9 User Data Directory
+
+```text
+%LOCALAPPDATA%\AIProjectOS
+```
+
+相当のDirectoryへSQLiteを書き込み、Packaging後も正常動作することを確認する。
+
+---
+
+## Phase 0 完了条件
+
+以下が同時に成立すること。
+
+1. EXEからFastAPIが起動する。
+2. BrowserでFrontendが表示される。
+3. SQLiteへ保存できる。
+4. 再起動後もDataが残る。
+5. 二重起動を防止できる。
+6. Trayから終了できる。
+7. MCP Clientから最小Toolを呼べる。
+8. Python未導入環境で起動できる。
+9. Node.js未導入環境で起動できる。
+
+ここで成立しない要素があればArchitectureを修正してからPhase 1へ進む。
+
+---
+
+# 13.6 Phase 1 — Foundation / Core / Database
+
+## Task 1.1 Project Setup
+
+- Python Project
+- Dependency管理
+- Test Framework
+- Linter / Formatter
+- Configuration
+- Logging
+
+---
+
+## Task 1.2 Layer構成
+
+最低限：
+
+```text
+domain
+application
+infrastructure
+api
+mcp
+```
+
+を分離する。
+
+API / MCPからSQLiteを直接操作しない。
+
+---
+
+## Task 1.3 Database Engine
+
+実装：
+
+- SQLite Connection
+- Foreign Keys ON
+- WAL
+- Transaction
+- Migration基盤
+- Schema Version
+
+---
+
+## Task 1.4 ID
+
+UUID生成を共通化する。
+
+EntityごとにID生成実装を重複させない。
+
+---
+
+## Task 1.5 Time
+
+Database保存日時はUTCへ統一する。
+
+UI表示時にLocal Timeへ変換する。
+
+---
+
+## Task 1.6 Base Repository
+
+必要な範囲でRepository Patternを実装する。
+
+過剰なGeneric Repositoryを作らず、Domain操作に必要なInterfaceを定義する。
+
+---
+
+## Task 1.7 Activity
+
+Activity記録基盤を実装する。
+
+WRITE時に：
+
+- actor
+- operation
+- target
+- before
+- after
+- request_id
+
+を記録可能にする。
+
+---
+
+## Task 1.8 Error Model
+
+共通Application Error：
+
+- NOT_FOUND
+- VALIDATION_ERROR
+- CONFLICT
+- INVALID_STATE
+- STORAGE_ERROR
+- INTERNAL_ERROR
+
+を定義する。
+
+---
+
+## Task 1.9 API Foundation
+
+- /api/v1
+- Error Handler
+- Request ID
+- Validation
+- /health
+- /health/detail
+
+---
+
+## Phase 1 完了条件
+
+1. Migrationで空Databaseを構築できる。
+2. Transaction Testが通る。
+3. Activityを記録できる。
+4. API Error Formatが統一される。
+5. Health Checkが成功する。
+6. Unit Test基盤が動作する。
+
+---
+
+# 13.7 Phase 2 — Project / Goal / Task
+
+## Task 2.1 Project Domain
+
+実装：
+
+- Create
+- Read
+- Update
+- Archive
+- Status
+
+---
+
+## Task 2.2 Project API
+
+```text
+GET    /projects
+POST   /projects
+GET    /projects/{id}
+PATCH  /projects/{id}
+POST   /projects/{id}/archive
+```
+
+---
+
+## Task 2.3 Goal Domain
+
+実装：
+
+- Parent / Child
+- Current State
+- Completion Criteria
+- Priority
+- Archive
+
+---
+
+## Task 2.4 Goal Cycle Validation
+
+以下を拒否する。
+
+```text
+A → B → C → A
+```
+
+自分自身をParentにする操作も拒否する。
+
+---
+
+## Task 2.5 Goal API
+
+- List
+- Tree
+- Create
+- Update
+- Move
+- Archive
+
+---
+
+## Task 2.6 Task Domain
+
+実装：
+
+- TODO
+- IN_PROGRESS
+- BLOCKED
+- COMPLETED
+- CANCELLED
+- Priority
+- Due Date
+
+---
+
+## Task 2.7 Task State Transition
+
+不正遷移をDomain Ruleとして検証する。
+
+具体的遷移表は実装時に確定しTestで固定する。
+
+---
+
+## Task 2.8 Task API
+
+- List
+- Create
+- Get
+- Update
+- Complete
+- Archive
+
+---
+
+## Task 2.9 Project Boundary
+
+Goal / Taskが別Project Entityを参照できないことをTestする。
+
+---
+
+## Phase 2 完了条件
+
+1. Project CRUD相当操作が可能。
+2. Goal Treeを構築できる。
+3. Goal循環を拒否する。
+4. Taskを作成・更新・完了できる。
+5. Project跨ぎRelationを拒否する。
+6. 全WRITEがActivityへ記録される。
+
+---
+
+# 13.8 Phase 3 — Decision / Context / Note / Artifact
+
+## Task 3.1 Decision
+
+Status：
+
+```text
+DRAFT
+ACTIVE
+SUPERSEDED
+REJECTED
+```
+
+MVPではACTIVE化の最終Security FlowはPhase 7で完成させる。
+
+---
+
+## Task 3.2 Decision History
+
+Decision置換関係を保持する。
+
+ACTIVE Decisionを内容上書きだけで履歴消失させない。
+
+---
+
+## Task 3.3 Context
+
+実装：
+
+- Type
+- Title
+- Content
+- Source
+- Goal Relation
+- Task Relation
+- Created By
+
+---
+
+## Task 3.4 Note
+
+未整理情報を保存できる。
+
+Inbox利用を前提とする。
+
+---
+
+## Task 3.5 Artifact Metadata
+
+実装：
+
+- Name
+- Description
+- Type
+- MIME
+- SHA-256
+- File Size
+- Current Version
+- Goal / Task Relation
+
+---
+
+## Task 3.6 Artifact Storage
+
+物理構成：
+
+```text
+artifacts/
+└─ project-id/
+   └─ artifact-id/
+      ├─ v001/
+      └─ v002/
+```
+
+PathはApplication側で生成する。
+
+---
+
+## Task 3.7 Artifact Version
+
+VersionをImmutableとして保存する。
+
+同一Versionを上書きしない。
+
+---
+
+## Task 3.8 Upload Validation
+
+- Size
+- Path
+- Filename
+- MIME
+- Temporary File
+- Cleanup
+
+---
+
+## Phase 3 完了条件
+
+1. Decision Draftを作成できる。
+2. Contextを登録できる。
+3. Noteを登録できる。
+4. ArtifactをUploadできる。
+5. Version追加できる。
+6. SHA-256を保存できる。
+7. Path Traversal Testが通る。
+8. Activityへ変更が記録される。
+
+---
+
+# 13.9 Phase 4 — Search / Context Engine
+
+## Task 4.1 FTS
+
+SQLite FTS5をPrototypeする。
+
+日本語検索品質を実データで確認する。
+
+---
+
+## Task 4.2 Search Index
+
+対象：
+
+- Project
+- Goal
+- Task
+- Decision
+- Context
+- Note
+- Artifact Metadata
+
+---
+
+## Task 4.3 Global Search
+
+```text
+GET /search
+```
+
+を実装する。
+
+---
+
+## Task 4.4 Query Interpreter
+
+MVP：
+
+- Keyword
+- Decision Hint
+- Task Hint
+- Artifact Hint
+- Recent Hint
+
+---
+
+## Task 4.5 Candidate Retrieval
+
+Entity Type別にCandidateを取得する。
+
+---
+
+## Task 4.6 Ranking
+
+実装：
+
+- Base Priority
+- Text Relevance
+- Goal Bonus
+- Status Bonus
+- Recency Bonus
+
+---
+
+## Task 4.7 Deduplication
+
+MVP：
+
+- Entity ID
+- Source Relation
+- Normalized Exact Text
+- Hash
+
+---
+
+## Task 4.8 Budget
+
+- max_items
+- max_characters
+
+を適用する。
+
+---
+
+## Task 4.9 Context Package
+
+```text
+build_context_package
+```
+
+Application Serviceを完成させる。
+
+---
+
+## Task 4.10 Debug Information
+
+- Selection Reason
+- Score
+- Truncated
+- Candidate Count
+
+をDebug Modeで取得可能にする。
+
+---
+
+## Phase 4 完了条件
+
+1. Project情報を検索できる。
+2. ACTIVE DecisionがDRAFTより優先される。
+3. Active Taskが完了Taskより優先される。
+4. Goal指定がRankingへ反映される。
+5. max_itemsを超えない。
+6. max_charactersを超えない。
+7. Context Packageを生成できる。
+8. Selection Reasonを確認できる。
+
+---
+
+# 13.10 Phase 5 — Web UI
+
+## Task 5.1 Frontend基盤
+
+- Routing
+- API Client
+- Error Handling
+- Loading
+- Toast
+- Layout
+
+---
+
+## Task 5.2 App Shell
+
+- Sidebar
+- Header
+- Global Search
+- MCP Status placeholder
+
+---
+
+## Task 5.3 Dashboard
+
+表示：
+
+- Recent Projects
+- Active Tasks
+- Blocked Tasks
+- Pending Approval placeholder
+- Recent Activity
+
+---
+
+## Task 5.4 Project List / Overview
+
+Project作成・選択・概要表示。
+
+---
+
+## Task 5.5 Goal UI
+
+- Tree
+- Detail
+- Create
+- Edit
+- Move
+
+---
+
+## Task 5.6 Task UI
+
+- List
+- Filter
+- Create
+- Edit
+- Status変更
+
+---
+
+## Task 5.7 Decision UI
+
+- ACTIVE
+- DRAFT
+- HISTORY
+
+を明確に分離する。
+
+---
+
+## Task 5.8 Context UI
+
+Search / Filter / Detail / Edit。
+
+---
+
+## Task 5.9 Inbox
+
+Note一覧・整理。
+
+Convert機能は必要性に応じて後半へ回してよい。
+
+---
+
+## Task 5.10 Artifact UI
+
+- List
+- Upload
+- Detail
+- Version History
+- Download
+
+---
+
+## Task 5.11 Activity UI
+
+- Timeline
+- Filter
+- Detail
+
+---
+
+## Task 5.12 Context Preview
+
+AIへ渡されるContext Packageを表示する。
+
+---
+
+## Phase 5 完了条件
+
+OwnerがMCPを使わなくてもWeb UIだけで主要Project Dataを管理できる。
+
+---
+
+# 13.11 Phase 6 — MCP
+
+## Task 6.1 MCP Server Foundation
+
+TransportをPhase 0の結果から確定する。
+
+---
+
+## Task 6.2 READ Tools
+
+実装：
+
+1. search_projects
+2. get_project
+3. get_project_state
+4. get_goal
+5. list_tasks
+6. search_knowledge
+7. list_decisions
+8. search_artifacts
+9. get_recent_activity
+10. build_context_package
+
+---
+
+## Task 6.3 WRITE Tools
+
+実装：
+
+11. create_task
+12. update_task
+13. add_context
+14. add_note
+15. create_decision_draft
+16. register_artifact
+
+---
+
+## Task 6.4 Activity Integration
+
+AI WRITEへ：
+
+```text
+actor_type = AI_AGENT
+```
+
+を記録する。
+
+---
+
+## Task 6.5 Schema Validation
+
+全Tool Inputを厳格にValidationする。
+
+---
+
+## Task 6.6 MCP UI Status
+
+- Enabled
+- Transport
+- Last Request
+- Last AI Write
+
+表示可能な範囲で実装する。
+
+---
+
+## Phase 6 完了条件
+
+AI ClientからProject Contextを取得し、Task / Context / Note / Decision Draftを安全に更新できる。
+
+---
+
+# 13.12 Phase 7 — Approval / Security
+
+## Task 7.1 Approval Domain
+
+Status：
+
+```text
+PENDING
+APPROVED
+REJECTED
+EXECUTED
+CONFLICTED
+```
+
+実際のSchemaとの整合を確認し、必要なら既存Status定義をMigrationする。
+
+---
+
+## Task 7.2 Protected Operation
+
+- Decision Activation
+- Decision Supersede
+
+をApproval経由にする。
+
+---
+
+## Task 7.3 MCP Protected Tools
+
+17. request_decision_activation
+18. request_decision_supersede
+
+を実装する。
+
+---
+
+## Task 7.4 Approval UI
+
+- List
+- Review
+- Before / After
+- Approve
+- Reject
+
+---
+
+## Task 7.5 Stale Approval
+
+FingerprintまたはEntity Version方式を実装する。
+
+---
+
+## Task 7.6 Replay Protection
+
+同一Approvalの二重実行を拒否する。
+
+---
+
+## Task 7.7 Local API Security
+
+Phase 0〜6の実装構成に合わせて：
+
+- Loopback
+- Session Token
+- Origin
+- Host
+- CSRF
+
+を完成させる。
+
+---
+
+## Task 7.8 XSS / Output Safety
+
+AI生成文章を含む全表示箇所を確認する。
+
+---
+
+## Task 7.9 Limits
+
+- Request Size
+- Upload Size
+- Search Limit
+- Context Limit
+
+を適用する。
+
+---
+
+## Task 7.10 Security Tests
+
+10_security.mdのTest Caseを実装する。
+
+---
+
+## Phase 7 完了条件
+
+AIがProtected Operationを直接実行できず、Owner承認なしにDecision確定状態を変更できない。
+
+---
+
+# 13.13 Phase 8 — Backup / Recovery
+
+## Task 8.1 SQLite Snapshot
+
+SQLite Backup API等を利用する。
+
+---
+
+## Task 8.2 Backup Package
+
+- Database
+- Artifact
+- Recovery Settings
+- Manifest
+
+---
+
+## Task 8.3 Hash Verification
+
+Database / ArtifactのSHA-256を検証する。
+
+---
+
+## Task 8.4 Backup UI
+
+- Create
+- List
+- Status
+- Verification Result
+
+---
+
+## Task 8.5 Pre-Migration Backup
+
+Migration処理へ統合する。
+
+---
+
+## Task 8.6 Restore Validation
+
+- Format
+- Schema
+- Hash
+- Integrity
+- Disk Space
+
+---
+
+## Task 8.7 Emergency Backup
+
+Restore前にCurrent StateをBackupする。
+
+---
+
+## Task 8.8 Controlled Restore
+
+Working Areaで検証後に切り替える。
+
+---
+
+## Task 8.9 NAS
+
+MVPに含める場合：
+
+- Backup Root設定
+- UNC Path
+- Copy Failure
+- Network Disconnect
+
+を検証する。
+
+---
+
+## Phase 8 完了条件
+
+Backup Packageを作成し、別の空環境へRestoreして同一Project DataとArtifactを復旧できる。
+
+---
+
+# 13.14 Phase 9 — Packaging
+
+## Task 9.1 Release Frontend Build
+
+Static Assetを生成する。
+
+---
+
+## Task 9.2 PyInstaller
+
+One-folder Packageを生成する。
+
+---
+
+## Task 9.3 Launcher
+
+- Single Instance
+- Port
+- Server
+- Browser
+- Tray
+- Shutdown
+
+を統合する。
+
+---
+
+## Task 9.4 User Data
+
+%LOCALAPPDATA%相当へDataを保存する。
+
+---
+
+## Task 9.5 Diagnostics
+
+- Version
+- Commit
+- Schema
+- Data Directory
+- Backup
+- MCP
+
+---
+
+## Task 9.6 ZIP Release
+
+例：
+
+```text
+AIProjectOS-v0.1.0-win-x64.zip
+```
+
+を生成する。
+
+---
+
+## Task 9.7 SHA-256
+
+Release Package Hashを生成する。
+
+---
+
+## Phase 9 完了条件
+
+Clean Windows EnvironmentでZIP展開後、EXEを起動するだけで利用できる。
+
+---
+
+# 13.15 Phase 10 — Release Validation
+
+## Task 10.1 Fresh Install
+
+Python / Node.jsなし環境で確認する。
+
+---
+
+## Task 10.2 Persistence
+
+- Project作成
+- Exit
+- Restart
+- Data確認
+
+---
+
+## Task 10.3 Core Workflow
+
+実際に：
+
+```text
+Project
+→ Goal
+→ Task
+→ Decision Draft
+→ Context
+→ Artifact
+```
+
+を作成する。
+
+---
+
+## Task 10.4 AI Workflow
+
+AI Clientから：
+
+```text
+search_projects
+→ get_project_state
+→ build_context_package
+→ create_task
+→ create_decision_draft
+```
+
+を実行する。
+
+---
+
+## Task 10.5 Approval Workflow
+
+```text
+AI request
+→ Pending Approval
+→ Owner Review
+→ Approve
+→ Decision ACTIVE
+```
+
+を確認する。
+
+---
+
+## Task 10.6 Backup / Restore
+
+作成したProjectをBackupし、空環境へRestoreする。
+
+---
+
+## Task 10.7 Upgrade
+
+旧Version Dataから新VersionへMigrationする。
+
+---
+
+## Task 10.8 Failure Tests
+
+最低限：
+
+- Kill Process
+- Port Conflict
+- Disk Full Simulation
+- Missing Artifact
+- Invalid Backup
+- Stale Approval
+- Invalid MCP Input
+
+---
+
+## Phase 10 完了条件
+
+主要User FlowとRecovery FlowがClean Environmentで再現可能であり、Critical Bugが残っていないこと。
+
+---
+
+# 13.16 Test Strategy
+
+## Unit Test
+
+対象：
+
+- Domain Rule
+- Validation
+- Ranking
+- Deduplication
+- Path
+- Hash
+- Approval
+
+## Integration Test
+
+対象：
+
+- Repository
+- SQLite
+- API
+- Artifact Storage
+- Backup
+- Migration
+
+## End-to-End Test
+
+対象：
+
+- Browser UI
+- Core Workflow
+- Approval
+- Backup / Restore
+
+## MCP Integration Test
+
+対象：
+
+- Tool Schema
+- READ
+- WRITE
+- Protected Write Request
+
+---
+
+# 13.17 Test Data
+
+固定Fixtureを用意する。
+
+例：
+
+```text
+Project A
+├─ Goal A1
+├─ Goal A2
+├─ Task TODO
+├─ Task IN_PROGRESS
+├─ Decision ACTIVE
+├─ Decision DRAFT
+├─ Context
+├─ Note
+└─ Artifact
+
+Project B
+└─ Cross Project Validation用
+```
+
+Context Engine用に大量Dataset Generatorも用意する。
+
+---
+
+# 13.18 Definition of Done
+
+各TaskはCodeを書いただけで完了としない。
+
+最低条件：
+
+1. 実装
+2. Validation
+3. Error Handling
+4. Test
+5. Activity連携（該当時）
+6. Security確認（該当時）
+7. Documentation更新（仕様変更時）
+8. Manual Smoke Test（UI等）
+
+---
+
+# 13.19 実装中の仕様変更
+
+設計と実装が食い違った場合、Codeだけを正として放置しない。
+
+手順：
+
+```text
+Issue発見
+   │
+   ▼
+設計変更が必要か判断
+   │
+   ├─ No → Code修正
+   │
+   └─ Yes
+        │
+        ▼
+      docs更新
+        │
+        ▼
+      Code実装
+        │
+        ▼
+       Test
+```
+
+仕様書と実装の乖離を継続させない。
+
+---
+
+# 13.20 Issue運用
+
+実装TaskはGitHub Issueへ分解可能とする。
+
+Label候補：
+
+```text
+phase:0-spike
+phase:1-core
+phase:2-project
+phase:3-content
+phase:4-context
+phase:5-ui
+phase:6-mcp
+phase:7-security
+phase:8-backup
+phase:9-packaging
+phase:10-release
+
+type:feature
+type:bug
+type:test
+type:docs
+type:security
+```
+
+個人開発なのでProject Management自体を複雑化しすぎない。
+
+---
+
+# 13.21 Branch方針
+
+個人開発MVPでは単純な運用を推奨する。
+
+例：
+
+```text
+main
+feature/<name>
+fix/<name>
+```
+
+大規模Git Flowは不要。
+
+mainは可能な限り起動可能な状態を維持する。
+
+---
+
+# 13.22 Commit方針
+
+例：
+
+```text
+feat: add project creation
+fix: prevent goal cycle
+test: add approval replay tests
+docs: update MCP design
+build: add pyinstaller config
+```
+
+Conventional Commits互換の簡潔な形式を候補とする。
+
+---
+
+# 13.23 CI
+
+初期CI：
+
+```text
+Backend Test
+Frontend Test
+Lint
+Build Check
+```
+
+Packaging Buildは安定後に追加する。
+
+Release時：
+
+```text
+Test
+→ Frontend Build
+→ Package
+→ Smoke Test
+→ Hash
+→ Release
+```
+
+---
+
+# 13.24 実装優先順位
+
+優先度A：
+
+- Data Integrity
+- Project / Goal / Task
+- Decision
+- Context
+- Artifact
+- Activity
+- Search
+- Context Package
+- MCP
+- Approval
+- Backup
+
+優先度B：
+
+- Dashboard改善
+- Inbox Convert
+- Tray補助機能
+- NAS Backup
+- Automatic Backup
+
+優先度C：
+
+- Dark Theme
+- Kanban
+- Advanced Analytics
+- Auto Update
+- Installer
+- Semantic Search
+
+UI装飾よりData IntegrityとAI連携を優先する。
+
+---
+
+# 13.25 MVPから除外
+
+実装中に要求が膨らまないよう明示する。
+
+- 独自AI Chat
+- AI Model Hosting
+- Team
+- Account
+- Cloud Sync
+- Billing
+- Subscription
+- Mobile App
+- Workflow Builder
+- Vector Database
+- Embedding
+- Knowledge Graph
+- Plugin Marketplace
+- Public REST API
+- Remote Web Access
+- Automatic Code Execution
+- Generic Shell Agent
+
+---
+
+# 13.26 MVP Acceptance Scenario
+
+最終的に以下が成立すれば、AI Project OSの基本価値を確認できる。
+
+### Step 1
+
+OwnerがEXEを起動する。
+
+### Step 2
+
+BrowserでProjectを作成する。
+
+### Step 3
+
+Goal / Task / Decision / Context / Artifactを登録する。
+
+### Step 4
+
+AI ClientからMCP接続する。
+
+### Step 5
+
+Owner：
+
+```text
+このプロジェクトの続きをやって
+```
+
+### Step 6
+
+AI：
+
+```text
+search_projects
+get_project_state
+build_context_package
+```
+
+を利用し、Projectの現在状態を取得する。
+
+### Step 7
+
+AIがTaskやContextを追加する。
+
+### Step 8
+
+AIがDecision Draftを作成する。
+
+### Step 9
+
+AIがActivationを要求する。
+
+### Step 10
+
+OwnerがWeb UIで内容を確認しApproveする。
+
+### Step 11
+
+次回別のAI SessionでもACTIVE Decisionを含むContext Packageを取得できる。
+
+### Step 12
+
+Backupを作成し、別環境へRestoreできる。
+
+これをMVPのEnd-to-End Acceptance Scenarioとする。
+
+---
+
+# 13.27 最初に実装するIssue候補
+
+実装開始時は以下の順で着手する。
+
+```text
+#1  Initialize backend project
+#2  Add GET /health
+#3  Add SQLite spike
+#4  Add minimal frontend
+#5  Serve frontend from FastAPI
+#6  Add Windows user data directory
+#7  Package spike with PyInstaller
+#8  Add browser auto-open
+#9  Add single-instance spike
+#10 Add system tray spike
+#11 Add MCP ping spike
+#12 Validate clean-machine execution
+```
+
+これらはPhase 0であり、本体機能を大量実装する前に完了させる。
+
+---
+
+# 13.28 実装開始判定
+
+以下が揃った時点で設計フェーズを一旦完了とみなす。
+
+- Product Scope
+- Architecture
+- Domain / Database
+- REST API
+- MCP
+- Context Engine
+- UI
+- Security
+- Backup / Recovery
+- Packaging
+- Implementation Plan
+
+未確定事項は実装SpikeまたはIssueとして明示し、設計段階で無理に推測して固定しない。
+
+---
+
+# 13.29 次の作業
+
+設計書作成後は、追加の抽象設計書を増やすよりPhase 0へ進む。
+
+最初の実装目標：
+
+```text
+AIProjectOS.exe
+      │
+      ▼
+FastAPI
+      │
+      ├─ GET /health
+      └─ Static Frontend
+              │
+              ▼
+          Browser表示
+
+SQLite
+└─ Test Data保存
+
+MCP
+└─ ping Tool
+```
+
+このTechnical Spikeが成功した時点で、本体実装を開始する。
