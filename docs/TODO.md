@@ -24,12 +24,12 @@
 
 ## 0.1 Backend最小構成
 
-- [ ] `backend/` を作成する
-- [ ] Python Project設定を作成する
-- [ ] FastAPIを導入する
-- [ ] Uvicornを導入する
-- [ ] 最小Application Entry Pointを作成する
-- [ ] `GET /health` を実装する
+- [x] `backend/` を作成する
+- [x] Python Project設定を作成する
+- [x] FastAPIを導入する
+- [x] Uvicornを導入する
+- [x] 最小Application Entry Pointを作成する
+- [x] `GET /health` を実装する
 - [ ] `{"status":"ok"}` 相当を返せることを確認する
 - [ ] 起動・終了時に致命的Errorが発生しないことを確認する
 
@@ -37,13 +37,13 @@
 
 ## 0.2 SQLite Spike
 
-- [ ] SQLite Databaseを作成する
-- [ ] Foreign Keysを有効化する
+- [x] SQLite Databaseを作成する
+- [x] Foreign Keysを有効化する
 - [ ] WAL Modeを検証する
-- [ ] Test Tableを作成する
-- [ ] Insert / Select / Updateを確認する
-- [ ] Transaction Commitを確認する
-- [ ] Transaction Rollbackを確認する
+- [x] Test Tableを作成する
+- [x] Insert / Select / Updateを確認する
+- [x] Transaction Commitを確認する
+- [x] Transaction Rollbackを確認する
 - [ ] Application再起動後もDataが保持されることを確認する
 
 **完了条件:** SQLiteをApplication Dataとして安全に利用できる基本条件が成立する。
@@ -62,29 +62,29 @@
 
 ## 0.4 Windows User Data Directory
 
-- [ ] Windows User Data Directory取得処理を実装する
+- [x] Windows User Data Directory取得処理を実装する
 - [ ] `%LOCALAPPDATA%\AIProjectOS` 相当へData Rootを作成する
-- [ ] `data/` を作成する
-- [ ] `artifacts/` を作成する
-- [ ] `backups/` を作成する
-- [ ] `logs/` を作成する
-- [ ] `temp/` を作成する
-- [ ] `runtime/` を作成する
+- [x] `data/` を作成する
+- [x] `artifacts/` を作成する
+- [x] `backups/` を作成する
+- [x] `logs/` を作成する
+- [x] `temp/` を作成する
+- [x] `runtime/` を作成する
 - [ ] Application DirectoryとUser Data Directoryが分離されていることを確認する
 
 ## 0.5 Browser Auto Open
 
-- [ ] Local Server起動完了を判定する
-- [ ] Health Check成功後に既定Browserを開く
-- [ ] 起動前にBrowserが開かないことを確認する
-- [ ] Browser Auto Openを無効化できる余地を残す
-- [ ] Port変更時も正しいURLを開けることを確認する
+- [x] Local Server起動完了を判定する
+- [x] Health Check成功後に既定Browserを開く
+- [x] 起動前にBrowserが開かないことを確認する（Unit Test実装済み）
+- [x] Browser Auto Openを無効化できる余地を残す
+- [x] Port変更時も正しいURLを開ける実装を追加する
 
 ## 0.6 PyInstaller Spike
 
-- [ ] PyInstaller設定を追加する
-- [ ] One-folder形式でBuildする
-- [ ] FastAPIを同梱する
+- [x] PyInstaller設定を追加する
+- [x] One-folder形式のBuild定義を作成する
+- [x] FastAPIをPackaging対象に含める
 - [ ] Frontend Static Assetsを同梱する
 - [ ] SQLite利用を確認する
 - [ ] User Data Directoryへの書込みを確認する
@@ -94,11 +94,11 @@
 
 ## 0.7 Single Instance
 
-- [ ] Windows Mutex等の方式を選定する
+- [x] Windows Mutex方式を実装候補として採用する
 - [ ] 1つ目のInstanceを正常起動する
-- [ ] 2つ目のInstanceを検出する
+- [x] 2つ目のInstanceを検出する処理を実装する
 - [ ] 2つ目から既存UIを開けるようにする
-- [ ] 2つ目のProcessを安全に終了する
+- [x] 2つ目のProcessを起動拒否する処理を実装する
 - [ ] 異常終了後のStale状態で起動不能にならないことを確認する
 
 ## 0.8 System Tray
@@ -120,6 +120,33 @@
 - [ ] Tool Resultを正常取得する
 - [ ] Packaging後のMCP接続方式を検証する
 - [ ] MCPをApplication内蔵にするか別EXEにするか判断する
+
+## Phase 0 — 実機確認待ち / 判断待ち
+
+Chat上でコード作成だけでは完了判定できない項目をここへ集約する。
+
+### 実機確認待ち
+
+- [ ] **CHK-001** Windows 11でBackendを起動し、`GET /health` がHTTP 200 + `{"status":"ok"}` を返すことを確認する
+- [ ] **CHK-002** Backend起動・終了時に致命的Errorが発生しないことを確認する
+- [ ] **CHK-003** SQLiteが実機でWAL Modeになることを確認する
+- [ ] **CHK-004** Application再起動後もSQLite Dataが保持されることを確認する
+- [ ] **CHK-005** `%LOCALAPPDATA%\\AIProjectOS` 配下へ各Directoryが作成され、Application Directoryと分離されることを確認する
+- [ ] **CHK-006** Server Ready後にBrowserが自動起動することを確認する
+- [ ] **CHK-007** Port変更時に正しいURLがBrowserで開くことを確認する
+- [ ] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する
+- [ ] **CHK-009** Build後EXEからFastAPIが起動することを確認する
+- [ ] **CHK-010** Build後EXEからUser Data Directoryへ書き込めることを確認する
+- [ ] **CHK-011** Python未導入環境でEXEが起動することを確認する
+- [ ] **CHK-012** Node.js未導入環境でEXEが起動することを確認する
+- [ ] **CHK-013** Windows Mutexで1つ目のInstanceが正常起動し、2つ目が拒否されることを確認する
+- [ ] **CHK-014** 異常終了後にMutexが残留して次回起動不能にならないことを確認する
+
+### 仕様判断待ち
+
+- [ ] **DEC-001 Frontend方式** — HTML/CSS/JavaScriptの軽量構成にするか、TypeScript SPAを採用するか決定する。決定後にPhase 0.3を実装する
+- [ ] **DEC-002 System Tray Library** — Tray Libraryを確定する。Packaging互換性を含めてPhase 0.8で検証する
+- [ ] **DEC-003 MCP Transport / Process構成** — stdio / Streamable HTTP、およびApplication内蔵 / 別EXEをPhase 0.9 Spikeで確定する
 
 ## Phase 0 Gate
 
