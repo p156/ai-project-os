@@ -4,7 +4,7 @@ Phase 0ではPyInstaller One-folderを第一候補として検証する。
 
 ## Build
 
-PowerShellでRepository Rootから実行する。
+Repository RootでPowerShellを開く。
 
 ```powershell
 cd backend
@@ -12,10 +12,33 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev,packaging]"
 cd ..
-pyinstaller packaging\pyinstaller\AIProjectOS.spec
+python -m PyInstaller --clean --noconfirm packaging\pyinstaller\AIProjectOS.spec
 ```
 
-生成物は `dist/AIProjectOS/` を想定する。
+生成物:
+
+```text
+dist\AIProjectOS\AIProjectOS.exe
+```
+
+## 実機確認
+
+```powershell
+.\dist\AIProjectOS\AIProjectOS.exe
+```
+
+確認項目:
+
+- FastAPIが起動する
+- Browserが自動で開く
+- Frontendが表示される
+- BackendがOnlineになる
+- Tray Iconが表示される
+- Tray Openが動く
+- Browserを閉じても常駐する
+- Tray Exitで終了する
+- `%LOCALAPPDATA%\AIProjectOS` が作成される
+- EXEを2回起動した場合に二重Backendが起動しない
 
 ## 未確認
 
