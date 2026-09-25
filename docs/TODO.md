@@ -165,15 +165,24 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 # Phase 1 — Foundation / Core / Database
 
+## Phase 1 — 実装済み・実行確認待ち
+
+- [ ] **CHK-101** `pytest` を実行し、Phase 0/1の全Unit Testが成功することを確認する
+- [ ] **CHK-102** `/api/v1/health` と `/api/v1/health/detail` が実機BackendでHTTP 200を返すことを確認する
+- [ ] **CHK-103** Response Headerに `X-Request-ID` が付与されることを確認する
+- [ ] **CHK-104** Sensitive Log Masking Testを実機Python環境で確認する
+
+
+
 ## 1.1 Project基盤
 
-- [ ] Backend正式Project構成を確定する
-- [ ] `domain/` を作成する
-- [ ] `application/` を作成する
-- [ ] `infrastructure/` を作成する
-- [ ] `api/` を作成する
-- [ ] `mcp/` を作成する
-- [ ] `security/` を作成する
+- [x] Backend正式Project構成を確定する
+- [x] `domain/` を作成する
+- [x] `application/` を作成する
+- [x] `infrastructure/` を作成する
+- [x] `api/` を作成する
+- [x] `mcp/` を作成する
+- [x] `security/` を作成する
 - [ ] Test Frameworkを設定する
 - [ ] Formatterを設定する
 - [ ] Linterを設定する
@@ -181,21 +190,21 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## 1.2 Configuration
 
-- [ ] Runtime Configuration Modelを定義する
-- [ ] Data Directory設定を実装する
-- [ ] Artifact Root設定を実装する
-- [ ] Backup Root設定を実装する
-- [ ] Log Level設定を実装する
-- [ ] Browser Auto Open設定を実装する
+- [x] Runtime Configuration Modelを定義する
+- [x] Data Directory設定を実装する
+- [x] Artifact Root設定を実装する
+- [x] Backup Root設定を実装する
+- [x] Log Level設定を実装する
+- [x] Browser Auto Open設定を実装する
 - [ ] Secretを通常Configurationへ平文保存しない構造にする
 
 ## 1.3 Logging / Request ID
 
-- [ ] Logging初期化を実装する
-- [ ] Log Rotationを実装する
-- [ ] Request IDを生成する
-- [ ] API ErrorとRequest IDを関連付ける
-- [ ] Secret Maskingの基盤を実装する
+- [x] Logging初期化を実装する
+- [x] Log Rotationを実装する
+- [x] Request IDを生成する
+- [x] API ErrorとRequest IDを関連付ける
+- [x] Secret Maskingの基盤を実装する
 - [ ] Authorization / token / password等がLogへ出ないことをTestする
 
 ## 1.4 Database Engine
@@ -211,16 +220,16 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## 1.5 共通Domain
 
-- [ ] ID生成を共通化する
-- [ ] UTC Timestamp方針を実装する
+- [x] ID生成を共通化する
+- [x] UTC Timestamp方針を実装する
 - [ ] Status Enum方針を統一する
-- [ ] Domain Validation Errorを定義する
-- [ ] NOT_FOUNDを定義する
-- [ ] VALIDATION_ERRORを定義する
-- [ ] CONFLICTを定義する
-- [ ] INVALID_STATEを定義する
-- [ ] STORAGE_ERRORを定義する
-- [ ] INTERNAL_ERRORを定義する
+- [x] Domain Validation Errorを定義する
+- [x] NOT_FOUNDを定義する
+- [x] VALIDATION_ERRORを定義する
+- [x] CONFLICTを定義する
+- [x] INVALID_STATEを定義する
+- [x] STORAGE_ERRORを定義する
+- [x] INTERNAL_ERRORを定義する
 
 ## 1.6 Activity基盤
 
@@ -236,11 +245,11 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## 1.7 API Foundation
 
-- [ ] `/api/v1` Prefixを作成する
+- [x] `/api/v1` Prefixを作成する
 - [ ] 共通Validation Error Responseを実装する
-- [ ] 共通Application Error Handlerを実装する
-- [ ] `GET /health` を正式化する
-- [ ] `GET /health/detail` を実装する
+- [x] 共通Application Error Handlerを実装する
+- [x] `GET /health` を正式化する
+- [x] `GET /health/detail` を実装する
 - [ ] OpenAPIが必要以上の内部情報を公開しないことを確認する
 
 ## Phase 1 Gate
