@@ -1,11 +1,16 @@
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_submodules
 
 SPEC_DIR = Path(SPEC).resolve().parent
 ROOT = SPEC_DIR.parents[1]
 BACKEND = ROOT / "backend"
 
-hiddenimports = collect_submodules("mcp")
+# Do not collect the entire "mcp" package. Doing so imports optional
+# mcp.cli modules during analysis, which require the optional Typer CLI
+# dependency even though AI Project OS only uses the MCP server runtime.
+hiddenimports = [
+    "mcp.server.fastmcp",
+    "mcp.server.fastmcp.server",
+]
 
 a = Analysis(
     [str(BACKEND / "mcp_server.py")],
@@ -16,7 +21,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=["mcp.cli"],
     noarchive=False,
 )
 
