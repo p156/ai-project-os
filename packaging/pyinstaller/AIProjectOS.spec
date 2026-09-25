@@ -6,7 +6,7 @@ a = Analysis(
     ["../../backend/app/launcher.py"],
     pathex=["../../backend"],
     binaries=[],
-    datas=[],
+    datas=[("../../frontend", "frontend")],
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
