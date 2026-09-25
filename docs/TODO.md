@@ -136,7 +136,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] **CHK-007** Port変更時に正しいURLがBrowserで開くことを確認する
 - [x] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する — Build成功・EXE起動確認 (2026-09-25)
 - [x] **CHK-009** Build後EXEからFastAPIが起動することを確認する — Uvicorn起動、`/health` HTTP 200確認 (2026-09-25)
-- [ ] **CHK-010** Build後EXEからUser Data Directoryへ書き込めることを確認する
+- [x] **CHK-010** Build後EXEからUser Data Directoryへ書き込めることを確認する — `%LOCALAPPDATA%\\AIProjectOS` 存在確認 (2026-09-25)
 - [ ] **CHK-011** Python未導入環境でEXEが起動することを確認する
 - [ ] **CHK-012** Node.js未導入環境でEXEが起動することを確認する
 - [ ] **CHK-013** Windows Mutexで1つ目のInstanceが正常起動し、2つ目が拒否されることを確認する
@@ -149,7 +149,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] **CHK-020** TrayのExitでUvicornが正常Shutdownすることを実機確認 (2026-09-25)
 - [x] **CHK-021** Browser Windowだけ閉じてもBackend/Trayが継続し、Tray Openから再表示できることを実機確認 (2026-09-25)
 - [ ] **CHK-022** `python mcp_server.py` をMCP Clientからstdio接続し、`ping` / `get_app_info` を呼び出せることを確認する
-- [ ] **CHK-023** PyInstaller版でTray Icon / Open / Exitが動作することを確認する
+- [x] **CHK-023** PyInstaller版でTray Icon / Open / Exitが動作することを実機確認 (2026-09-25)
 - [ ] **CHK-024** Packaging後のMCP stdio Server起動方式を実機で検証する
 - [ ] **CHK-025** `app.server` の誤ったMCP import修正後、`python -m app.launcher` が起動することを再確認する
 
