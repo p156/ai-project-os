@@ -30,8 +30,8 @@
 - [x] Uvicornを導入する
 - [x] 最小Application Entry Pointを作成する
 - [x] `GET /health` を実装する
-- [ ] `{"status":"ok"}` 相当を返せることを確認する
-- [ ] 起動・終了時に致命的Errorが発生しないことを確認する
+- [x] `{"status":"ok"}` 相当を返せることを確認する — CHK-001で実機確認済み
+- [x] 起動・終了時に致命的Errorが発生しないことを確認する — CHK-002で実機確認済み
 
 **完了条件:** ローカルでBackendを起動し、BrowserまたはHTTP ClientからHealth Checkに成功する。
 
@@ -50,11 +50,11 @@
 
 ## 0.3 Frontend最小構成
 
-- [ ] `frontend/` を作成する
-- [ ] Frontend Frameworkを確定する
-- [ ] 最小画面を作成する
-- [ ] Production Buildを生成できるようにする
-- [ ] Build済みStatic AssetsをFastAPIから配信する
+- [x] `frontend/` を作成する
+- [x] Frontend方式を確定する — MVP/Technical SpikeはStatic HTML/CSS/JavaScriptを採用
+- [x] 最小画面を作成する
+- [x] Production Build不要のStatic Assets方式を採用する
+- [x] Static AssetsをFastAPIから配信する
 - [ ] `GET /` で画面が表示されることを確認する
 - [ ] Release利用時にNode.js Development Serverが不要であることを確認する
 
@@ -85,7 +85,7 @@
 - [x] PyInstaller設定を追加する
 - [x] One-folder形式のBuild定義を作成する
 - [x] FastAPIをPackaging対象に含める
-- [ ] Frontend Static Assetsを同梱する
+- [x] Frontend Static AssetsをPyInstaller datasへ追加する
 - [ ] SQLite利用を確認する
 - [ ] User Data Directoryへの書込みを確認する
 - [ ] Build後のEXEからBrowser UIを表示する
@@ -141,10 +141,13 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] **CHK-012** Node.js未導入環境でEXEが起動することを確認する
 - [ ] **CHK-013** Windows Mutexで1つ目のInstanceが正常起動し、2つ目が拒否されることを確認する
 - [ ] **CHK-014** 異常終了後にMutexが残留して次回起動不能にならないことを確認する
+- [ ] **CHK-015** 最新mainで `pytest` を再実行し、Frontend Testを含む全Testが成功することを確認する
+- [ ] **CHK-016** `GET /` がHTTP 200となり、AI Project OSの最小画面がBrowser表示されることを確認する
+- [ ] **CHK-017** `/static/app.js` と `/static/app.css` がHTTP 200で配信されることを確認する
 
 ### 仕様判断待ち
 
-- [ ] **DEC-001 Frontend方式** — HTML/CSS/JavaScriptの軽量構成にするか、TypeScript SPAを採用するか決定する。決定後にPhase 0.3を実装する
+- [x] **DEC-001 Frontend方式** — Static HTML/CSS/JavaScriptを採用。個人用MVPではNode.js依存とBuild工程を増やさず、必要になった段階でSPA移行を再評価する
 - [ ] **DEC-002 System Tray Library** — Tray Libraryを確定する。Packaging互換性を含めてPhase 0.8で検証する
 - [ ] **DEC-003 MCP Transport / Process構成** — stdio / Streamable HTTP、およびApplication内蔵 / 別EXEをPhase 0.9 Spikeで確定する
 
