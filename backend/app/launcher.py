@@ -23,7 +23,7 @@ def main() -> None:
     base_url=f"http://127.0.0.1:{args.port}"
     server=LocalServer("127.0.0.1",args.port)
     with SingleInstance():
-        if not args.no-browser:
+        if not args.no_browser:
             threading.Thread(target=open_when_ready,args=(base_url,),daemon=True).start()
         if not args.no_tray:
             TrayController(base_url,server.stop).run_detached()
