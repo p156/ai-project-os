@@ -13,12 +13,7 @@
   },
   "server": {
     "type": "binary",
-    "entry_point": "server/AIProjectOSMCP",
-    "mcp_config": {
-      "command": "server/AIProjectOSMCP",
-      "args": [],
-      "env": {}
-    }
+    "entry_point": "server/AIProjectOSMCP.exe"
   },
   "tools": [
     {
@@ -31,6 +26,8 @@
     }
   ],
   "compatibility": {
-    "platforms": ["win32"]
+    "platforms": [
+      "win32"
+    ]
   }
 }
