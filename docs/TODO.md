@@ -127,8 +127,8 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ### 実機確認待ち
 
-- [ ] **CHK-001** Windows 11でBackendを起動し、`GET /health` がHTTP 200 + `{"status":"ok"}` を返すことを確認する
-- [ ] **CHK-002** Backend起動・終了時に致命的Errorが発生しないことを確認する
+- [x] **CHK-001** Windows 11でBackendを起動し、`GET /health` がHTTP 200 + `{"status":"ok"}` を返すことを確認する — 2026-09-25確認
+- [x] **CHK-002** Backend起動・終了時に致命的Errorが発生しないことを確認する — 2026-09-25確認
 - [ ] **CHK-003** SQLiteが実機でWAL Modeになることを確認する
 - [ ] **CHK-004** Application再起動後もSQLite Dataが保持されることを確認する
 - [ ] **CHK-005** `%LOCALAPPDATA%\\AIProjectOS` 配下へ各Directoryが作成され、Application Directoryと分離されることを確認する
@@ -167,13 +167,14 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## Phase 1 — 実装済み・実行確認待ち
 
-- [ ] **CHK-101** `pytest` を実行し、Phase 0/1の全Unit Testが成功することを確認する
-- [ ] **CHK-102** `/api/v1/health` と `/api/v1/health/detail` が実機BackendでHTTP 200を返すことを確認する
+- [x] **CHK-101** `pytest` を実行し、Phase 0/1の全Unit Testが成功することを確認する — 13 passed / 1 warning / 0 failed (2026-09-25)
+- [ ] **CHK-102** `/api/v1/health` と `/api/v1/health/detail` が実機BackendでHTTP 200を返すことを確認する（`/health` は200確認済み）
 - [ ] **CHK-103** Response Headerに `X-Request-ID` が付与されることを確認する
 - [ ] **CHK-104** Sensitive Log Masking Testを実機Python環境で確認する
 - [ ] **CHK-105** Alembic `upgrade head` を空Databaseへ実行し、`projects` / `activities` / `alembic_version` が生成されることを確認する
-- [ ] **CHK-106** SQLAlchemy SessionのCommit / Rollback Testを実機Python環境で確認する
+- [x] **CHK-106** SQLAlchemy SessionのCommit / Rollback Testを実機Python環境で確認する — `test_database.py` / `test_db_engine.py` 成功 (2026-09-25)
 - [ ] **CHK-107** Ruff lint / format checkを実行し、Phase 1コードの問題を確認・修正する
+- [ ] **CHK-108** FastAPI/Starlette TestClient由来の `StarletteDeprecationWarning` を依存関係更新時に再確認する（現時点ではTest失敗ではない）
 
 
 
@@ -258,11 +259,11 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 ## Phase 1 Gate
 
 - [ ] MigrationでDatabaseを構築できる
-- [ ] Transaction Testが通る
+- [x] Transaction Testが通る
 - [ ] Activityを記録できる
 - [ ] API Error Formatが統一されている
 - [ ] Health Checkが成功する
-- [ ] Unit Test基盤が安定している
+- [x] Unit Test基盤が安定している
 
 ---
 
