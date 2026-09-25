@@ -171,6 +171,9 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] **CHK-102** `/api/v1/health` と `/api/v1/health/detail` が実機BackendでHTTP 200を返すことを確認する
 - [ ] **CHK-103** Response Headerに `X-Request-ID` が付与されることを確認する
 - [ ] **CHK-104** Sensitive Log Masking Testを実機Python環境で確認する
+- [ ] **CHK-105** Alembic `upgrade head` を空Databaseへ実行し、`projects` / `activities` / `alembic_version` が生成されることを確認する
+- [ ] **CHK-106** SQLAlchemy SessionのCommit / Rollback Testを実機Python環境で確認する
+- [ ] **CHK-107** Ruff lint / format checkを実行し、Phase 1コードの問題を確認・修正する
 
 
 
@@ -183,10 +186,10 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] `api/` を作成する
 - [x] `mcp/` を作成する
 - [x] `security/` を作成する
-- [ ] Test Frameworkを設定する
-- [ ] Formatterを設定する
-- [ ] Linterを設定する
-- [ ] Dependency Versionを固定する
+- [x] Test Frameworkを設定する
+- [x] Formatterを設定する
+- [x] Linterを設定する
+- [x] Dependency Versionを固定する
 
 ## 1.2 Configuration
 
@@ -196,7 +199,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] Backup Root設定を実装する
 - [x] Log Level設定を実装する
 - [x] Browser Auto Open設定を実装する
-- [ ] Secretを通常Configurationへ平文保存しない構造にする
+- [x] Secretを通常Configurationへ平文保存しない構造にする
 
 ## 1.3 Logging / Request ID
 
@@ -205,24 +208,24 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] Request IDを生成する
 - [x] API ErrorとRequest IDを関連付ける
 - [x] Secret Maskingの基盤を実装する
-- [ ] Authorization / token / password等がLogへ出ないことをTestする
+- [x] Authorization / token / password等がLogへ出ないことをTestする
 
 ## 1.4 Database Engine
 
-- [ ] SQLite Connection管理を実装する
-- [ ] Foreign Keys ONを強制する
-- [ ] WAL設定を実装する
-- [ ] Transaction境界を定義する
-- [ ] Migration Toolを導入する
-- [ ] Schema Version管理を実装する
-- [ ] 初期Migrationを作成する
+- [x] SQLite Connection管理を実装する
+- [x] Foreign Keys ONを強制する
+- [x] WAL設定を実装する
+- [x] Transaction境界を定義する
+- [x] Migration Toolを導入する
+- [x] Schema Version管理を実装する
+- [x] 初期Migrationを作成する
 - [ ] Empty DatabaseからSchemaを再現できることをTestする
 
 ## 1.5 共通Domain
 
 - [x] ID生成を共通化する
 - [x] UTC Timestamp方針を実装する
-- [ ] Status Enum方針を統一する
+- [x] Status Enum方針を統一する
 - [x] Domain Validation Errorを定義する
 - [x] NOT_FOUNDを定義する
 - [x] VALIDATION_ERRORを定義する
@@ -233,15 +236,15 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## 1.6 Activity基盤
 
-- [ ] Activity Entity / Tableを実装する
-- [ ] actorを記録する
-- [ ] operationを記録する
-- [ ] targetを記録する
-- [ ] beforeを記録する
-- [ ] afterを記録する
-- [ ] request_idを記録する
-- [ ] Secret / Binary /巨大本文をActivityから除外する
-- [ ] WRITE失敗時に成功Activityを残さないことを確認する
+- [x] Activity Entity / Tableを実装する
+- [x] actorを記録する
+- [x] operationを記録する
+- [x] targetを記録する
+- [x] beforeを記録する
+- [x] afterを記録する
+- [x] request_idを記録する
+- [x] Secret / Binary /巨大本文をActivityから除外する
+- [x] WRITE失敗時に成功Activityを残さないことを確認する
 
 ## 1.7 API Foundation
 
