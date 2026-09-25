@@ -4,6 +4,7 @@ from app.api.errors import app_error_handler
 from app.api.middleware import RequestIdMiddleware
 from app.api.router import router
 from app.domain.common import AppError
+from app.static_files import mount_frontend
 
 app = FastAPI(
     title="AI Project OS",
@@ -15,6 +16,7 @@ app = FastAPI(
 app.add_middleware(RequestIdMiddleware)
 app.add_exception_handler(AppError, app_error_handler)
 app.include_router(router)
+mount_frontend(app)
 
 
 @app.get("/health", tags=["system"])
