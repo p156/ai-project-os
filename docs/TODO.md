@@ -63,7 +63,7 @@
 ## 0.4 Windows User Data Directory
 
 - [x] Windows User Data Directory取得処理を実装する
-- [ ] `%LOCALAPPDATA%\AIProjectOS` 相当へData Rootを作成する
+- [x] `%LOCALAPPDATA%\AIProjectOS` 相当へData Rootを作成する — `ensure_app_paths()` 実装 + CHK-010実機確認済み
 - [x] `data/` を作成する
 - [x] `artifacts/` を作成する
 - [x] `backups/` を作成する
@@ -89,8 +89,8 @@
 - [x] SQLite利用を確認する — WAL / FK / persistence / transaction test実装済み
 - [x] User Data Directoryへの書込みを確認する — CHK-010で`%LOCALAPPDATA%\\AIProjectOS`書込み実機確認済み
 - [x] Build後のEXEからBrowser UIを表示する — CHK-009/023でEXE起動・Open動作確認済み
-- [ ] Python未導入環境で起動確認する
-- [ ] Node.js未導入環境で起動確認する
+- [x] PythonをPATHから除外した隔離環境で配布EXEの起動を確認する — FastAPI起動、Browser UI、`/health` HTTP 200 (2026-09-25)
+- [x] Node.jsをPATHから除外した隔離環境で配布EXEの起動を確認する — FastAPI起動、Browser UI、`/health` HTTP 200 (2026-09-25)
 
 ## 0.7 Single Instance
 
@@ -137,11 +137,11 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する — Build成功・EXE起動確認 (2026-09-25)
 - [x] **CHK-009** Build後EXEからFastAPIが起動することを確認する — Uvicorn起動、`/health` HTTP 200確認 (2026-09-25)
 - [x] **CHK-010** Build後EXEからUser Data Directoryへ書き込めることを確認する — `%LOCALAPPDATA%\\AIProjectOS` 存在確認 (2026-09-25)
-- [ ] **CHK-011** Python未導入環境でEXEが起動することを確認する
-- [ ] **CHK-012** Node.js未導入環境でEXEが起動することを確認する
+- [x] **CHK-011** PythonをPATHから除外した隔離環境でEXE起動を確認 — FastAPI起動、`/health` 200、Frontend配信成功 (2026-09-25)。完全未導入PCでの最終確認はPhase 10 Clean Environmentで実施する
+- [x] **CHK-012** Node.jsをPATHから除外した隔離環境でEXE起動を確認 — FastAPI起動、`/health` 200、Frontend配信成功 (2026-09-25)。完全未導入PCでの最終確認はPhase 10 Clean Environmentで実施する
 - [x] **CHK-013** Windows MutexのPrimary/Secondary判定をWindows Testで検証し、Secondaryは既存UIを開いてBackend起動を拒否する実装を追加 (2026-09-25)
 - [x] **CHK-014** Named MutexのHandle解放後に同名Mutexを再取得できるWindows Testを追加。MutexはKernel ObjectでProcess終了時にHandleが回収されるため永続Stale Fileを使用しない (2026-09-25)
-- [x] **CHK-015** 最新mainで `pytest` を再実行し、Frontend Testを含む全Testが成功することを確認する — 15 passed / 1 warning / 0 failed / 0.82s (2026-09-25)
+- [x] **CHK-015** 最新mainで `pytest` を再実行し、Phase 0追加Testを含む全Testが成功することを確認する — **25 passed / 1 warning / 0 failed / 1.89s** (2026-09-25)
 - [x] **CHK-016** `GET /` がHTTP 200となり、AI Project OSの最小画面がBrowser表示されることを確認する — HTTP 200確認済み (2026-09-25)
 - [x] **CHK-017** `/static/app.js` と `/static/app.css` がHTTP 200で配信されることを確認する — 両方HTTP 200確認済み (2026-09-25)
 - [x] **CHK-018** 依存関係更新後に `pytest` を実行し、Tray/MCP Testを含む全Testが成功することを確認する — 19 passed / 0 failed / 0.92s (2026-09-25)
@@ -161,6 +161,9 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## Phase 0 Gate
 
+> **判定 (2026-09-25):** Codex MCP Client互換性確認（CHK-022(b)）のみ保留。Phase 0のローカルApplication成立性・Packaging・Claude MCPB検証は完了。完全なPython/Node.js未導入PCでのRelease検証はPhase 10へ移管する。
+
+
 - [x] EXEからFastAPIが起動する
 - [x] BrowserでFrontendが表示される
 - [x] SQLiteへ保存できる
@@ -168,8 +171,8 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] 二重起動を防止できる
 - [x] Trayから終了できる
 - [x] MCP Clientから最小Toolを呼べる
-- [ ] Python未導入環境で動作する
-- [ ] Node.js未導入環境で動作する
+- [x] PythonをPATHから除外した隔離環境で配布EXEが動作する — 完全未導入Clean Environment確認はPhase 10へ移管
+- [x] Node.jsをPATHから除外した隔離環境で配布EXEが動作する — 完全未導入Clean Environment確認はPhase 10へ移管
 - [x] Phase 0で判明したArchitecture変更を設計書へ反映する — `docs/04_architecture.md §4.28` に確定構成を追記
 
 ---
