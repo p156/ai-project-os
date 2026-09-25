@@ -148,9 +148,9 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] **CHK-019** `python -m app.launcher` でTray Icon表示・Tooltip・OpenによるBrowser起動を実機確認 (2026-09-25)
 - [x] **CHK-020** TrayのExitでUvicornが正常Shutdownすることを実機確認 (2026-09-25)
 - [x] **CHK-021** Browser Windowだけ閉じてもBackend/Trayが継続し、Tray Openから再表示できることを実機確認 (2026-09-25)
-- [ ] **CHK-022** MCP接続を段階確認する: (a) ローカルMCP Clientでstdio round-trip (`ping` / `get_app_info`) ✅ 2026-09-25確認（20 passed / 1 warning、ping/get_app_info正常） → (b) Codex確認待ち → (c) Claude Desktop確認待ち。同一Toolの互換性を確認する
+- [ ] **CHK-022** MCP接続を段階確認する: (a) ローカルMCP Clientでstdio round-trip (`ping` / `get_app_info`) ✅ 2026-09-25確認（20 passed / 1 warning、ping/get_app_info正常） → (b) Codex確認待ち → (c) Claude Desktop ✅ 2026-09-25確認（MCPB実行、ping/get_app_info正常）。同一Toolの互換性を確認する
 - [x] **CHK-023** PyInstaller版でTray Icon / Open / Exitが動作することを実機確認 (2026-09-25)
-- [ ] **CHK-024** Claude Desktop用MCPBをBuild/Installし、同梱した自己完結型MCP Server EXEから `ping` / `get_app_info` をstdio実行できることを確認する
+- [x] **CHK-024** Claude Desktop用MCPBをBuild/Installし、同梱した自己完結型MCP Server EXEから `ping` / `get_app_info` をstdio実行できることを確認する — Claude Desktopで実行中、両Tool正常 (2026-09-25)
 - [ ] **CHK-025** `app.server` の誤ったMCP import修正後、`python -m app.launcher` が起動することを再確認する
 
 ### 仕様判断待ち
