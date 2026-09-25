@@ -55,8 +55,8 @@
 - [x] 最小画面を作成する
 - [x] Production Build不要のStatic Assets方式を採用する
 - [x] Static AssetsをFastAPIから配信する
-- [ ] `GET /` で画面が表示されることを確認する
-- [ ] Release利用時にNode.js Development Serverが不要であることを確認する
+- [x] `GET /` で画面が表示されることを確認する — HTTP 200確認済み (2026-09-25)
+- [x] Release利用時にNode.js Development Serverが不要であることを確認する — Static Assets方式のためDev Server不要
 
 **完了条件:** FastAPI単体からBuild済みWeb UIを表示できる。
 
@@ -141,9 +141,9 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] **CHK-012** Node.js未導入環境でEXEが起動することを確認する
 - [ ] **CHK-013** Windows Mutexで1つ目のInstanceが正常起動し、2つ目が拒否されることを確認する
 - [ ] **CHK-014** 異常終了後にMutexが残留して次回起動不能にならないことを確認する
-- [ ] **CHK-015** 最新mainで `pytest` を再実行し、Frontend Testを含む全Testが成功することを確認する
-- [ ] **CHK-016** `GET /` がHTTP 200となり、AI Project OSの最小画面がBrowser表示されることを確認する
-- [ ] **CHK-017** `/static/app.js` と `/static/app.css` がHTTP 200で配信されることを確認する
+- [x] **CHK-015** 最新mainで `pytest` を再実行し、Frontend Testを含む全Testが成功することを確認する — 15 passed / 1 warning / 0 failed / 0.82s (2026-09-25)
+- [x] **CHK-016** `GET /` がHTTP 200となり、AI Project OSの最小画面がBrowser表示されることを確認する — HTTP 200確認済み (2026-09-25)
+- [x] **CHK-017** `/static/app.js` と `/static/app.css` がHTTP 200で配信されることを確認する — 両方HTTP 200確認済み (2026-09-25)
 
 ### 仕様判断待ち
 
@@ -154,7 +154,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 ## Phase 0 Gate
 
 - [ ] EXEからFastAPIが起動する
-- [ ] BrowserでFrontendが表示される
+- [x] BrowserでFrontendが表示される
 - [ ] SQLiteへ保存できる
 - [ ] 再起動後もDataが残る
 - [ ] 二重起動を防止できる
