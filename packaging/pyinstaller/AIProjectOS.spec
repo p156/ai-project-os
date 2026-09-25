@@ -1,12 +1,18 @@
+from pathlib import Path
 from PyInstaller.utils.hooks import collect_submodules
 
-hiddenimports = collect_submodules("uvicorn")
+SPEC_DIR = Path(SPEC).resolve().parent
+ROOT = SPEC_DIR.parents[1]
+BACKEND = ROOT / "backend"
+FRONTEND = ROOT / "frontend"
+
+hiddenimports = collect_submodules("uvicorn") + collect_submodules("pystray")
 
 a = Analysis(
-    ["../../backend/app/launcher.py"],
-    pathex=["../../backend"],
+    [str(BACKEND / "app" / "launcher.py")],
+    pathex=[str(BACKEND)],
     binaries=[],
-    datas=[("../../frontend", "frontend")],
+    datas=[(str(FRONTEND), "frontend")],
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
