@@ -134,8 +134,8 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] **CHK-005** `%LOCALAPPDATA%\\AIProjectOS` 配下へ各Directoryが作成され、Application Directoryと分離されることを確認する
 - [x] **CHK-006** Server Ready後にBrowserが自動起動することを確認する — `/health` 200後に`GET /` 200を確認 (2026-09-25)
 - [ ] **CHK-007** Port変更時に正しいURLがBrowserで開くことを確認する
-- [ ] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する
-- [ ] **CHK-009** Build後EXEからFastAPIが起動することを確認する
+- [x] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する — Build成功・EXE起動確認 (2026-09-25)
+- [x] **CHK-009** Build後EXEからFastAPIが起動することを確認する — Uvicorn起動、`/health` HTTP 200確認 (2026-09-25)
 - [ ] **CHK-010** Build後EXEからUser Data Directoryへ書き込めることを確認する
 - [ ] **CHK-011** Python未導入環境でEXEが起動することを確認する
 - [ ] **CHK-012** Node.js未導入環境でEXEが起動することを確認する
