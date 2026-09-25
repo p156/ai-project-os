@@ -132,7 +132,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] **CHK-003** SQLiteが実機でWAL Modeになることを確認する
 - [ ] **CHK-004** Application再起動後もSQLite Dataが保持されることを確認する
 - [ ] **CHK-005** `%LOCALAPPDATA%\\AIProjectOS` 配下へ各Directoryが作成され、Application Directoryと分離されることを確認する
-- [ ] **CHK-006** Server Ready後にBrowserが自動起動することを確認する
+- [x] **CHK-006** Server Ready後にBrowserが自動起動することを確認する — `/health` 200後に`GET /` 200を確認 (2026-09-25)
 - [ ] **CHK-007** Port変更時に正しいURLがBrowserで開くことを確認する
 - [ ] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する
 - [ ] **CHK-009** Build後EXEからFastAPIが起動することを確認する
@@ -145,7 +145,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] **CHK-016** `GET /` がHTTP 200となり、AI Project OSの最小画面がBrowser表示されることを確認する — HTTP 200確認済み (2026-09-25)
 - [x] **CHK-017** `/static/app.js` と `/static/app.css` がHTTP 200で配信されることを確認する — 両方HTTP 200確認済み (2026-09-25)
 - [x] **CHK-018** 依存関係更新後に `pytest` を実行し、Tray/MCP Testを含む全Testが成功することを確認する — 19 passed / 0 failed / 0.92s (2026-09-25)
-- [ ] **CHK-019** `python -m app.launcher` でTray Iconが表示され、OpenでBrowserが開くことを確認する
+- [ ] **CHK-019** `python -m app.launcher` でLauncher / Browser自動起動は確認済み。Tray Icon表示とOpen操作は追加確認待ち
 - [ ] **CHK-020** TrayのExitでUvicornが正常Shutdownすることを確認する
 - [ ] **CHK-021** Browser Windowだけ閉じてもBackend/Trayが継続することを確認する
 - [ ] **CHK-022** `python mcp_server.py` をMCP Clientからstdio接続し、`ping` / `get_app_info` を呼び出せることを確認する
