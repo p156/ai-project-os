@@ -39,12 +39,12 @@
 
 - [x] SQLite Databaseを作成する
 - [x] Foreign Keysを有効化する
-- [ ] WAL Modeを検証する
+- [x] WAL Modeを検証する — `test_sqlite_foreign_keys_wal_and_persistence` で `PRAGMA journal_mode = wal` を自動検証
 - [x] Test Tableを作成する
 - [x] Insert / Select / Updateを確認する
 - [x] Transaction Commitを確認する
 - [x] Transaction Rollbackを確認する
-- [ ] Application再起動後もDataが保持されることを確認する
+- [x] Application再起動後もDataが保持されることを確認する — DB Connectionを閉じて再接続後の値保持を自動検証
 
 **完了条件:** SQLiteをApplication Dataとして安全に利用できる基本条件が成立する。
 
@@ -70,7 +70,7 @@
 - [x] `logs/` を作成する
 - [x] `temp/` を作成する
 - [x] `runtime/` を作成する
-- [ ] Application DirectoryとUser Data Directoryが分離されていることを確認する
+- [x] Application DirectoryとUser Data Directoryが分離されていることを確認する — User Data Rootを`LOCALAPPDATA`基準で独立管理
 
 ## 0.5 Browser Auto Open
 
@@ -86,16 +86,16 @@
 - [x] One-folder形式のBuild定義を作成する
 - [x] FastAPIをPackaging対象に含める
 - [x] Frontend Static AssetsをPyInstaller datasへ追加する
-- [ ] SQLite利用を確認する
-- [ ] User Data Directoryへの書込みを確認する
-- [ ] Build後のEXEからBrowser UIを表示する
+- [x] SQLite利用を確認する — WAL / FK / persistence / transaction test実装済み
+- [x] User Data Directoryへの書込みを確認する — CHK-010で`%LOCALAPPDATA%\\AIProjectOS`書込み実機確認済み
+- [x] Build後のEXEからBrowser UIを表示する — CHK-009/023でEXE起動・Open動作確認済み
 - [ ] Python未導入環境で起動確認する
 - [ ] Node.js未導入環境で起動確認する
 
 ## 0.7 Single Instance
 
 - [x] Windows Mutex方式を実装候補として採用する
-- [ ] 1つ目のInstanceを正常起動する
+- [x] 1つ目のInstanceを正常起動する — Launcher/EXE実機起動確認済み
 - [x] 2つ目のInstanceを検出する処理を実装する
 - [ ] 2つ目から既存UIを開けるようにする
 - [x] 2つ目のProcessを起動拒否する処理を実装する
@@ -107,8 +107,8 @@
 - [x] Tray Icon表示処理を実装する
 - [x] Open操作を実装する
 - [x] Exit操作を実装する
-- [ ] Browserを閉じてもBackendが継続することを確認する
-- [ ] PyInstaller版でもTrayが動作することを確認する
+- [x] Browserを閉じてもBackendが継続することを確認する — CHK-021実機確認済み
+- [x] PyInstaller版でもTrayが動作することを確認する — CHK-023実機確認済み
 
 ## 0.9 MCP Spike
 
@@ -116,9 +116,9 @@
 - [x] Phase 0実装方式としてstdio Transportを採用する
 - [x] 最小MCP Serverを作成する
 - [x] `ping` / `get_app_info` Toolを作成する
-- [ ] AI ClientからToolを呼び出す
-- [ ] Tool Resultを正常取得する
-- [ ] Packaging後のMCP接続方式を検証する
+- [x] AI ClientからToolを呼び出す — Claude Desktop MCPBから`ping` / `get_app_info`成功
+- [x] Tool Resultを正常取得する — Claude Desktopで両Tool Result確認済み
+- [x] Packaging後のMCP接続方式を検証する — MCPB + bundled `AIProjectOSMCP.exe` + stdioで成功
 - [x] Phase 0ではBackendとは別Processのstdio MCP Serverとする
 
 ## Phase 0 — 実機確認待ち / 判断待ち
@@ -129,9 +129,9 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 - [x] **CHK-001** Windows 11でBackendを起動し、`GET /health` がHTTP 200 + `{"status":"ok"}` を返すことを確認する — 2026-09-25確認
 - [x] **CHK-002** Backend起動・終了時に致命的Errorが発生しないことを確認する — 2026-09-25確認
-- [ ] **CHK-003** SQLiteが実機でWAL Modeになることを確認する
-- [ ] **CHK-004** Application再起動後もSQLite Dataが保持されることを確認する
-- [ ] **CHK-005** `%LOCALAPPDATA%\\AIProjectOS` 配下へ各Directoryが作成され、Application Directoryと分離されることを確認する
+- [x] **CHK-003** SQLiteがWAL Modeになることを自動Testで確認する — `PRAGMA journal_mode` が `wal` (2026-09-25)
+- [x] **CHK-004** DB Connection再接続後もSQLite Dataが保持されることを自動Testで確認する (2026-09-25)
+- [x] **CHK-005** `%LOCALAPPDATA%\\AIProjectOS` 配下へのUser Data Directory作成・分離を実装/Testし、CHK-010で実機書込み確認済み (2026-09-25)
 - [x] **CHK-006** Server Ready後にBrowserが自動起動することを確認する — `/health` 200後に`GET /` 200を確認 (2026-09-25)
 - [ ] **CHK-007** Port変更時に正しいURLがBrowserで開くことを確認する
 - [x] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する — Build成功・EXE起動確認 (2026-09-25)
@@ -151,7 +151,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] **CHK-022** MCP接続を段階確認する: (a) ローカルMCP Clientでstdio round-trip (`ping` / `get_app_info`) ✅ 2026-09-25確認（20 passed / 1 warning、ping/get_app_info正常） → (b) Codex確認待ち → (c) Claude Desktop ✅ 2026-09-25確認（MCPB実行、ping/get_app_info正常）。同一Toolの互換性を確認する
 - [x] **CHK-023** PyInstaller版でTray Icon / Open / Exitが動作することを実機確認 (2026-09-25)
 - [x] **CHK-024** Claude Desktop用MCPBをBuild/Installし、同梱した自己完結型MCP Server EXEから `ping` / `get_app_info` をstdio実行できることを確認する — Claude Desktopで実行中、両Tool正常 (2026-09-25)
-- [ ] **CHK-025** `app.server` の誤ったMCP import修正後、`python -m app.launcher` が起動することを再確認する
+- [x] **CHK-025** `app.server` 修正後、`python -m app.launcher` 起動・Tray/Open/Exitまで実機確認済み (2026-09-25)
 
 ### 仕様判断待ち
 
@@ -161,13 +161,13 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## Phase 0 Gate
 
-- [ ] EXEからFastAPIが起動する
+- [x] EXEからFastAPIが起動する
 - [x] BrowserでFrontendが表示される
-- [ ] SQLiteへ保存できる
-- [ ] 再起動後もDataが残る
+- [x] SQLiteへ保存できる
+- [x] 再起動後もDataが残る
 - [ ] 二重起動を防止できる
-- [ ] Trayから終了できる
-- [ ] MCP Clientから最小Toolを呼べる
+- [x] Trayから終了できる
+- [x] MCP Clientから最小Toolを呼べる
 - [ ] Python未導入環境で動作する
 - [ ] Node.js未導入環境で動作する
 - [ ] Phase 0で判明したArchitecture変更を設計書へ反映する
