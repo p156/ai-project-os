@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.3",
+  "name": "ai-project-os",
+  "display_name": "AI Project OS",
+  "version": "0.1.0",
+  "description": "Local MCP integration for AI Project OS.",
+  "author": {
+    "name": "p156"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/p156/ai-project-os"
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/AIProjectOSMCP",
+    "mcp_config": {
+      "command": "server/AIProjectOSMCP",
+      "args": [],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "ping",
+      "description": "Verify that the AI Project OS MCP process is reachable."
+    },
+    {
+      "name": "get_app_info",
+      "description": "Return non-sensitive application identity information."
+    }
+  ],
+  "compatibility": {
+    "platforms": ["win32"]
+  }
+}
