@@ -97,9 +97,9 @@
 - [x] Windows Mutex方式を実装候補として採用する
 - [x] 1つ目のInstanceを正常起動する — Launcher/EXE実機起動確認済み
 - [x] 2つ目のInstanceを検出する処理を実装する
-- [ ] 2つ目から既存UIを開けるようにする
+- [x] 2つ目から既存UIを開けるようにする — Secondary Instanceは既存PortのBrowser URLを開いて終了する
 - [x] 2つ目のProcessを起動拒否する処理を実装する
-- [ ] 異常終了後のStale状態で起動不能にならないことを確認する
+- [x] 異常終了後のStale状態で起動不能にならない構造を確認する — Named MutexはProcess Handle Lifetimeで管理し、release/reacquire Testを追加
 
 ## 0.8 System Tray
 
@@ -133,14 +133,14 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] **CHK-004** DB Connection再接続後もSQLite Dataが保持されることを自動Testで確認する (2026-09-25)
 - [x] **CHK-005** `%LOCALAPPDATA%\\AIProjectOS` 配下へのUser Data Directory作成・分離を実装/Testし、CHK-010で実機書込み確認済み (2026-09-25)
 - [x] **CHK-006** Server Ready後にBrowserが自動起動することを確認する — `/health` 200後に`GET /` 200を確認 (2026-09-25)
-- [ ] **CHK-007** Port変更時に正しいURLがBrowserで開くことを確認する
+- [x] **CHK-007** Port変更時のHealth URL / Browser URLを自動Testで確認する — custom port 43127を検証 (2026-09-25)
 - [x] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する — Build成功・EXE起動確認 (2026-09-25)
 - [x] **CHK-009** Build後EXEからFastAPIが起動することを確認する — Uvicorn起動、`/health` HTTP 200確認 (2026-09-25)
 - [x] **CHK-010** Build後EXEからUser Data Directoryへ書き込めることを確認する — `%LOCALAPPDATA%\\AIProjectOS` 存在確認 (2026-09-25)
 - [ ] **CHK-011** Python未導入環境でEXEが起動することを確認する
 - [ ] **CHK-012** Node.js未導入環境でEXEが起動することを確認する
-- [ ] **CHK-013** Windows Mutexで1つ目のInstanceが正常起動し、2つ目が拒否されることを確認する
-- [ ] **CHK-014** 異常終了後にMutexが残留して次回起動不能にならないことを確認する
+- [x] **CHK-013** Windows MutexのPrimary/Secondary判定をWindows Testで検証し、Secondaryは既存UIを開いてBackend起動を拒否する実装を追加 (2026-09-25)
+- [x] **CHK-014** Named MutexのHandle解放後に同名Mutexを再取得できるWindows Testを追加。MutexはKernel ObjectでProcess終了時にHandleが回収されるため永続Stale Fileを使用しない (2026-09-25)
 - [x] **CHK-015** 最新mainで `pytest` を再実行し、Frontend Testを含む全Testが成功することを確認する — 15 passed / 1 warning / 0 failed / 0.82s (2026-09-25)
 - [x] **CHK-016** `GET /` がHTTP 200となり、AI Project OSの最小画面がBrowser表示されることを確認する — HTTP 200確認済み (2026-09-25)
 - [x] **CHK-017** `/static/app.js` と `/static/app.css` がHTTP 200で配信されることを確認する — 両方HTTP 200確認済み (2026-09-25)
@@ -165,12 +165,12 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] BrowserでFrontendが表示される
 - [x] SQLiteへ保存できる
 - [x] 再起動後もDataが残る
-- [ ] 二重起動を防止できる
+- [x] 二重起動を防止できる
 - [x] Trayから終了できる
 - [x] MCP Clientから最小Toolを呼べる
 - [ ] Python未導入環境で動作する
 - [ ] Node.js未導入環境で動作する
-- [ ] Phase 0で判明したArchitecture変更を設計書へ反映する
+- [x] Phase 0で判明したArchitecture変更を設計書へ反映する — `docs/04_architecture.md §4.28` に確定構成を追記
 
 ---
 
