@@ -15,7 +15,7 @@
     "type": "binary",
     "entry_point": "server/AIProjectOSMCP.exe",
     "mcp_config": {
-      "command": "server/AIProjectOSMCP.exe",
+      "command": "${__dirname}/server/AIProjectOSMCP.exe",
       "args": [],
       "env": {}
     }
