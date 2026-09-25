@@ -103,23 +103,23 @@
 
 ## 0.8 System Tray
 
-- [ ] Tray Libraryを選定する
-- [ ] Tray Iconを表示する
-- [ ] Open操作を実装する
-- [ ] Exit操作を実装する
+- [x] Tray Libraryを選定する — pystray + Pillowを採用
+- [x] Tray Icon表示処理を実装する
+- [x] Open操作を実装する
+- [x] Exit操作を実装する
 - [ ] Browserを閉じてもBackendが継続することを確認する
 - [ ] PyInstaller版でもTrayが動作することを確認する
 
 ## 0.9 MCP Spike
 
-- [ ] MCP SDKを選定・導入する
-- [ ] Transport方式を検証する
-- [ ] 最小MCP Serverを作成する
-- [ ] `ping` または `get_app_info` Toolを作成する
+- [x] MCP Python SDKを導入する
+- [x] Phase 0実装方式としてstdio Transportを採用する
+- [x] 最小MCP Serverを作成する
+- [x] `ping` / `get_app_info` Toolを作成する
 - [ ] AI ClientからToolを呼び出す
 - [ ] Tool Resultを正常取得する
 - [ ] Packaging後のMCP接続方式を検証する
-- [ ] MCPをApplication内蔵にするか別EXEにするか判断する
+- [x] Phase 0ではBackendとは別Processのstdio MCP Serverとする
 
 ## Phase 0 — 実機確認待ち / 判断待ち
 
@@ -144,12 +144,19 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] **CHK-015** 最新mainで `pytest` を再実行し、Frontend Testを含む全Testが成功することを確認する — 15 passed / 1 warning / 0 failed / 0.82s (2026-09-25)
 - [x] **CHK-016** `GET /` がHTTP 200となり、AI Project OSの最小画面がBrowser表示されることを確認する — HTTP 200確認済み (2026-09-25)
 - [x] **CHK-017** `/static/app.js` と `/static/app.css` がHTTP 200で配信されることを確認する — 両方HTTP 200確認済み (2026-09-25)
+- [ ] **CHK-018** 依存関係更新後に `pip install -e ".[dev,packaging]"` と `pytest` を実行し、Tray/MCP Testを含む全Testが成功することを確認する
+- [ ] **CHK-019** `python -m app.launcher` でTray Iconが表示され、OpenでBrowserが開くことを確認する
+- [ ] **CHK-020** TrayのExitでUvicornが正常Shutdownすることを確認する
+- [ ] **CHK-021** Browser Windowだけ閉じてもBackend/Trayが継続することを確認する
+- [ ] **CHK-022** `python mcp_server.py` をMCP Clientからstdio接続し、`ping` / `get_app_info` を呼び出せることを確認する
+- [ ] **CHK-023** PyInstaller版でTray Icon / Open / Exitが動作することを確認する
+- [ ] **CHK-024** Packaging後のMCP stdio Server起動方式を実機で検証する
 
 ### 仕様判断待ち
 
 - [x] **DEC-001 Frontend方式** — Static HTML/CSS/JavaScriptを採用。個人用MVPではNode.js依存とBuild工程を増やさず、必要になった段階でSPA移行を再評価する
-- [ ] **DEC-002 System Tray Library** — Tray Libraryを確定する。Packaging互換性を含めてPhase 0.8で検証する
-- [ ] **DEC-003 MCP Transport / Process構成** — stdio / Streamable HTTP、およびApplication内蔵 / 別EXEをPhase 0.9 Spikeで確定する
+- [x] **DEC-002 System Tray Library** — pystray + Pillowを採用。Windows TrayのOpen / Exitを実装し、Packaging互換性は実機確認へ分離する
+- [x] **DEC-003 MCP Transport / Process構成** — stdio + Backendとは別ProcessをPhase 0方式として採用。Local AI Clientとの相性と権限境界を優先する
 
 ## Phase 0 Gate
 
