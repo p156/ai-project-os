@@ -161,7 +161,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## Phase 0 Gate
 
-> **判定 (2026-09-25):** Codex MCP Client互換性確認（CHK-022(b)）のみ保留。Phase 0のローカルApplication成立性・Packaging・Claude MCPB検証は完了。完全なPython/Node.js未導入PCでのRelease検証はPhase 10へ移管する。
+> **判定 (2026-09-25): Phase 0 COMPLETE.** Local Application成立性、Packaging、Local MCP Client、Claude Desktop、CodexのMCP互換性確認まで完了。完全なPython/Node.js未導入PCでのRelease検証はPhase 10 Clean Environmentへ移管する。
 
 
 - [x] EXEからFastAPIが起動する
