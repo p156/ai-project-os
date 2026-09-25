@@ -145,9 +145,9 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] **CHK-016** `GET /` がHTTP 200となり、AI Project OSの最小画面がBrowser表示されることを確認する — HTTP 200確認済み (2026-09-25)
 - [x] **CHK-017** `/static/app.js` と `/static/app.css` がHTTP 200で配信されることを確認する — 両方HTTP 200確認済み (2026-09-25)
 - [x] **CHK-018** 依存関係更新後に `pytest` を実行し、Tray/MCP Testを含む全Testが成功することを確認する — 19 passed / 0 failed / 0.92s (2026-09-25)
-- [ ] **CHK-019** `python -m app.launcher` でLauncher / Browser自動起動は確認済み。Tray Icon表示とOpen操作は追加確認待ち
-- [ ] **CHK-020** TrayのExitでUvicornが正常Shutdownすることを確認する
-- [ ] **CHK-021** Browser Windowだけ閉じてもBackend/Trayが継続することを確認する
+- [x] **CHK-019** `python -m app.launcher` でTray Icon表示・Tooltip・OpenによるBrowser起動を実機確認 (2026-09-25)
+- [x] **CHK-020** TrayのExitでUvicornが正常Shutdownすることを実機確認 (2026-09-25)
+- [x] **CHK-021** Browser Windowだけ閉じてもBackend/Trayが継続し、Tray Openから再表示できることを実機確認 (2026-09-25)
 - [ ] **CHK-022** `python mcp_server.py` をMCP Clientからstdio接続し、`ping` / `get_app_info` を呼び出せることを確認する
 - [ ] **CHK-023** PyInstaller版でTray Icon / Open / Exitが動作することを確認する
 - [ ] **CHK-024** Packaging後のMCP stdio Server起動方式を実機で検証する
