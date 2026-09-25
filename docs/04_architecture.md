@@ -905,3 +905,52 @@ SQLite Databaseは標準ではNAS共有フォルダへ直接配置しない。
 - Migration方針
 
 API、MCP、UIはDatabaseへ直接依存せず、Application Layerを経由する構造を維持する。
+
+
+---
+
+## 4.28 Phase 0 Technical Spikeで確定した実装Architecture
+
+Phase 0の実装・Windows 11実機検証により、MVPの起動・配布Architectureを以下で固定する。
+
+### Frontend
+
+MVP Frontendは **Static HTML / CSS / JavaScript** とする。FastAPIが同一Originから配信し、Release実行時にNode.js Development Serverを使用しない。
+
+### Windows Launcher
+
+`AIProjectOS.exe` は以下を統合する。
+
+1. `%LOCALAPPDATA%\\AIProjectOS` 配下のUser Data Directoryを準備する。
+2. Windows named mutex `Local\\AIProjectOS` を取得する。
+3. Primary InstanceのみFastAPI/Uvicornを `127.0.0.1` で起動する。
+4. Health Check成功後に選択PortのBrowser URLを開く。
+5. Trayから既存UIの再表示と正常終了を提供する。
+6. Secondary Instanceは新しいBackendを起動せず、既存InstanceのUI URLを開いて終了する。
+7. Process終了時にMutex Handleを閉じる。Windows Kernel ObjectのためProcess異常終了時にもOSがHandleを回収し、永続Lock Fileを残さない。
+
+### MCP
+
+Phase 0ではHTTP Backend内蔵MCPではなく、**別Processのstdio MCP Server** を採用する。
+
+```text
+AI Client
+   │
+   │ MCP / stdio
+   ▼
+AIProjectOSMCP.exe
+   │
+   └─ Application/Coreへ接続
+```
+
+Claude DesktopではMCPBに自己完結型 `AIProjectOSMCP.exe` を同梱し、`${__dirname}` からBundle内Binaryの絶対Pathを解決する方式を実機確認済みである。Phase 0 Toolは `ping` / `get_app_info`。
+
+### Packaging
+
+Windows MVPはPyInstaller **one-folder** を採用する。Python RuntimeとBackend依存Package、Frontend Static Assetsを配布物へ同梱する。通常利用者へPythonの別途導入を要求しない。
+
+Frontendは実行時Node.js依存を持たない。Node.js/npmはMCPB作成等の開発・Packaging工程で使用する場合があるが、`AIProjectOS.exe` のRuntime要件ではない。
+
+### Phase 0で残す外部Client確認
+
+標準MCP Server自体とClaude Desktop接続は検証済み。Codex Clientでの同一Tool互換性確認のみ、Client利用可能時に追加確認する。これはCore Architectureを変更する未確定事項ではない。
