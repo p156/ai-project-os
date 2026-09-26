@@ -950,11 +950,14 @@ CONFLICTED
 
 ## Task 7.2 Protected Operation
 
+AI / MCPから要求される以下の操作をApproval経由にする。
+
 - Decision Activation
 - Decision Supersede
 
-をApproval経由にする。
+Owner本人がWeb UIから明示的に行うDRAFT → ACTIVEはOwner Direct Actionとして扱い、Approvalを必須としない。
 
+AI / MCPからOwner Direct Actionを直接実行できない権限境界を維持する。
 ---
 
 ## Task 7.3 MCP Protected Tools
