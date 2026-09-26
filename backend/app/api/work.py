@@ -114,7 +114,7 @@ def task_out(t: Task) -> TaskOut:
 @router.post("/projects/{project_id}/goals", response_model=GoalOut, status_code=201)
 def create_goal(project_id: UUID, payload: GoalCreate, request: Request,
                 service: Annotated[GoalService, Depends(get_goal_service)]) -> GoalOut:
-    return goal_out(service.create(project_id, **payload.model_dump(), request_id=request.state.request_id))
+    goal = service.create(\n        project_id, **payload.model_dump(), request_id=request.state.request_id\n    )\n    return goal_out(goal)
 
 
 @router.get("/projects/{project_id}/goals", response_model=list[GoalOut])
@@ -154,7 +154,7 @@ def update_goal(goal_id: UUID, payload: GoalUpdate, request: Request,
 @router.post("/goals/{goal_id}/move", response_model=GoalOut)
 def move_goal(goal_id: UUID, payload: GoalMove, request: Request,
               service: Annotated[GoalService, Depends(get_goal_service)]) -> GoalOut:
-    return goal_out(service.move(goal_id, **payload.model_dump(), request_id=request.state.request_id))
+    goal = service.move(\n        goal_id, **payload.model_dump(), request_id=request.state.request_id\n    )\n    return goal_out(goal)
 
 
 @router.post("/goals/{goal_id}/archive", response_model=GoalOut)
@@ -166,7 +166,7 @@ def archive_goal(goal_id: UUID, request: Request,
 @router.post("/projects/{project_id}/tasks", response_model=TaskOut, status_code=201)
 def create_task(project_id: UUID, payload: TaskCreate, request: Request,
                 service: Annotated[TaskService, Depends(get_task_service)]) -> TaskOut:
-    return task_out(service.create(project_id, **payload.model_dump(), request_id=request.state.request_id))
+    task = service.create(\n        project_id, **payload.model_dump(), request_id=request.state.request_id\n    )\n    return task_out(task)
 
 
 @router.get("/projects/{project_id}/tasks", response_model=TaskListOut)
