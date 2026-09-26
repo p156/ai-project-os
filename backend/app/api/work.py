@@ -59,7 +59,7 @@ class GoalOut(BaseModel):
 
 
 class GoalTreeOut(GoalOut):
-    children: list["GoalTreeOut"]
+    children: list[GoalTreeOut]
 
 
 class TaskCreate(BaseModel):
