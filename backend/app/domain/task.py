@@ -8,9 +8,24 @@ from app.domain.common import InvalidStateError, ValidationError, new_id, utc_no
 from app.domain.status import TaskStatus
 
 _ALLOWED = {
-    TaskStatus.TODO: {TaskStatus.IN_PROGRESS, TaskStatus.BLOCKED, TaskStatus.COMPLETED, TaskStatus.CANCELLED},
-    TaskStatus.IN_PROGRESS: {TaskStatus.TODO, TaskStatus.BLOCKED, TaskStatus.COMPLETED, TaskStatus.CANCELLED},
-    TaskStatus.BLOCKED: {TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.CANCELLED},
+    TaskStatus.TODO: {
+        TaskStatus.IN_PROGRESS,
+        TaskStatus.BLOCKED,
+        TaskStatus.COMPLETED,
+        TaskStatus.CANCELLED,
+    },
+    TaskStatus.IN_PROGRESS: {
+        TaskStatus.TODO,
+        TaskStatus.BLOCKED,
+        TaskStatus.COMPLETED,
+        TaskStatus.CANCELLED,
+    },
+    TaskStatus.BLOCKED: {
+        TaskStatus.TODO,
+        TaskStatus.IN_PROGRESS,
+        TaskStatus.COMPLETED,
+        TaskStatus.CANCELLED,
+    },
     TaskStatus.COMPLETED: {TaskStatus.TODO, TaskStatus.IN_PROGRESS},
     TaskStatus.CANCELLED: {TaskStatus.TODO},
 }
