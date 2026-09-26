@@ -328,10 +328,14 @@ Index：
 
 Rule：
 
-- AIが直接ACTIVEを作成しない
-- ACTIVE化はPROTECTED_WRITE
-- supersedes_decision_idは同一Project内
-- 置換時、旧ACTIVE DecisionをSUPERSEDEDへ変更
+- Decision作成時はDRAFTを基本とする
+- AI / MCPがDecisionを直接ACTIVE化してはならない
+- AI / MCPからのACTIVE化要求はPROTECTED_WRITEとして扱い、Approvalを経由する
+- OwnerがWeb UIから明示的に行うDRAFT → ACTIVEはOwner操作として直接実行可能とする
+- ACTIVE化時にdecided_atを設定する
+- ACTIVE Decisionの内容を単純上書きせず、重要な方針変更は新しいDecisionによる置換を基本とする
+- supersedes_decision_idは同一Project内のDecisionのみ指定可能とする
+- 置換時は旧ACTIVE DecisionをSUPERSEDEDへ変更する
 - Decisionの履歴を物理削除しない
 
 ---
