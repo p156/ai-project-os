@@ -28,20 +28,43 @@ def _goal(row: GoalRow) -> Goal:
     updated = _dt(row.updated_at)
     assert created is not None and updated is not None
     parent_goal_id = UUID(row.parent_goal_id) if row.parent_goal_id else None
-    return Goal(UUID(row.id), UUID(row.project_id), parent_goal_id,
-                row.title, row.description, row.current_state, row.completion_criteria,
-                GoalStatus(row.status), row.priority, row.sort_order, created, updated,
-                _dt(row.completed_at), _dt(row.archived_at))
+    return Goal(
+        UUID(row.id),
+        UUID(row.project_id),
+        parent_goal_id,
+        row.title,
+        row.description,
+        row.current_state,
+        row.completion_criteria,
+        GoalStatus(row.status),
+        row.priority,
+        row.sort_order,
+        created,
+        updated,
+        _dt(row.completed_at),
+        _dt(row.archived_at),
+    )
 
 
 def _task(row: TaskRow) -> Task:
     created = _dt(row.created_at)
     updated = _dt(row.updated_at)
     assert created is not None and updated is not None
-    return Task(UUID(row.id), UUID(row.project_id), UUID(row.goal_id) if row.goal_id else None,
-                row.title, row.description, TaskStatus(row.status), row.priority,
-                _dt(row.due_at), row.sort_order, created, updated,
-                _dt(row.completed_at), _dt(row.archived_at))
+    return Task(
+        UUID(row.id),
+        UUID(row.project_id),
+        UUID(row.goal_id) if row.goal_id else None,
+        row.title,
+        row.description,
+        TaskStatus(row.status),
+        row.priority,
+        _dt(row.due_at),
+        row.sort_order,
+        created,
+        updated,
+        _dt(row.completed_at),
+        _dt(row.archived_at),
+    )
 
 
 class SqlAlchemyGoalRepository:
@@ -52,23 +75,39 @@ class SqlAlchemyGoalRepository:
         return self.session.get(ProjectRow, str(project_id)) is not None
 
     def add(self, goal: Goal) -> None:
-        self.session.add(GoalRow(
-            id=str(goal.id), project_id=str(goal.project_id),
-            parent_goal_id=str(goal.parent_goal_id) if goal.parent_goal_id else None,
-            title=goal.title, description=goal.description, current_state=goal.current_state,
-            completion_criteria=goal.completion_criteria, status=goal.status.value,
-            priority=goal.priority, sort_order=goal.sort_order,
-            created_at=_text_dt(goal.created_at), updated_at=_text_dt(goal.updated_at),
-            completed_at=_text_dt(goal.completed_at), archived_at=_text_dt(goal.archived_at)))
+        self.session.add(
+            GoalRow(
+                id=str(goal.id),
+                project_id=str(goal.project_id),
+                parent_goal_id=str(goal.parent_goal_id) if goal.parent_goal_id else None,
+                title=goal.title,
+                description=goal.description,
+                current_state=goal.current_state,
+                completion_criteria=goal.completion_criteria,
+                status=goal.status.value,
+                priority=goal.priority,
+                sort_order=goal.sort_order,
+                created_at=_text_dt(goal.created_at),
+                updated_at=_text_dt(goal.updated_at),
+                completed_at=_text_dt(goal.completed_at),
+                archived_at=_text_dt(goal.archived_at),
+            )
+        )
         self.session.flush()
 
     def get(self, goal_id: UUID) -> Goal | None:
         row = self.session.get(GoalRow, str(goal_id))
         return None if row is None else _goal(row)
 
-    def list(self, project_id: UUID, *, status: GoalStatus | None = None,
-             parent_goal_id: UUID | None = None, parent_filter: bool = False,
-             include_archived: bool = False) -> list[Goal]:
+    def list(
+        self,
+        project_id: UUID,
+        *,
+        status: GoalStatus | None = None,
+        parent_goal_id: UUID | None = None,
+        parent_filter: bool = False,
+        include_archived: bool = False,
+    ) -> list[Goal]:
         filters = [GoalRow.project_id == str(project_id)]
         if status is not None:
             filters.append(GoalRow.status == status.value)
@@ -115,22 +154,41 @@ class SqlAlchemyTaskRepository:
         return None if row is None else _goal(row)
 
     def add(self, task: Task) -> None:
-        self.session.add(TaskRow(
-            id=str(task.id), project_id=str(task.project_id),
-            goal_id=str(task.goal_id) if task.goal_id else None,
-            title=task.title, description=task.description, status=task.status.value,
-            priority=task.priority, due_at=_text_dt(task.due_at), sort_order=task.sort_order,
-            created_at=_text_dt(task.created_at), updated_at=_text_dt(task.updated_at),
-            completed_at=_text_dt(task.completed_at), archived_at=_text_dt(task.archived_at)))
+        self.session.add(
+            TaskRow(
+                id=str(task.id),
+                project_id=str(task.project_id),
+                goal_id=str(task.goal_id) if task.goal_id else None,
+                title=task.title,
+                description=task.description,
+                status=task.status.value,
+                priority=task.priority,
+                due_at=_text_dt(task.due_at),
+                sort_order=task.sort_order,
+                created_at=_text_dt(task.created_at),
+                updated_at=_text_dt(task.updated_at),
+                completed_at=_text_dt(task.completed_at),
+                archived_at=_text_dt(task.archived_at),
+            )
+        )
         self.session.flush()
 
     def get(self, task_id: UUID) -> Task | None:
         row = self.session.get(TaskRow, str(task_id))
         return None if row is None else _task(row)
 
-    def list(self, project_id: UUID, *, goal_id: UUID | None, status: TaskStatus | None,
-             priority: int | None, due_before: datetime | None, due_after: datetime | None,
-             limit: int, offset: int) -> tuple[list[Task], int]:
+    def list(
+        self,
+        project_id: UUID,
+        *,
+        goal_id: UUID | None,
+        status: TaskStatus | None,
+        priority: int | None,
+        due_before: datetime | None,
+        due_after: datetime | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[Task], int]:
         filters = [TaskRow.project_id == str(project_id), TaskRow.archived_at.is_(None)]
         if goal_id is not None:
             filters.append(TaskRow.goal_id == str(goal_id))
@@ -143,8 +201,13 @@ class SqlAlchemyTaskRepository:
         if due_after is not None:
             filters.append(TaskRow.due_at >= _text_dt(due_after))
         total = self.session.scalar(select(func.count()).select_from(TaskRow).where(*filters)) or 0
-        rows = self.session.scalars(select(TaskRow).where(*filters)
-            .order_by(TaskRow.sort_order, TaskRow.created_at).limit(limit).offset(offset)).all()
+        rows = self.session.scalars(
+            select(TaskRow)
+            .where(*filters)
+            .order_by(TaskRow.sort_order, TaskRow.created_at)
+            .limit(limit)
+            .offset(offset)
+        ).all()
         return [_task(row) for row in rows], total
 
     def save(self, task: Task) -> None:
@@ -175,10 +238,26 @@ class SqlAlchemyWorkUnitOfWork:
         finally:
             self.session.close()
 
-    def activity(self, *, actor_type: ActorType, operation: str, project_id: UUID,
-                 target_type: str, target_id: UUID, before: dict | None,
-                 after: dict | None, request_id: str | None) -> None:
-        record_activity(self.session, actor_type=actor_type, operation=operation,
-                        project_id=str(project_id), target_type=target_type,
-                        target_id=str(target_id), before=before, after=after,
-                        request_id=request_id)
+    def activity(
+        self,
+        *,
+        actor_type: ActorType,
+        operation: str,
+        project_id: UUID,
+        target_type: str,
+        target_id: UUID,
+        before: dict | None,
+        after: dict | None,
+        request_id: str | None,
+    ) -> None:
+        record_activity(
+            self.session,
+            actor_type=actor_type,
+            operation=operation,
+            project_id=str(project_id),
+            target_type=target_type,
+            target_id=str(target_id),
+            before=before,
+            after=after,
+            request_id=request_id,
+        )

@@ -37,9 +37,7 @@ class GoalRow(Base):
         Index("idx_goals_project_status", "project_id", "status"),
     )
     id: Mapped[str] = mapped_column(Text, primary_key=True)
-    project_id: Mapped[str] = mapped_column(
-        Text, ForeignKey("projects.id", ondelete="RESTRICT")
-    )
+    project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
     parent_goal_id: Mapped[str | None] = mapped_column(
         Text, ForeignKey("goals.id", ondelete="RESTRICT")
     )
@@ -70,12 +68,8 @@ class TaskRow(Base):
         Index("idx_tasks_due_at", "due_at"),
     )
     id: Mapped[str] = mapped_column(Text, primary_key=True)
-    project_id: Mapped[str] = mapped_column(
-        Text, ForeignKey("projects.id", ondelete="RESTRICT")
-    )
-    goal_id: Mapped[str | None] = mapped_column(
-        Text, ForeignKey("goals.id", ondelete="RESTRICT")
-    )
+    project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
+    goal_id: Mapped[str | None] = mapped_column(Text, ForeignKey("goals.id", ondelete="RESTRICT"))
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)

@@ -26,18 +26,45 @@ class Goal:
     archived_at: datetime | None = None
 
     @classmethod
-    def create(cls, *, project_id: UUID, parent_goal_id: UUID | None, title: str,
-               description: str | None, current_state: str | None,
-               completion_criteria: str | None, priority: int, sort_order: int = 0) -> Goal:
+    def create(
+        cls,
+        *,
+        project_id: UUID,
+        parent_goal_id: UUID | None,
+        title: str,
+        description: str | None,
+        current_state: str | None,
+        completion_criteria: str | None,
+        priority: int,
+        sort_order: int = 0,
+    ) -> Goal:
         now = utc_now()
-        return cls(new_id(), project_id, parent_goal_id, _title(title), _text(description),
-                   _text(current_state), _text(completion_criteria), GoalStatus.PLANNED,
-                   priority, sort_order, now, now)
+        return cls(
+            new_id(),
+            project_id,
+            parent_goal_id,
+            _title(title),
+            _text(description),
+            _text(current_state),
+            _text(completion_criteria),
+            GoalStatus.PLANNED,
+            priority,
+            sort_order,
+            now,
+            now,
+        )
 
-    def update(self, *, title: str | None = None, description: str | None = None,
-               current_state: str | None = None, completion_criteria: str | None = None,
-               status: GoalStatus | None = None, priority: int | None = None,
-               fields: set[str]) -> Goal:
+    def update(
+        self,
+        *,
+        title: str | None = None,
+        description: str | None = None,
+        current_state: str | None = None,
+        completion_criteria: str | None = None,
+        status: GoalStatus | None = None,
+        priority: int | None = None,
+        fields: set[str],
+    ) -> Goal:
         if self.status is GoalStatus.ARCHIVED:
             raise InvalidStateError("Archived goal cannot be updated.")
         if status is GoalStatus.ARCHIVED:

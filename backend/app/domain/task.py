@@ -48,16 +48,43 @@ class Task:
     archived_at: datetime | None = None
 
     @classmethod
-    def create(cls, *, project_id: UUID, goal_id: UUID | None, title: str,
-               description: str | None, priority: int, due_at: datetime | None,
-               sort_order: int = 0) -> Task:
+    def create(
+        cls,
+        *,
+        project_id: UUID,
+        goal_id: UUID | None,
+        title: str,
+        description: str | None,
+        priority: int,
+        due_at: datetime | None,
+        sort_order: int = 0,
+    ) -> Task:
         now = utc_now()
-        return cls(new_id(), project_id, goal_id, _title(title), _text(description),
-                   TaskStatus.TODO, priority, due_at, sort_order, now, now)
+        return cls(
+            new_id(),
+            project_id,
+            goal_id,
+            _title(title),
+            _text(description),
+            TaskStatus.TODO,
+            priority,
+            due_at,
+            sort_order,
+            now,
+            now,
+        )
 
-    def update(self, *, title: str | None, description: str | None,
-               status: TaskStatus | None, priority: int | None,
-               due_at: datetime | None, goal_id: UUID | None, fields: set[str]) -> Task:
+    def update(
+        self,
+        *,
+        title: str | None,
+        description: str | None,
+        status: TaskStatus | None,
+        priority: int | None,
+        due_at: datetime | None,
+        goal_id: UUID | None,
+        fields: set[str],
+    ) -> Task:
         if self.archived_at is not None:
             raise InvalidStateError("Archived task cannot be updated.")
         next_status = self.status if status is None else status
@@ -86,8 +113,15 @@ class Task:
             raise InvalidStateError("Archived task cannot be completed.")
         if self.status is TaskStatus.COMPLETED:
             return self
-        return self.update(title=None, description=None, status=TaskStatus.COMPLETED,
-                           priority=None, due_at=None, goal_id=None, fields=set())
+        return self.update(
+            title=None,
+            description=None,
+            status=TaskStatus.COMPLETED,
+            priority=None,
+            due_at=None,
+            goal_id=None,
+            fields=set(),
+        )
 
     def archive(self) -> Task:
         if self.archived_at is not None:

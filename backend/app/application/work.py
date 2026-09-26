@@ -38,21 +38,44 @@ class GoalService:
             raise ValidationError("Archived goal cannot be used as a parent.")
         return parent
 
-    def create(self, project_id: UUID, *, parent_goal_id: UUID | None, title: str,
-               description: str | None, current_state: str | None,
-               completion_criteria: str | None, priority: int, sort_order: int = 0,
-               request_id: str | None = None) -> Goal:
+    def create(
+        self,
+        project_id: UUID,
+        *,
+        parent_goal_id: UUID | None,
+        title: str,
+        description: str | None,
+        current_state: str | None,
+        completion_criteria: str | None,
+        priority: int,
+        sort_order: int = 0,
+        request_id: str | None = None,
+    ) -> Goal:
         with self.uow_factory() as uow:
             if not uow.goals.project_exists(project_id):
                 raise NotFoundError("Project was not found.")
             self._parent(uow, project_id, parent_goal_id)
-            goal = Goal.create(project_id=project_id, parent_goal_id=parent_goal_id, title=title,
-                description=description, current_state=current_state,
-                completion_criteria=completion_criteria, priority=priority, sort_order=sort_order)
+            goal = Goal.create(
+                project_id=project_id,
+                parent_goal_id=parent_goal_id,
+                title=title,
+                description=description,
+                current_state=current_state,
+                completion_criteria=completion_criteria,
+                priority=priority,
+                sort_order=sort_order,
+            )
             uow.goals.add(goal)
-            uow.activity(actor_type=ActorType.OWNER, operation="GOAL_CREATE",
-                project_id=project_id, target_type="GOAL", target_id=goal.id,
-                before=None, after=_snap(goal), request_id=request_id)
+            uow.activity(
+                actor_type=ActorType.OWNER,
+                operation="GOAL_CREATE",
+                project_id=project_id,
+                target_type="GOAL",
+                target_id=goal.id,
+                before=None,
+                after=_snap(goal),
+                request_id=request_id,
+            )
         return goal
 
     def get(self, goal_id: UUID) -> Goal:
@@ -78,25 +101,53 @@ class GoalService:
             (parent["children"] if parent else roots).append(node)
         return roots
 
-    def update(self, goal_id: UUID, *, title: str | None, description: str | None,
-               current_state: str | None, completion_criteria: str | None,
-               status: GoalStatus | None, priority: int | None, fields: set[str],
-               request_id: str | None = None) -> Goal:
+    def update(
+        self,
+        goal_id: UUID,
+        *,
+        title: str | None,
+        description: str | None,
+        current_state: str | None,
+        completion_criteria: str | None,
+        status: GoalStatus | None,
+        priority: int | None,
+        fields: set[str],
+        request_id: str | None = None,
+    ) -> Goal:
         with self.uow_factory() as uow:
             current = uow.goals.get(goal_id)
             if current is None:
                 raise NotFoundError("Goal was not found.")
-            updated = current.update(title=title, description=description,
-                current_state=current_state, completion_criteria=completion_criteria,
-                status=status, priority=priority, fields=fields)
+            updated = current.update(
+                title=title,
+                description=description,
+                current_state=current_state,
+                completion_criteria=completion_criteria,
+                status=status,
+                priority=priority,
+                fields=fields,
+            )
             uow.goals.save(updated)
-            uow.activity(actor_type=ActorType.OWNER, operation="GOAL_UPDATE",
-                project_id=updated.project_id, target_type="GOAL", target_id=updated.id,
-                before=_snap(current), after=_snap(updated), request_id=request_id)
+            uow.activity(
+                actor_type=ActorType.OWNER,
+                operation="GOAL_UPDATE",
+                project_id=updated.project_id,
+                target_type="GOAL",
+                target_id=updated.id,
+                before=_snap(current),
+                after=_snap(updated),
+                request_id=request_id,
+            )
         return updated
 
-    def move(self, goal_id: UUID, *, parent_goal_id: UUID | None, sort_order: int,
-             request_id: str | None = None) -> Goal:
+    def move(
+        self,
+        goal_id: UUID,
+        *,
+        parent_goal_id: UUID | None,
+        sort_order: int,
+        request_id: str | None = None,
+    ) -> Goal:
         with self.uow_factory() as uow:
             current = uow.goals.get(goal_id)
             if current is None:
@@ -108,9 +159,16 @@ class GoalService:
                 raise ValidationError("Goal move would create a cycle.")
             moved = current.move(parent_goal_id=parent_goal_id, sort_order=sort_order)
             uow.goals.save(moved)
-            uow.activity(actor_type=ActorType.OWNER, operation="GOAL_MOVE",
-                project_id=moved.project_id, target_type="GOAL", target_id=moved.id,
-                before=_snap(current), after=_snap(moved), request_id=request_id)
+            uow.activity(
+                actor_type=ActorType.OWNER,
+                operation="GOAL_MOVE",
+                project_id=moved.project_id,
+                target_type="GOAL",
+                target_id=moved.id,
+                before=_snap(current),
+                after=_snap(moved),
+                request_id=request_id,
+            )
         return moved
 
     def archive(self, goal_id: UUID, request_id: str | None = None) -> Goal:
@@ -121,9 +179,16 @@ class GoalService:
             archived = current.archive()
             if archived != current:
                 uow.goals.save(archived)
-                uow.activity(actor_type=ActorType.OWNER, operation="GOAL_ARCHIVE",
-                    project_id=archived.project_id, target_type="GOAL", target_id=archived.id,
-                    before=_snap(current), after=_snap(archived), request_id=request_id)
+                uow.activity(
+                    actor_type=ActorType.OWNER,
+                    operation="GOAL_ARCHIVE",
+                    project_id=archived.project_id,
+                    target_type="GOAL",
+                    target_id=archived.id,
+                    before=_snap(current),
+                    after=_snap(archived),
+                    request_id=request_id,
+                )
         return archived
 
 
@@ -143,19 +208,42 @@ class TaskService:
             raise ValidationError("Task cannot be linked to an archived goal.")
         return goal
 
-    def create(self, project_id: UUID, *, goal_id: UUID | None, title: str,
-               description: str | None, priority: int, due_at: datetime | None,
-               sort_order: int = 0, request_id: str | None = None) -> Task:
+    def create(
+        self,
+        project_id: UUID,
+        *,
+        goal_id: UUID | None,
+        title: str,
+        description: str | None,
+        priority: int,
+        due_at: datetime | None,
+        sort_order: int = 0,
+        request_id: str | None = None,
+    ) -> Task:
         with self.uow_factory() as uow:
             if not uow.tasks.project_exists(project_id):
                 raise NotFoundError("Project was not found.")
             self._goal(uow, project_id, goal_id)
-            task = Task.create(project_id=project_id, goal_id=goal_id, title=title,
-                description=description, priority=priority, due_at=due_at, sort_order=sort_order)
+            task = Task.create(
+                project_id=project_id,
+                goal_id=goal_id,
+                title=title,
+                description=description,
+                priority=priority,
+                due_at=due_at,
+                sort_order=sort_order,
+            )
             uow.tasks.add(task)
-            uow.activity(actor_type=ActorType.OWNER, operation="TASK_CREATE",
-                project_id=project_id, target_type="TASK", target_id=task.id,
-                before=None, after=_snap(task), request_id=request_id)
+            uow.activity(
+                actor_type=ActorType.OWNER,
+                operation="TASK_CREATE",
+                project_id=project_id,
+                target_type="TASK",
+                target_id=task.id,
+                before=None,
+                after=_snap(task),
+                request_id=request_id,
+            )
         return task
 
     def get(self, task_id: UUID) -> Task:
@@ -171,21 +259,45 @@ class TaskService:
                 raise NotFoundError("Project was not found.")
             return uow.tasks.list(project_id, **kwargs)
 
-    def update(self, task_id: UUID, *, title: str | None, description: str | None,
-               status: TaskStatus | None, priority: int | None, due_at: datetime | None,
-               goal_id: UUID | None, fields: set[str], request_id: str | None = None) -> Task:
+    def update(
+        self,
+        task_id: UUID,
+        *,
+        title: str | None,
+        description: str | None,
+        status: TaskStatus | None,
+        priority: int | None,
+        due_at: datetime | None,
+        goal_id: UUID | None,
+        fields: set[str],
+        request_id: str | None = None,
+    ) -> Task:
         with self.uow_factory() as uow:
             current = uow.tasks.get(task_id)
             if current is None:
                 raise NotFoundError("Task was not found.")
             if "goal_id" in fields:
                 self._goal(uow, current.project_id, goal_id)
-            updated = current.update(title=title, description=description, status=status,
-                priority=priority, due_at=due_at, goal_id=goal_id, fields=fields)
+            updated = current.update(
+                title=title,
+                description=description,
+                status=status,
+                priority=priority,
+                due_at=due_at,
+                goal_id=goal_id,
+                fields=fields,
+            )
             uow.tasks.save(updated)
-            uow.activity(actor_type=ActorType.OWNER, operation="TASK_UPDATE",
-                project_id=updated.project_id, target_type="TASK", target_id=updated.id,
-                before=_snap(current), after=_snap(updated), request_id=request_id)
+            uow.activity(
+                actor_type=ActorType.OWNER,
+                operation="TASK_UPDATE",
+                project_id=updated.project_id,
+                target_type="TASK",
+                target_id=updated.id,
+                before=_snap(current),
+                after=_snap(updated),
+                request_id=request_id,
+            )
         return updated
 
     def complete(self, task_id: UUID, request_id: str | None = None) -> Task:
@@ -196,9 +308,16 @@ class TaskService:
             completed = current.complete()
             if completed != current:
                 uow.tasks.save(completed)
-                uow.activity(actor_type=ActorType.OWNER, operation="TASK_COMPLETE",
-                    project_id=completed.project_id, target_type="TASK", target_id=completed.id,
-                    before=_snap(current), after=_snap(completed), request_id=request_id)
+                uow.activity(
+                    actor_type=ActorType.OWNER,
+                    operation="TASK_COMPLETE",
+                    project_id=completed.project_id,
+                    target_type="TASK",
+                    target_id=completed.id,
+                    before=_snap(current),
+                    after=_snap(completed),
+                    request_id=request_id,
+                )
         return completed
 
     def archive(self, task_id: UUID, request_id: str | None = None) -> Task:
@@ -209,7 +328,14 @@ class TaskService:
             archived = current.archive()
             if archived != current:
                 uow.tasks.save(archived)
-                uow.activity(actor_type=ActorType.OWNER, operation="TASK_ARCHIVE",
-                    project_id=archived.project_id, target_type="TASK", target_id=archived.id,
-                    before=_snap(current), after=_snap(archived), request_id=request_id)
+                uow.activity(
+                    actor_type=ActorType.OWNER,
+                    operation="TASK_ARCHIVE",
+                    project_id=archived.project_id,
+                    target_type="TASK",
+                    target_id=archived.id,
+                    before=_snap(current),
+                    after=_snap(archived),
+                    request_id=request_id,
+                )
         return archived
