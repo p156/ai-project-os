@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.api.dependencies import get_project_service
 from app.application.projects import ProjectService
-from app.domain.common import ValidationError
+from app.domain.common import InvalidStateError, NotFoundError, ValidationError
 from app.domain.status import ProjectStatus
 from app.infrastructure.db import create_sqlite_engine, make_session_factory
 from app.infrastructure.models import ActivityRow, Base, ProjectRow
@@ -93,7 +93,7 @@ def test_project_validation_and_not_found(project_env):
 
     project = service.create(name="Valid", description=None)
 
-    with pytest.raises(ValidationError):
+    with pytest.raises(InvalidStateError):
         service.update(
             project.id,
             name=None,
@@ -102,9 +102,8 @@ def test_project_validation_and_not_found(project_env):
             status=ProjectStatus.ARCHIVED,
         )
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(NotFoundError):
         service.get(uuid4())
-    assert getattr(exc_info.value, "code", None) == "NOT_FOUND"
 
 
 def test_project_write_rolls_back_when_activity_fails(project_env, monkeypatch):
