@@ -268,15 +268,17 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] 共通Application Error Handlerを実装する
 - [x] `GET /health` を正式化する
 - [x] `GET /health/detail` を実装する
-- [ ] OpenAPIが必要以上の内部情報を公開しないことを確認する
+- [x] OpenAPIが必要以上の内部情報を公開しないことを確認する — Internal/Test Route・Traceback・SQLite Path/URI・Secret非公開をTest確認済み（27 passed / 2026-09-27）
 
 ## Phase 1 Gate
 
-- [ ] MigrationでDatabaseを構築できる
+> **判定 (2026-09-27): Phase 1 COMPLETE.** Migration、Transaction、Activity、共通API Error Format、Health Check、OpenAPI公開範囲、Unit Test/Lint基盤を確認済み。最終確認は `ruff check .` / `ruff format --check .` 成功、`pytest -q` **27 passed / 0 failed**。
+
+- [x] MigrationでDatabaseを構築できる
 - [x] Transaction Testが通る
-- [ ] Activityを記録できる
-- [ ] API Error Formatが統一されている
-- [ ] Health Checkが成功する
+- [x] Activityを記録できる
+- [x] API Error Formatが統一されている
+- [x] Health Checkが成功する
 - [x] Unit Test基盤が安定している
 
 ---
