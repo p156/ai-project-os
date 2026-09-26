@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
@@ -59,7 +60,7 @@ def _response(project: Project) -> ProjectResponse:
 def create_project(
     payload: ProjectCreateRequest,
     request: Request,
-    service: ProjectService = Depends(get_project_service),
+    service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> ProjectResponse:
     project = service.create(
         name=payload.name,
