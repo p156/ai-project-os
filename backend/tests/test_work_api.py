@@ -70,9 +70,7 @@ def test_project_goal_task_api_flow_and_integrity(tmp_path):
             assert update_response.status_code == 200
             assert update_response.json()["status"] == "IN_PROGRESS"
 
-            complete_response = client.post(
-                f"/api/v1/tasks/{task['id']}/complete"
-            )
+            complete_response = client.post(f"/api/v1/tasks/{task['id']}/complete")
             assert complete_response.status_code == 200
             assert complete_response.json()["status"] == "COMPLETED"
             assert complete_response.json()["completed_at"] is not None
@@ -105,10 +103,7 @@ def test_project_goal_task_api_flow_and_integrity(tmp_path):
             assert goal_archive.json()["archived_at"] is not None
 
         with factory() as session:
-            operations = {
-                row.operation
-                for row in session.scalars(select(ActivityRow)).all()
-            }
+            operations = {row.operation for row in session.scalars(select(ActivityRow)).all()}
         assert {
             "PROJECT_CREATE",
             "GOAL_CREATE",
