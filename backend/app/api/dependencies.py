@@ -3,9 +3,11 @@ from __future__ import annotations
 from functools import lru_cache
 
 from app.application.projects import ProjectService
+from app.application.work import GoalService, TaskService
 from app.config import Settings
 from app.infrastructure.db import create_sqlite_engine, make_session_factory
 from app.infrastructure.projects import SqlAlchemyProjectUnitOfWork
+from app.infrastructure.work import SqlAlchemyWorkUnitOfWork
 
 
 @lru_cache(maxsize=1)
@@ -14,3 +16,19 @@ def get_project_service() -> ProjectService:
     engine = create_sqlite_engine(settings.paths.database)
     factory = make_session_factory(engine)
     return ProjectService(lambda: SqlAlchemyProjectUnitOfWork(factory))
+
+
+@lru_cache(maxsize=1)
+def get_goal_service() -> GoalService:
+    settings = Settings.load()
+    engine = create_sqlite_engine(settings.paths.database)
+    factory = make_session_factory(engine)
+    return GoalService(lambda: SqlAlchemyWorkUnitOfWork(factory))
+
+
+@lru_cache(maxsize=1)
+def get_task_service() -> TaskService:
+    settings = Settings.load()
+    engine = create_sqlite_engine(settings.paths.database)
+    factory = make_session_factory(engine)
+    return TaskService(lambda: SqlAlchemyWorkUnitOfWork(factory))
