@@ -65,9 +65,7 @@ def test_project_create_get_list_update_archive_and_activity(project_env):
     assert archived.archived_at is not None
 
     with factory() as session:
-        activities = session.scalars(
-            select(ActivityRow).order_by(ActivityRow.created_at)
-        ).all()
+        activities = session.scalars(select(ActivityRow).order_by(ActivityRow.created_at)).all()
 
     assert [row.operation for row in activities] == [
         "PROJECT_CREATE",
