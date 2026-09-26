@@ -145,8 +145,8 @@ def get_goal(goal_id: UUID, service: Annotated[GoalService, Depends(get_goal_ser
 @router.patch("/goals/{goal_id}", response_model=GoalOut)
 def update_goal(goal_id: UUID, payload: GoalUpdate, request: Request,
                 service: Annotated[GoalService, Depends(get_goal_service)]) -> GoalOut:
-    if not payload.model_fields_set: raise ValidationError("At least one goal field must be provided.")
-    if "title" in payload.model_fields_set and payload.title is None: raise ValidationError("Goal title cannot be null.")
+    if not payload.model_fields_set:\n        raise ValidationError("At least one goal field must be provided.")
+    if "title" in payload.model_fields_set and payload.title is None:\n        raise ValidationError("Goal title cannot be null.")
     return goal_out(service.update(goal_id, **payload.model_dump(),
         fields=payload.model_fields_set, request_id=request.state.request_id))
 
@@ -191,8 +191,8 @@ def get_task(task_id: UUID, service: Annotated[TaskService, Depends(get_task_ser
 @router.patch("/tasks/{task_id}", response_model=TaskOut)
 def update_task(task_id: UUID, payload: TaskUpdate, request: Request,
                 service: Annotated[TaskService, Depends(get_task_service)]) -> TaskOut:
-    if not payload.model_fields_set: raise ValidationError("At least one task field must be provided.")
-    if "title" in payload.model_fields_set and payload.title is None: raise ValidationError("Task title cannot be null.")
+    if not payload.model_fields_set:\n        raise ValidationError("At least one task field must be provided.")
+    if "title" in payload.model_fields_set and payload.title is None:\n        raise ValidationError("Task title cannot be null.")
     return task_out(service.update(task_id, **payload.model_dump(),
         fields=payload.model_fields_set, request_id=request.state.request_id))
 
