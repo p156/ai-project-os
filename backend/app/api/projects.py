@@ -72,11 +72,11 @@ def create_project(
 
 @router.get("", response_model=ProjectListResponse)
 def list_projects(
-    status_filter: ProjectStatus | None = Query(default=None, alias="status"),
-    q: str | None = Query(default=None),
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-    service: ProjectService = Depends(get_project_service),
+    service: Annotated[ProjectService, Depends(get_project_service)],
+    status_filter: Annotated[ProjectStatus | None, Query(alias="status")] = None,
+    q: Annotated[str | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ProjectListResponse:
     items, total = service.list(
         status=status_filter,
@@ -95,7 +95,7 @@ def list_projects(
 @router.get("/{project_id}", response_model=ProjectResponse)
 def get_project(
     project_id: UUID,
-    service: ProjectService = Depends(get_project_service),
+    service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> ProjectResponse:
     return _response(service.get(project_id))
 
@@ -105,7 +105,7 @@ def update_project(
     project_id: UUID,
     payload: ProjectUpdateRequest,
     request: Request,
-    service: ProjectService = Depends(get_project_service),
+    service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> ProjectResponse:
     fields = payload.model_fields_set
     if not fields:
@@ -127,7 +127,7 @@ def update_project(
 def archive_project(
     project_id: UUID,
     request: Request,
-    service: ProjectService = Depends(get_project_service),
+    service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> ProjectResponse:
     return _response(
         service.archive(project_id, request_id=request.state.request_id)
