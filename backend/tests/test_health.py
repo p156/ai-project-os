@@ -35,7 +35,10 @@ def test_request_validation_error_uses_common_format() -> None:
             "details": [
                 {
                     "location": ["query", "value"],
-                    "message": "Input should be a valid integer, unable to parse string as an integer",
+                    "message": (
+                        "Input should be a valid integer, "
+                        "unable to parse string as an integer"
+                    ),
                     "type": "int_parsing",
                 }
             ],
