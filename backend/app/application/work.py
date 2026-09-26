@@ -58,12 +58,12 @@ class GoalService:
     def get(self, goal_id: UUID) -> Goal:
         with self.uow_factory() as uow:
             goal = uow.goals.get(goal_id)
-        if goal is None: raise NotFoundError("Goal was not found.")
+        if goal is None:\n            raise NotFoundError("Goal was not found.")
         return goal
 
     def list(self, project_id: UUID, **kwargs) -> list[Goal]:
         with self.uow_factory() as uow:
-            if not uow.goals.project_exists(project_id): raise NotFoundError("Project was not found.")
+            if not uow.goals.project_exists(project_id):\n                raise NotFoundError("Project was not found.")
             return uow.goals.list(project_id, **kwargs)
 
     def tree(self, project_id: UUID, include_archived: bool = False) -> list[dict]:
@@ -82,7 +82,7 @@ class GoalService:
                request_id: str | None = None) -> Goal:
         with self.uow_factory() as uow:
             current = uow.goals.get(goal_id)
-            if current is None: raise NotFoundError("Goal was not found.")
+            if current is None:\n                raise NotFoundError("Goal was not found.")
             updated = current.update(title=title, description=description,
                 current_state=current_state, completion_criteria=completion_criteria,
                 status=status, priority=priority, fields=fields)
@@ -96,7 +96,7 @@ class GoalService:
              request_id: str | None = None) -> Goal:
         with self.uow_factory() as uow:
             current = uow.goals.get(goal_id)
-            if current is None: raise NotFoundError("Goal was not found.")
+            if current is None:\n                raise NotFoundError("Goal was not found.")
             self._parent(uow, current.project_id, parent_goal_id)
             if parent_goal_id == current.id:
                 raise ValidationError("Goal cannot be its own parent.")
@@ -112,7 +112,7 @@ class GoalService:
     def archive(self, goal_id: UUID, request_id: str | None = None) -> Goal:
         with self.uow_factory() as uow:
             current = uow.goals.get(goal_id)
-            if current is None: raise NotFoundError("Goal was not found.")
+            if current is None:\n                raise NotFoundError("Goal was not found.")
             archived = current.archive()
             if archived != current:
                 uow.goals.save(archived)
@@ -127,9 +127,9 @@ class TaskService:
         self.uow_factory = uow_factory
 
     def _goal(self, uow, project_id: UUID, goal_id: UUID | None):
-        if goal_id is None: return None
+        if goal_id is None:\n            return None
         goal = uow.tasks.goal(goal_id)
-        if goal is None: raise NotFoundError("Goal was not found.")
+        if goal is None:\n            raise NotFoundError("Goal was not found.")
         if goal.project_id != project_id:
             raise ValidationError("Task goal must belong to the same project.")
         if goal.status is GoalStatus.ARCHIVED:
@@ -140,7 +140,7 @@ class TaskService:
                description: str | None, priority: int, due_at: datetime | None,
                sort_order: int = 0, request_id: str | None = None) -> Task:
         with self.uow_factory() as uow:
-            if not uow.tasks.project_exists(project_id): raise NotFoundError("Project was not found.")
+            if not uow.tasks.project_exists(project_id):\n                raise NotFoundError("Project was not found.")
             self._goal(uow, project_id, goal_id)
             task = Task.create(project_id=project_id, goal_id=goal_id, title=title,
                 description=description, priority=priority, due_at=due_at, sort_order=sort_order)
@@ -151,13 +151,13 @@ class TaskService:
         return task
 
     def get(self, task_id: UUID) -> Task:
-        with self.uow_factory() as uow: task = uow.tasks.get(task_id)
-        if task is None: raise NotFoundError("Task was not found.")
+        with self.uow_factory() as uow:\n            task = uow.tasks.get(task_id)
+        if task is None:\n            raise NotFoundError("Task was not found.")
         return task
 
     def list(self, project_id: UUID, **kwargs):
         with self.uow_factory() as uow:
-            if not uow.tasks.project_exists(project_id): raise NotFoundError("Project was not found.")
+            if not uow.tasks.project_exists(project_id):\n                raise NotFoundError("Project was not found.")
             return uow.tasks.list(project_id, **kwargs)
 
     def update(self, task_id: UUID, *, title: str | None, description: str | None,
@@ -165,8 +165,8 @@ class TaskService:
                goal_id: UUID | None, fields: set[str], request_id: str | None = None) -> Task:
         with self.uow_factory() as uow:
             current = uow.tasks.get(task_id)
-            if current is None: raise NotFoundError("Task was not found.")
-            if "goal_id" in fields: self._goal(uow, current.project_id, goal_id)
+            if current is None:\n                raise NotFoundError("Task was not found.")
+            if "goal_id" in fields:\n                self._goal(uow, current.project_id, goal_id)
             updated = current.update(title=title, description=description, status=status,
                 priority=priority, due_at=due_at, goal_id=goal_id, fields=fields)
             uow.tasks.save(updated)
@@ -178,7 +178,7 @@ class TaskService:
     def complete(self, task_id: UUID, request_id: str | None = None) -> Task:
         with self.uow_factory() as uow:
             current = uow.tasks.get(task_id)
-            if current is None: raise NotFoundError("Task was not found.")
+            if current is None:\n                raise NotFoundError("Task was not found.")
             completed = current.complete()
             if completed != current:
                 uow.tasks.save(completed)
@@ -190,7 +190,7 @@ class TaskService:
     def archive(self, task_id: UUID, request_id: str | None = None) -> Task:
         with self.uow_factory() as uow:
             current = uow.tasks.get(task_id)
-            if current is None: raise NotFoundError("Task was not found.")
+            if current is None:\n                raise NotFoundError("Task was not found.")
             archived = current.archive()
             if archived != current:
                 uow.tasks.save(archived)
