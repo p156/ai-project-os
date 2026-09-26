@@ -1,6 +1,7 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 
-from app.api.errors import app_error_handler
+from app.api.errors import app_error_handler, request_validation_error_handler
 from app.api.middleware import RequestIdMiddleware
 from app.api.router import router
 from app.domain.common import AppError
@@ -15,6 +16,7 @@ app = FastAPI(
 
 app.add_middleware(RequestIdMiddleware)
 app.add_exception_handler(AppError, app_error_handler)
+app.add_exception_handler(RequestValidationError, request_validation_error_handler)
 app.include_router(router)
 mount_frontend(app)
 
