@@ -478,7 +478,43 @@ ACTIVE Decisionの内容を直接書き換えるのではなく、新Decisionに
 
 ## POST /decisions/{decision_id}/activate
 
-PROTECTED_WRITE。
+DRAFT DecisionをACTIVEへ変更する専用操作。
+
+呼出元の権限境界によって扱いを分ける。
+
+### Owner Web UI
+
+OwnerがWeb UIから明示的に実行する場合は、Owner操作としてDRAFT → ACTIVEを直接実行可能とする。
+
+Request：
+
+```json
+{
+  "reason": "Owner confirmed."
+}
+```
+
+正常終了時はDecisionをACTIVEへ変更し、`decided_at`を設定する。
+
+### AI / MCP
+
+AI / MCPからDecisionを直接ACTIVE化してはならない。
+
+AI / MCPからのACTIVE化はPROTECTED_WRITEとして扱い、直接この操作を実行せず、将来のApproval Workflowを経由する。
+
+```text
+AI / MCP
+   ↓
+Activation Request
+   ↓
+Approval
+   ↓
+Owner Review
+   ↓
+ACTIVE
+```
+
+AI / MCP向けActivation RequestおよびApproval Workflowの実装はPhase 5対象外とする。
 
 Request：
 
