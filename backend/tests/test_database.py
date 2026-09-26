@@ -1,5 +1,3 @@
-import sqlite3
-
 import pytest
 
 from app.database import connect_database, initialize_spike_database, transaction

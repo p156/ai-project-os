@@ -16,11 +16,12 @@ class Settings:
     browser_auto_open: bool = True
 
     @classmethod
-    def load(cls, root: Path | None = None) -> "Settings":
+    def load(cls, root: Path | None = None) -> Settings:
         paths = ensure_app_paths(root)
         return cls(
             paths=paths,
             port=int(os.environ.get("AI_PROJECT_OS_PORT", "8000")),
             log_level=os.environ.get("AI_PROJECT_OS_LOG_LEVEL", "INFO").upper(),
-            browser_auto_open=os.environ.get("AI_PROJECT_OS_BROWSER", "1") not in {"0", "false", "False"},
+            browser_auto_open=os.environ.get("AI_PROJECT_OS_BROWSER", "1")
+            not in {"0", "false", "False"},
         )

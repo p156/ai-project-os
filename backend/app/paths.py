@@ -45,8 +45,13 @@ def ensure_app_paths(root: Path | None = None) -> AppPaths:
         runtime=base / "runtime",
     )
     for path in (
-        paths.root, paths.data, paths.artifacts, paths.backups,
-        paths.logs, paths.temp, paths.runtime,
+        paths.root,
+        paths.data,
+        paths.artifacts,
+        paths.backups,
+        paths.logs,
+        paths.temp,
+        paths.runtime,
     ):
         path.mkdir(parents=True, exist_ok=True)
     return paths

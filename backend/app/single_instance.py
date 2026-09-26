@@ -34,7 +34,7 @@ class SingleInstance:
         kernel32.CloseHandle(self._handle)
         self._handle = None
 
-    def __enter__(self) -> "SingleInstance":
+    def __enter__(self) -> SingleInstance:
         if not self.acquire():
             raise RuntimeError("AI Project OS is already running")
         return self
