@@ -516,31 +516,6 @@ ACTIVE
 
 AI / MCP向けActivation RequestおよびApproval Workflowの実装はPhase 5対象外とする。
 
-Request：
-
-```json
-{
-  "reason": "Owner confirmed."
-}
-```
-
-直接実行せずApprovalを生成する場合：
-
-```text
-202 Accepted
-```
-
-Response：
-
-```json
-{
-  "approval_id": "approval-id",
-  "status": "PENDING"
-}
-```
-
----
-
 ## POST /decisions/{decision_id}/supersede
 
 既存ACTIVE Decisionを新Decisionで置換する。
