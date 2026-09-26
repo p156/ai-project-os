@@ -1,0 +1,178 @@
+from __future__ import annotations
+
+import hashlib
+import shutil
+from pathlib import Path
+
+from app.domain.common import (
+    ActorType,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+    new_id,
+    utc_now,
+)
+from app.domain.status import DecisionStatus, NoteStatus
+from app.infrastructure.models import (
+    ArtifactRow,
+    ArtifactVersionRow,
+    ContextRow,
+    DecisionRow,
+    GoalRow,
+    NoteRow,
+    ProjectRow,
+    TaskRow,
+)
+
+
+def _now() -> str:
+    return utc_now().isoformat().replace("+00:00", "Z")
+
+
+def _project(session, project_id) -> None:
+    if session.get(ProjectRow, str(project_id)) is None:
+        raise NotFoundError("Project was not found.")
+
+
+def _relation(session, project_id, goal_id, task_id) -> None:
+    for model, value in ((GoalRow, goal_id), (TaskRow, task_id)):
+        if value is None:
+            continue
+        row = session.get(model, str(value))
+        if row is None:
+            raise NotFoundError("Related entity was not found.")
+        if row.project_id != str(project_id):
+            raise ValidationError("Relation must belong to the same project.")
+
+
+class Phase3Service:
+    def __init__(self, factory, paths):
+        self.factory = factory
+        self.paths = paths
+
+    def _write(self, session, project_id, operation, target_type, target_id):
+        from app.application.activity import record_activity
+
+        record_activity(
+            session,
+            actor_type=ActorType.OWNER,
+            operation=operation,
+            project_id=str(project_id),
+            target_type=target_type,
+            target_id=str(target_id),
+            before=None,
+            after=None,
+            request_id=None,
+        )
+
+    def decision(self, project_id, title, content, supersedes=None):
+        with self.factory.begin() as session:
+            _project(session, project_id)
+            if supersedes:
+                old = session.get(DecisionRow, str(supersedes))
+                if old is None or old.project_id != str(project_id):
+                    raise ValidationError("Superseded decision must belong to the same project.")
+                if old.status != DecisionStatus.DRAFT:
+                    raise ConflictError("Only a draft can be superseded in Phase 3.")
+            row = DecisionRow(
+                id=str(new_id()),
+                project_id=str(project_id),
+                title=title,
+                content=content,
+                status=DecisionStatus.DRAFT.value,
+                supersedes_decision_id=str(supersedes) if supersedes else None,
+                created_at=_now(),
+                updated_at=_now(),
+            )
+            session.add(row)
+            session.flush()
+            self._write(session, project_id, "DECISION_DRAFT_CREATE", "DECISION", row.id)
+            return row
+
+    def context(self, project_id, context_type, title, content, source, goal_id, task_id):
+        with self.factory.begin() as session:
+            _project(session, project_id)
+            _relation(session, project_id, goal_id, task_id)
+            row = ContextRow(
+                id=str(new_id()),
+                project_id=str(project_id),
+                context_type=context_type,
+                title=title,
+                content=content,
+                source=source,
+                goal_id=str(goal_id) if goal_id else None,
+                task_id=str(task_id) if task_id else None,
+                created_by="OWNER",
+                created_at=_now(),
+            )
+            session.add(row)
+            session.flush()
+            self._write(session, project_id, "CONTEXT_CREATE", "CONTEXT", row.id)
+            return row
+
+    def note(self, project_id, title, content):
+        with self.factory.begin() as session:
+            _project(session, project_id)
+            row = NoteRow(
+                id=str(new_id()),
+                project_id=str(project_id),
+                title=title,
+                content=content,
+                status=NoteStatus.INBOX.value,
+                created_at=_now(),
+                updated_at=_now(),
+            )
+            session.add(row)
+            session.flush()
+            self._write(session, project_id, "NOTE_INBOX_CREATE", "NOTE", row.id)
+            return row
+
+    def artifact(self, project_id, name, data, mime_type, description=None):
+        if (
+            not name
+            or Path(name).name != name
+            or name in {".", ".."}
+            or "\\" in name
+            or "/" in name
+        ):
+            raise ValidationError("Unsafe artifact filename.")
+
+        with self.factory.begin() as session:
+            _project(session, project_id)
+            artifact_id = new_id()
+            version = 1
+            final = self.paths.artifacts / str(project_id) / str(artifact_id) / str(version)
+            final.parent.mkdir(parents=True, exist_ok=False)
+            temp = self.paths.temp / f"{artifact_id}.upload"
+            try:
+                temp.write_bytes(data)
+                digest = hashlib.sha256(data).hexdigest()
+                final_path = final / name
+                final.mkdir()
+                shutil.move(str(temp), str(final_path))
+                artifact = ArtifactRow(
+                    id=str(artifact_id),
+                    project_id=str(project_id),
+                    name=name,
+                    description=description,
+                    artifact_type="FILE",
+                    current_version=version,
+                    created_at=_now(),
+                )
+                artifact_version = ArtifactVersionRow(
+                    id=str(new_id()),
+                    artifact_id=str(artifact_id),
+                    version=version,
+                    mime_type=mime_type or "application/octet-stream",
+                    file_size=len(data),
+                    sha256=digest,
+                    storage_path=str(final_path),
+                    created_at=_now(),
+                )
+                session.add_all([artifact, artifact_version])
+                session.flush()
+                self._write(session, project_id, "ARTIFACT_UPLOAD", "ARTIFACT", artifact_id)
+                return artifact, artifact_version
+            except Exception:
+                temp.unlink(missing_ok=True)
+                raise

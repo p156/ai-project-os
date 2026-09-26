@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from app.application.phase3 import Phase3Service
 from app.application.projects import ProjectService
 from app.application.work import GoalService, TaskService
 from app.config import Settings
@@ -32,3 +33,10 @@ def get_task_service() -> TaskService:
     engine = create_sqlite_engine(settings.paths.database)
     factory = make_session_factory(engine)
     return TaskService(lambda: SqlAlchemyWorkUnitOfWork(factory))
+
+
+@lru_cache(maxsize=1)
+def get_phase3_service() -> Phase3Service:
+    settings = Settings.load()
+    engine = create_sqlite_engine(settings.paths.database)
+    return Phase3Service(make_session_factory(engine), settings.paths)

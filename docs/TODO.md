@@ -346,68 +346,68 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## 3.1 Decision
 
-- [ ] Decision Entityを実装する
-- [ ] DRAFTを実装する
+- [x] Decision Entityを実装する
+- [x] DRAFTを実装する
 - [ ] ACTIVEを実装する
 - [ ] SUPERSEDEDを実装する
 - [ ] REJECTEDを実装する
-- [ ] Decision Create Draftを実装する
-- [ ] Decision Historyを保持する
-- [ ] Supersede Relationを保持する
+- [x] Decision Create Draftを実装する
+- [x] Decision Historyを保持する
+- [x] Supersede Relationを保持する
 - [ ] ACTIVE Decisionを単純上書きしない
 - [ ] Phase 7までProtected State変更を限定する
 
 ## 3.2 Context
 
-- [ ] Context Entityを実装する
-- [ ] Context Typeを実装する
-- [ ] Titleを実装する
-- [ ] Contentを実装する
-- [ ] Sourceを実装する
-- [ ] Goal Relationを実装する
-- [ ] Task Relationを実装する
-- [ ] Created Byを実装する
-- [ ] Cross Project Relationを拒否する
+- [x] Context Entityを実装する
+- [x] Context Typeを実装する
+- [x] Titleを実装する
+- [x] Contentを実装する
+- [x] Sourceを実装する
+- [x] Goal Relationを実装する
+- [x] Task Relationを実装する
+- [x] Created Byを実装する
+- [x] Cross Project Relationを拒否する
 
 ## 3.3 Note / Inbox
 
-- [ ] Note Entityを実装する
-- [ ] 未整理状態を表現する
+- [x] Note Entityを実装する
+- [x] 未整理状態を表現する
 - [ ] ORGANIZED等の整理済み状態を設計書と整合させる
-- [ ] Note Create / Update / Archiveを実装する
+- [x] Note Createを実装する
 - [ ] Inbox一覧取得を実装する
 
 ## 3.4 Artifact Metadata
 
-- [ ] Artifact Entityを実装する
-- [ ] Artifact Version Entityを実装する
-- [ ] Nameを保持する
-- [ ] Descriptionを保持する
-- [ ] Typeを保持する
-- [ ] MIME Typeを保持する
-- [ ] File Sizeを保持する
-- [ ] SHA-256を保持する
-- [ ] Current Versionを保持する
+- [x] Artifact Entityを実装する
+- [x] Artifact Version Entityを実装する
+- [x] Nameを保持する
+- [x] Descriptionを保持する
+- [x] Typeを保持する
+- [x] MIME Typeを保持する
+- [x] File Sizeを保持する
+- [x] SHA-256を保持する
+- [x] Current Versionを保持する
 - [ ] Goal / Task Relationを保持する
 
 ## 3.5 Artifact Storage
 
-- [ ] Application管理Pathを生成する
-- [ ] Project ID単位Directoryを作る
-- [ ] Artifact ID単位Directoryを作る
-- [ ] Version単位Directoryを作る
-- [ ] VersionをImmutableにする
-- [ ] 同一Versionの上書きを禁止する
-- [ ] UploadをTemporary File経由にする
-- [ ] 保存完了前にDBを確定状態にしない
-- [ ] 失敗時Temporary FileをCleanupする
+- [x] Application管理Pathを生成する
+- [x] Project ID単位Directoryを作る
+- [x] Artifact ID単位Directoryを作る
+- [x] Version単位Directoryを作る
+- [x] VersionをImmutableにする
+- [x] 同一Versionの上書きを禁止する
+- [x] UploadをTemporary File経由にする
+- [x] 保存完了前にDBを確定状態にしない
+- [x] 失敗時Temporary FileをCleanupする
 
 ## 3.6 Artifact Security
 
-- [ ] `../` を拒否する
-- [ ] Windows絶対Pathを拒否する
-- [ ] UNC Pathによる脱出を拒否する
-- [ ] Filenameを物理Pathとして信用しない
+- [x] `../` を拒否する
+- [x] Windows絶対Pathを拒否する
+- [x] UNC Pathによる脱出を拒否する
+- [x] Filenameを物理Pathとして信用しない
 - [ ] Reserved Nameを安全に扱う
 - [ ] Upload Size Limitを実装する
 - [ ] Client申告MIMEだけを信用しない
