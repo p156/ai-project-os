@@ -1,29 +1,31 @@
 from __future__ import annotations
 
-from dataclasses import asdict
+from collections.abc import Callable
 from datetime import datetime
+from typing import Protocol
 from uuid import UUID
 
+from app.application.serialization import snapshot
 from app.domain.common import ActorType, NotFoundError, ValidationError
 from app.domain.goal import Goal
 from app.domain.status import GoalStatus, TaskStatus
 from app.domain.task import Task
 
 
-def _snap(entity) -> dict:
-    value = asdict(entity)
-    for key, item in list(value.items()):
-        if isinstance(item, UUID):
-            value[key] = str(item)
-        elif hasattr(item, "value"):
-            value[key] = item.value
-        elif isinstance(item, datetime):
-            value[key] = item.isoformat().replace("+00:00", "Z")
-    return value
+class WorkUnitOfWork(Protocol):
+    goals: object
+    tasks: object
+
+    def __enter__(self) -> WorkUnitOfWork: ...
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None: ...
+
+
+WorkUnitOfWorkFactory = Callable[[], WorkUnitOfWork]
 
 
 class GoalService:
-    def __init__(self, uow_factory):
+    def __init__(self, uow_factory: WorkUnitOfWorkFactory):
         self.uow_factory = uow_factory
 
     def _parent(self, uow, project_id: UUID, parent_id: UUID | None) -> Goal | None:
@@ -73,7 +75,7 @@ class GoalService:
                 target_type="GOAL",
                 target_id=goal.id,
                 before=None,
-                after=_snap(goal),
+                after=snapshot(goal),
                 request_id=request_id,
             )
         return goal
@@ -134,8 +136,8 @@ class GoalService:
                 project_id=updated.project_id,
                 target_type="GOAL",
                 target_id=updated.id,
-                before=_snap(current),
-                after=_snap(updated),
+                before=snapshot(current),
+                after=snapshot(updated),
                 request_id=request_id,
             )
         return updated
@@ -165,8 +167,8 @@ class GoalService:
                 project_id=moved.project_id,
                 target_type="GOAL",
                 target_id=moved.id,
-                before=_snap(current),
-                after=_snap(moved),
+                before=snapshot(current),
+                after=snapshot(moved),
                 request_id=request_id,
             )
         return moved
@@ -185,15 +187,15 @@ class GoalService:
                     project_id=archived.project_id,
                     target_type="GOAL",
                     target_id=archived.id,
-                    before=_snap(current),
-                    after=_snap(archived),
+                    before=snapshot(current),
+                    after=snapshot(archived),
                     request_id=request_id,
                 )
         return archived
 
 
 class TaskService:
-    def __init__(self, uow_factory):
+    def __init__(self, uow_factory: WorkUnitOfWorkFactory):
         self.uow_factory = uow_factory
 
     def _goal(self, uow, project_id: UUID, goal_id: UUID | None):
@@ -241,7 +243,7 @@ class TaskService:
                 target_type="TASK",
                 target_id=task.id,
                 before=None,
-                after=_snap(task),
+                after=snapshot(task),
                 request_id=request_id,
             )
         return task
@@ -294,8 +296,8 @@ class TaskService:
                 project_id=updated.project_id,
                 target_type="TASK",
                 target_id=updated.id,
-                before=_snap(current),
-                after=_snap(updated),
+                before=snapshot(current),
+                after=snapshot(updated),
                 request_id=request_id,
             )
         return updated
@@ -314,8 +316,8 @@ class TaskService:
                     project_id=completed.project_id,
                     target_type="TASK",
                     target_id=completed.id,
-                    before=_snap(current),
-                    after=_snap(completed),
+                    before=snapshot(current),
+                    after=snapshot(completed),
                     request_id=request_id,
                 )
         return completed
@@ -334,8 +336,8 @@ class TaskService:
                     project_id=archived.project_id,
                     target_type="TASK",
                     target_id=archived.id,
-                    before=_snap(current),
-                    after=_snap(archived),
+                    before=snapshot(current),
+                    after=snapshot(archived),
                     request_id=request_id,
                 )
         return archived

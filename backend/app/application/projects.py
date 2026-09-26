@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import asdict
 from typing import Protocol
 from uuid import UUID
 
+from app.application.serialization import snapshot
 from app.domain.common import ActorType, NotFoundError
 from app.domain.project import Project
 from app.domain.status import ProjectStatus
@@ -51,16 +51,6 @@ class ProjectUnitOfWork(Protocol):
 UnitOfWorkFactory = Callable[[], ProjectUnitOfWork]
 
 
-def _snapshot(project: Project) -> dict:
-    value = asdict(project)
-    value["id"] = str(project.id)
-    value["status"] = project.status.value
-    for field in ("created_at", "updated_at", "archived_at"):
-        timestamp = value[field]
-        value[field] = None if timestamp is None else timestamp.isoformat().replace("+00:00", "Z")
-    return value
-
-
 class ProjectService:
     def __init__(self, uow_factory: UnitOfWorkFactory):
         self._uow_factory = uow_factory
@@ -83,7 +73,7 @@ class ProjectService:
                 target_type="PROJECT",
                 target_id=str(project.id),
                 before=None,
-                after=_snapshot(project),
+                after=snapshot(project),
                 request_id=request_id,
             )
         return project
@@ -134,8 +124,8 @@ class ProjectService:
                 project_id=str(updated.id),
                 target_type="PROJECT",
                 target_id=str(updated.id),
-                before=_snapshot(current),
-                after=_snapshot(updated),
+                before=snapshot(current),
+                after=snapshot(updated),
                 request_id=request_id,
             )
         return updated
@@ -160,8 +150,8 @@ class ProjectService:
                     project_id=str(archived.id),
                     target_type="PROJECT",
                     target_id=str(archived.id),
-                    before=_snapshot(current),
-                    after=_snapshot(archived),
+                    before=snapshot(current),
+                    after=snapshot(archived),
                     request_id=request_id,
                 )
         return archived
