@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from uuid import UUID
 
-from app.domain.common import ValidationError, new_id, utc_now
+from app.domain.common import InvalidStateError, ValidationError, new_id, utc_now
 from app.domain.status import ProjectStatus
 
 
@@ -39,9 +39,9 @@ class Project:
         update_description: bool = False,
     ) -> Project:
         if self.status is ProjectStatus.ARCHIVED:
-            raise ValidationError("Archived project cannot be updated.")
+            raise InvalidStateError("Archived project cannot be updated.")
         if status is ProjectStatus.ARCHIVED:
-            raise ValidationError("Use the archive operation to archive a project.")
+            raise InvalidStateError("Use the archive operation to archive a project.")
 
         return replace(
             self,
