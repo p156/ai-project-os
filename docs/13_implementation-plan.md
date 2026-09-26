@@ -788,17 +788,29 @@ Project作成・選択・概要表示。
 
 ## Task 5.7 Decision UI
 
-- ACTIVE
-- DRAFT
-- HISTORY
-
-を明確に分離する。
+- ACTIVE / DRAFT / HISTORYを明確に分離する
+- Decision Detailを表示する
+- DRAFT Decisionを作成・編集できるようにする
+- Decision Reviewを実装する
+- Reason / Related Goal / Created Byを確認可能にする
+- OwnerがWeb UIからDRAFT DecisionをACTIVE化できるようにする
+- AI / MCPからの直接ACTIVE化はPhase 5では実装しない
+- Approval WorkflowはPhase 5では実装しない
 
 ---
 
 ## Task 5.8 Context UI
 
-Search / Filter / Detail / Edit。
+- List
+- Search
+- Filter
+- Detail
+
+Context EditはBackend / APIで可能にする。
+
+専用Context Edit UIはPhase 5 Gateの必須要件としない。
+
+External Context SourceはPhase 5対象外とする。
 
 ---
 
@@ -815,8 +827,13 @@ Convert機能は必要性に応じて後半へ回してよい。
 - List
 - Upload
 - Detail
+- Current Version
+- Add Version
 - Version History
-- Download
+- Current Version Download
+- Historical Version Download
+
+Artifact Diffおよび高度なPreviewはPhase 5対象外とする。
 
 ---
 
