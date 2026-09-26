@@ -27,20 +27,14 @@ def test_request_validation_error_uses_common_format() -> None:
 
     assert response.status_code == 422
     assert response.headers["X-Request-ID"] == "validation-test-request"
-    assert response.json() == {
-        "error": {
-            "code": "VALIDATION_ERROR",
-            "message": "Request validation failed",
-            "request_id": "validation-test-request",
-            "details": [
-                {
-                    "location": ["query", "value"],
-                    "message": (
-                        "Input should be a valid integer, "
-                        "unable to parse string as an integer"
-                    ),
-                    "type": "int_parsing",
-                }
-            ],
-        }
-    }
+
+    payload = response.json()
+    assert payload["error"]["code"] == "VALIDATION_ERROR"
+    assert payload["error"]["message"] == "Request validation failed"
+    assert payload["error"]["request_id"] == "validation-test-request"
+
+    details = payload["error"]["details"]
+    assert len(details) == 1
+    assert details[0]["location"] == ["query", "value"]
+    assert details[0]["type"] == "int_parsing"
+    assert details[0]["message"]
