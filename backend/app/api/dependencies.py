@@ -1,0 +1,16 @@
+from __future__ import annotations
+
+from functools import lru_cache
+
+from app.application.projects import ProjectService
+from app.config import Settings
+from app.infrastructure.db import create_sqlite_engine, make_session_factory
+from app.infrastructure.projects import SqlAlchemyProjectUnitOfWork
+
+
+@lru_cache(maxsize=1)
+def get_project_service() -> ProjectService:
+    settings = Settings.load()
+    engine = create_sqlite_engine(settings.paths.database)
+    factory = make_session_factory(engine)
+    return ProjectService(lambda: SqlAlchemyProjectUnitOfWork(factory))
