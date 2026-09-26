@@ -55,6 +55,9 @@ class SqlAlchemyProjectRepository(ProjectRepository):
                 archived_at=_to_text(project.archived_at),
             )
         )
+        # Project activities reference projects.id. Flush the parent row first while
+        # keeping both writes inside the same database transaction.
+        self._session.flush()
 
     def get(self, project_id: UUID) -> Project | None:
         row = self._session.get(ProjectRow, str(project_id))
