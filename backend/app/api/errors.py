@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.domain.common import AppError
@@ -23,6 +24,31 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
                 "code": exc.code,
                 "message": str(exc) or exc.code,
                 "request_id": request_id,
+            }
+        },
+    )
+
+
+async def request_validation_error_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None)
+    details = [
+        {
+            "location": list(error.get("loc", ())),
+            "message": error.get("msg", "Invalid value"),
+            "type": error.get("type", "value_error"),
+        }
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Request validation failed",
+                "request_id": request_id,
+                "details": details,
             }
         },
     )
