@@ -54,7 +54,11 @@ class Goal:
             title=self.title if title is None else _title(title),
             description=_text(description) if "description" in fields else self.description,
             current_state=_text(current_state) if "current_state" in fields else self.current_state,
-            completion_criteria=_text(completion_criteria) if "completion_criteria" in fields else self.completion_criteria,
+            completion_criteria=(
+                _text(completion_criteria)
+                if "completion_criteria" in fields
+                else self.completion_criteria
+            ),
             status=next_status,
             priority=self.priority if priority is None else priority,
             updated_at=now,
@@ -66,7 +70,12 @@ class Goal:
             raise InvalidStateError("Archived goal cannot be moved.")
         if parent_goal_id == self.id:
             raise ValidationError("Goal cannot be its own parent.")
-        return replace(self, parent_goal_id=parent_goal_id, sort_order=sort_order, updated_at=utc_now())
+        return replace(
+            self,
+            parent_goal_id=parent_goal_id,
+            sort_order=sort_order,
+            updated_at=utc_now(),
+        )
 
     def archive(self) -> Goal:
         if self.status is GoalStatus.ARCHIVED:
