@@ -126,8 +126,14 @@ def list_goals(project_id: UUID, service: Annotated[GoalService, Depends(get_goa
                parent_goal_id: Annotated[UUID | None, Query()] = None,
                include_archived: bool = False) -> list[GoalOut]:
     parent_filter = parent_goal_id is not None
-    return [goal_out(g) for g in service.list(project_id, status=status,
-        parent_goal_id=parent_goal_id, parent_filter=parent_filter, include_archived=include_archived)]
+    goals = service.list(
+        project_id,
+        status=status,
+        parent_goal_id=parent_goal_id,
+        parent_filter=parent_filter,
+        include_archived=include_archived,
+    )
+    return [goal_out(goal) for goal in goals]
 
 
 @router.get("/projects/{project_id}/goals/tree", response_model=list[GoalTreeOut])
