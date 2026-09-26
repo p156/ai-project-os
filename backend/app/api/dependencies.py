@@ -11,6 +11,17 @@ from app.infrastructure.projects import SqlAlchemyProjectUnitOfWork
 from app.infrastructure.work import SqlAlchemyWorkUnitOfWork
 
 
+def get_search_session():
+    settings = Settings.load()
+    engine = create_sqlite_engine(settings.paths.database)
+    factory = make_session_factory(engine)
+    session = factory()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
 @lru_cache(maxsize=1)
 def get_project_service() -> ProjectService:
     settings = Settings.load()
