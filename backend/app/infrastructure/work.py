@@ -27,7 +27,8 @@ def _goal(row: GoalRow) -> Goal:
     created = _dt(row.created_at)
     updated = _dt(row.updated_at)
     assert created is not None and updated is not None
-    return Goal(UUID(row.id), UUID(row.project_id), UUID(row.parent_goal_id) if row.parent_goal_id else None,
+    parent_goal_id = UUID(row.parent_goal_id) if row.parent_goal_id else None
+    return Goal(UUID(row.id), UUID(row.project_id), parent_goal_id,
                 row.title, row.description, row.current_state, row.completion_criteria,
                 GoalStatus(row.status), row.priority, row.sort_order, created, updated,
                 _dt(row.completed_at), _dt(row.archived_at))
@@ -74,7 +75,8 @@ class SqlAlchemyGoalRepository:
         elif not include_archived:
             filters.append(GoalRow.status != GoalStatus.ARCHIVED.value)
         if parent_filter:
-            filters.append(GoalRow.parent_goal_id == (str(parent_goal_id) if parent_goal_id else None))
+            parent_id = str(parent_goal_id) if parent_goal_id else None
+            filters.append(GoalRow.parent_goal_id == parent_id)
         rows = self.session.scalars(
             select(GoalRow).where(*filters).order_by(GoalRow.sort_order, GoalRow.created_at)
         ).all()
@@ -130,11 +132,16 @@ class SqlAlchemyTaskRepository:
              priority: int | None, due_before: datetime | None, due_after: datetime | None,
              limit: int, offset: int) -> tuple[list[Task], int]:
         filters = [TaskRow.project_id == str(project_id), TaskRow.archived_at.is_(None)]
-        if goal_id is not None: filters.append(TaskRow.goal_id == str(goal_id))
-        if status is not None: filters.append(TaskRow.status == status.value)
-        if priority is not None: filters.append(TaskRow.priority == priority)
-        if due_before is not None: filters.append(TaskRow.due_at <= _text_dt(due_before))
-        if due_after is not None: filters.append(TaskRow.due_at >= _text_dt(due_after))
+        if goal_id is not None:
+            filters.append(TaskRow.goal_id == str(goal_id))
+        if status is not None:
+            filters.append(TaskRow.status == status.value)
+        if priority is not None:
+            filters.append(TaskRow.priority == priority)
+        if due_before is not None:
+            filters.append(TaskRow.due_at <= _text_dt(due_before))
+        if due_after is not None:
+            filters.append(TaskRow.due_at >= _text_dt(due_after))
         total = self.session.scalar(select(func.count()).select_from(TaskRow).where(*filters)) or 0
         rows = self.session.scalars(select(TaskRow).where(*filters)
             .order_by(TaskRow.sort_order, TaskRow.created_at).limit(limit).offset(offset)).all()
@@ -145,7 +152,9 @@ class SqlAlchemyTaskRepository:
         assert row is not None
         row.goal_id = str(task.goal_id) if task.goal_id else None
         row.title, row.description, row.status = task.title, task.description, task.status.value
-        row.priority, row.due_at, row.sort_order = task.priority, _text_dt(task.due_at), task.sort_order
+        row.priority = task.priority
+        row.due_at = _text_dt(task.due_at)
+        row.sort_order = task.sort_order
         row.updated_at = _text_dt(task.updated_at)
         row.completed_at, row.archived_at = _text_dt(task.completed_at), _text_dt(task.archived_at)
 
