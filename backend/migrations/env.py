@@ -1,4 +1,5 @@
 from alembic import context
+
 from app.config import Settings
 from app.infrastructure.db import create_sqlite_engine
 from app.infrastructure.models import Base
