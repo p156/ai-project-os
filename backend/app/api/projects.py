@@ -129,6 +129,4 @@ def archive_project(
     request: Request,
     service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> ProjectResponse:
-    return _response(
-        service.archive(project_id, request_id=request.state.request_id)
-    )
+    return _response(service.archive(project_id, request_id=request.state.request_id))
