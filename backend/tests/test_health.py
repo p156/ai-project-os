@@ -38,3 +38,22 @@ def test_request_validation_error_uses_common_format() -> None:
     assert details[0]["location"] == ["query", "value"]
     assert details[0]["type"] == "int_parsing"
     assert details[0]["message"]
+
+
+def test_openapi_does_not_expose_internal_or_test_routes() -> None:
+    with TestClient(app) as client:
+        response = client.get("/openapi.json")
+
+    assert response.status_code == 200
+    schema = response.json()
+    paths = schema["paths"]
+
+    assert "/api/v1/health" in paths
+    assert "/api/v1/health/detail" in paths
+    assert "/api/v1/_test/validation" not in paths
+
+    serialized = response.text.lower()
+    assert "traceback" not in serialized
+    assert "placeholder.db" not in serialized
+    assert "sqlite:///" not in serialized
+    assert "secret" not in serialized
