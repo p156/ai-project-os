@@ -1,15 +1,22 @@
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import pool
 
+from app.config import Settings
+from app.infrastructure.db import create_sqlite_engine
 from app.infrastructure.models import Base
 
 config = context.config
 target_metadata = Base.metadata
 
 
-def run_migrations_offline():
+def _database_url() -> str:
+    path = Settings.load().paths.database
+    return f"sqlite:///{path.as_posix()}"
+
+
+def run_migrations_offline() -> None:
     context.configure(
-        url=config.get_main_option("sqlalchemy.url"),
+        url=_database_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         render_as_batch=True,
@@ -18,19 +25,20 @@ def run_migrations_offline():
         context.run_migrations()
 
 
-def run_migrations_online():
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section) or {},
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
-    with connectable.connect() as connection:
-        connection.exec_driver_sql("PRAGMA foreign_keys = ON")
-        context.configure(
-            connection=connection, target_metadata=target_metadata, render_as_batch=True
-        )
-        with context.begin_transaction():
-            context.run_migrations()
+def run_migrations_online() -> None:
+    settings = Settings.load()
+    connectable = create_sqlite_engine(settings.paths.database)
+    try:
+        with connectable.connect() as connection:
+            context.configure(
+                connection=connection,
+                target_metadata=target_metadata,
+                render_as_batch=True,
+            )
+            with context.begin_transaction():
+                context.run_migrations()
+    finally:
+        connectable.dispose()
 
 
 if context.is_offline_mode():
