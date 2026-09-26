@@ -287,15 +287,15 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## 2.1 Project
 
-- [ ] Project Entityを実装する
-- [ ] Project Statusを実装する
-- [ ] Project Create Serviceを実装する
-- [ ] Project Get Serviceを実装する
-- [ ] Project List Serviceを実装する
-- [ ] Project Update Serviceを実装する
-- [ ] Project Archive Serviceを実装する
-- [ ] Project APIを実装する
-- [ ] Project Validation Testを作成する
+- [x] Project Entityを実装する
+- [x] Project Statusを実装する
+- [x] Project Create Serviceを実装する
+- [x] Project Get Serviceを実装する
+- [x] Project List Serviceを実装する
+- [x] Project Update Serviceを実装する
+- [x] Project Archive Serviceを実装する
+- [x] Project APIを実装する
+- [x] Project Validation Testを作成する
 - [ ] 全Project WRITEがActivityへ残ることを確認する
 
 ## 2.2 Goal
