@@ -264,7 +264,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 ## 1.7 API Foundation
 
 - [x] `/api/v1` Prefixを作成する
-- [ ] 共通Validation Error Responseを実装する
+- [x] 共通Validation Error Responseを実装する — FastAPI `RequestValidationError` を共通Error Formatへ統一し、Test確認済み（26 passed / 2026-09-27）
 - [x] 共通Application Error Handlerを実装する
 - [x] `GET /health` を正式化する
 - [x] `GET /health/detail` を実装する
