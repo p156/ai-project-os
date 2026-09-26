@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+from datetime import datetime
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request, status
+from pydantic import BaseModel, Field
+
+from app.api.dependencies import get_project_service
+from app.application.projects import ProjectService
+from app.domain.project import Project
+from app.domain.status import ProjectStatus
+
+router = APIRouter(prefix="/projects", tags=["projects"])
+
+
+class ProjectCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = None
+
+
+class ProjectUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    status: ProjectStatus | None = None
+
+
+class ProjectResponse(BaseModel):
+    id: UUID
+    name: str
+    description: str | None
+    status: ProjectStatus
+    created_at: datetime
+    updated_at: datetime
+    archived_at: datetime | None
+
+
+class ProjectListResponse(BaseModel):
+    items: list[ProjectResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+def _response(project: Project) -> ProjectResponse:
+    return ProjectResponse(
+        id=project.id,
+        name=project.name,
+        description=project.description,
+        status=project.status,
+        created_at=project.created_at,
+        updated_at=project.updated_at,
+        archived_at=project.archived_at,
+    )
+
+
+@router.post("", response_model=ProjectResponse, status_code=status.HTTP_201_CREATED)
+def create_project(
+    payload: ProjectCreateRequest,
+    request: Request,
+    service: ProjectService = Depends(get_project_service),
+) -> ProjectResponse:
+    project = service.create(
+        name=payload.name,
+        description=payload.description,
+        request_id=request.state.request_id,
+    )
+    return _response(project)
+
+
+@router.get("", response_model=ProjectListResponse)
+def list_projects(
+    status_filter: ProjectStatus | None = Query(default=None, alias="status"),
+    q: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    service: ProjectService = Depends(get_project_service),
+) -> ProjectListResponse:
+    items, total = service.list(
+        status=status_filter,
+        query=q,
+        limit=limit,
+        offset=offset,
+    )
+    return ProjectListResponse(
+        items=[_response(item) for item in items],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/{project_id}", response_model=ProjectResponse)
+def get_project(
+    project_id: UUID,
+    service: ProjectService = Depends(get_project_service),
+) -> ProjectResponse:
+    return _response(service.get(project_id))
+
+
+@router.patch("/{project_id}", response_model=ProjectResponse)
+def update_project(
+    project_id: UUID,
+    payload: ProjectUpdateRequest,
+    request: Request,
+    service: ProjectService = Depends(get_project_service),
+) -> ProjectResponse:
+    fields = payload.model_fields_set
+    project = service.update(
+        project_id,
+        name=payload.name,
+        description=payload.description,
+        update_description="description" in fields,
+        status=payload.status,
+        request_id=request.state.request_id,
+    )
+    return _response(project)
+
+
+@router.post("/{project_id}/archive", response_model=ProjectResponse)
+def archive_project(
+    project_id: UUID,
+    request: Request,
+    service: ProjectService = Depends(get_project_service),
+) -> ProjectResponse:
+    return _response(
+        service.archive(project_id, request_id=request.state.request_id)
+    )
