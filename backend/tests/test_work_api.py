@@ -1,5 +1,5 @@
-from sqlalchemy import select
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from app.api.dependencies import (
     get_goal_service,
