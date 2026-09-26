@@ -623,6 +623,122 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] Keyboard Focusを視認できる
 
 ---
+## Phase 5 Additional Implementation Decisions
+
+Phase 5実装前の設計確認により、以下をPhase 5の追加実装方針として確定する。
+
+既存のPhase 5実装項目およびGateはそのまま維持する。
+
+### Decision
+
+- Phase 5で必要なDecision Schemaを正式Database設計と整合させる
+- Decisionの以下の情報をPhase 5で利用可能にする
+  - Title
+  - Decision Content
+  - Reason
+  - Related Goal
+  - Created By
+  - Status
+  - Created At
+  - Updated At
+  - Decided At
+  - Supersedes Decision
+- DRAFT DecisionのCreate / Detail / Editを実装する
+- ACTIVE / DRAFT / HISTORYをUI上で明確に区別する
+- OwnerがWeb UIからDRAFT DecisionをACTIVE化できるようにする
+- AI / MCPからのDecision直接ACTIVE化はPhase 5対象外とする
+- Approval WorkflowはPhase 5対象外とする
+- AI / MCPからのDecision Activationは、将来のPROTECTED_WRITE / Approval Workflowで扱う
+
+### Context
+
+- Context List / Search / Filter / Detailを実装する
+- Context EditをBackend / APIで可能にする
+- Context Edit専用UIはPhase 5 Gateの必須要件としない
+- Phase 5ではInternal Contextを対象とし、External Context Source本体は実装しない
+
+### Artifact
+
+- Artifact Uploadを実装する
+- Artifact List / Detailを実装する
+- Current Versionを管理・表示する
+- 新しいArtifact Versionを追加できるようにする
+- Version Historyを表示する
+- Current VersionをDownloadできるようにする
+- Historical VersionをDownloadできるようにする
+- Artifact Diff / 高度なPreviewはPhase 5対象外とする
+
+### Frontend
+
+- Static HTML / CSS / JavaScript構成を維持する
+- React / Vue等のFrontend FrameworkはPhase 5では導入しない
+- Node.js Build Pipelineを必須化しない
+- 過剰なFrontend分割を行わない
+- 将来的な機能分割を阻害する不要な密結合は避ける
+- Single Owner / Multi Projectを基本利用モデルとする
+- 複数Projectの作成・管理を正式にサポートする
+- Project間のデータ境界を維持する
+- Multi User / Team / Organization機能はPhase 5対象外とする
+
+### Migration
+
+- Phase 5でSchema変更が必要な場合はMigration `0005` を使用する
+- Phase 3以降のSchema差分を無条件にすべて修正しない
+- Phase 5で実際に必要なSchema差分を確定してからMigrationを実装する
+- Decisionについては、Phase 5で利用する範囲を正式Database設計へ寄せる
+- 既存データ / API / Domain Behaviorへの影響を最小化する
+- Migration実装前に、追加・変更するColumn / Constraint / Indexを確定する
+
+---
+
+## Future Improvements — Out of Scope for Phase 5
+
+以下は将来実装候補であり、Phase 5 Gateには含めない。
+
+Phase 5実装時に「ついで」に先行実装しないこと。
+
+### External Context Source
+
+- External Context Sourceの導入
+- 外部情報源をProject ContextとしてSearch / Context Packageから利用可能にする
+- 外部情報源を原則としてSource of Truthとして扱う
+
+#### Local Markdown
+
+- `LOCAL_MARKDOWN` Source
+- Generic Markdown Directory対応
+- Obsidian VaultをGeneric Markdownとして利用可能にする
+- 特定のObsidian専用形式・APIへの依存を必須としない
+- Local MarkdownのIndex / Search統合
+- Local MarkdownのContext Package統合
+- Local Markdownの更新検出 / 再Index
+
+#### Cloud Context
+
+- Cloud Context Source
+- Notion
+- Google Drive / Google Docs
+- OneDrive
+- その他のCloud Memo / Document Service
+- Cloud Authentication / Sync
+- Provider Adapter
+- Provider固有実装をCore Domainへ直接埋め込まない構造を検討する
+
+### Artifact
+
+- Artifact Version Diff
+- Artifact DiffのAI Context最適化への利用
+- 必要に応じたArtifact Preview
+- AIによるArtifact Version操作は、将来の権限設計と合わせて検討する
+
+### Decision / Approval
+
+- AI / MCPからのDecision Activation Request
+- PROTECTED_WRITEとの統合
+- Approval Workflowとの統合
+- AIが提案し、Ownerが承認してACTIVE化するWorkflow
+
+---
 
 # Phase 6 — MCP
 
