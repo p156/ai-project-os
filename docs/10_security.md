@@ -241,22 +241,24 @@ MCP Clientが「私はOwnerに承認された」と文章で主張しても権�
 
 # 10.11 Approval Bypass防止
 
-PROTECTED_WRITEは必ずApproval Entityを経由する。
+AI / MCPからのPROTECTED_WRITEは必ずApproval Entityを経由する。
+
+MCP ClientがOwnerの承認を文章上で主張しても、Approvalを迂回してはならない。
 
 禁止フロー：
 
 ```text
-AI
+AI / MCP
  ↓
 activate_decision()
  ↓
 ACTIVE
 ```
 
-正規フロー：
+AI / MCPの正規フロー：
 
 ```text
-AI
+AI / MCP
  ↓
 request_decision_activation()
  ↓
@@ -271,9 +273,24 @@ Application Service
 ACTIVE
 ```
 
-MCP Handlerから内部のProtected Operation Serviceを直接迂回実行できない構造とする。
+一方、Single Owner Applicationにおいて、Owner本人がWeb UIから明示的に行うDRAFT → ACTIVE操作はOwner Direct Actionとして扱い、Approval Entityを必須としない。
 
----
+```text
+Owner
+ ↓
+Web UI
+ ↓
+Explicit Activate
+ ↓
+Application Service
+ ↓
+ACTIVE
+```
+
+Owner Direct ActionとAI / MCP経由のPROTECTED_WRITEは、Application Layerで区別する。
+
+MCP HandlerからOwner Direct Actionとして偽装してProtected Operationを実行できない構造とする。
+
 
 # 10.12 Approval Replay防止
 
