@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.api.dependencies import get_project_service
 from app.application.projects import ProjectService
+from app.domain.common import ValidationError
 from app.domain.project import Project
 from app.domain.status import ProjectStatus
 
@@ -106,6 +107,10 @@ def update_project(
     service: ProjectService = Depends(get_project_service),
 ) -> ProjectResponse:
     fields = payload.model_fields_set
+    if not fields:
+        raise ValidationError("At least one project field must be provided.")
+    if "name" in fields and payload.name is None:
+        raise ValidationError("Project name cannot be null.")
     project = service.update(
         project_id,
         name=payload.name,
