@@ -516,6 +516,8 @@ ACTIVE
 
 AI / MCP向けActivation RequestおよびApproval Workflowの実装はPhase 5対象外とする。
 
+---
+
 ## POST /decisions/{decision_id}/supersede
 
 既存ACTIVE Decisionを新Decisionで置換する。
