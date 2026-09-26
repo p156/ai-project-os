@@ -114,7 +114,10 @@ def task_out(t: Task) -> TaskOut:
 @router.post("/projects/{project_id}/goals", response_model=GoalOut, status_code=201)
 def create_goal(project_id: UUID, payload: GoalCreate, request: Request,
                 service: Annotated[GoalService, Depends(get_goal_service)]) -> GoalOut:
-    goal = service.create(\n        project_id, **payload.model_dump(), request_id=request.state.request_id\n    )\n    return goal_out(goal)
+    goal = service.create(
+        project_id, **payload.model_dump(), request_id=request.state.request_id
+    )
+    return goal_out(goal)
 
 
 @router.get("/projects/{project_id}/goals", response_model=list[GoalOut])
@@ -145,8 +148,10 @@ def get_goal(goal_id: UUID, service: Annotated[GoalService, Depends(get_goal_ser
 @router.patch("/goals/{goal_id}", response_model=GoalOut)
 def update_goal(goal_id: UUID, payload: GoalUpdate, request: Request,
                 service: Annotated[GoalService, Depends(get_goal_service)]) -> GoalOut:
-    if not payload.model_fields_set:\n        raise ValidationError("At least one goal field must be provided.")
-    if "title" in payload.model_fields_set and payload.title is None:\n        raise ValidationError("Goal title cannot be null.")
+    if not payload.model_fields_set:
+        raise ValidationError("At least one goal field must be provided.")
+    if "title" in payload.model_fields_set and payload.title is None:
+        raise ValidationError("Goal title cannot be null.")
     return goal_out(service.update(goal_id, **payload.model_dump(),
         fields=payload.model_fields_set, request_id=request.state.request_id))
 
@@ -154,7 +159,10 @@ def update_goal(goal_id: UUID, payload: GoalUpdate, request: Request,
 @router.post("/goals/{goal_id}/move", response_model=GoalOut)
 def move_goal(goal_id: UUID, payload: GoalMove, request: Request,
               service: Annotated[GoalService, Depends(get_goal_service)]) -> GoalOut:
-    goal = service.move(\n        goal_id, **payload.model_dump(), request_id=request.state.request_id\n    )\n    return goal_out(goal)
+    goal = service.move(
+        goal_id, **payload.model_dump(), request_id=request.state.request_id
+    )
+    return goal_out(goal)
 
 
 @router.post("/goals/{goal_id}/archive", response_model=GoalOut)
@@ -166,7 +174,10 @@ def archive_goal(goal_id: UUID, request: Request,
 @router.post("/projects/{project_id}/tasks", response_model=TaskOut, status_code=201)
 def create_task(project_id: UUID, payload: TaskCreate, request: Request,
                 service: Annotated[TaskService, Depends(get_task_service)]) -> TaskOut:
-    task = service.create(\n        project_id, **payload.model_dump(), request_id=request.state.request_id\n    )\n    return task_out(task)
+    task = service.create(
+        project_id, **payload.model_dump(), request_id=request.state.request_id
+    )
+    return task_out(task)
 
 
 @router.get("/projects/{project_id}/tasks", response_model=TaskListOut)
@@ -191,8 +202,10 @@ def get_task(task_id: UUID, service: Annotated[TaskService, Depends(get_task_ser
 @router.patch("/tasks/{task_id}", response_model=TaskOut)
 def update_task(task_id: UUID, payload: TaskUpdate, request: Request,
                 service: Annotated[TaskService, Depends(get_task_service)]) -> TaskOut:
-    if not payload.model_fields_set:\n        raise ValidationError("At least one task field must be provided.")
-    if "title" in payload.model_fields_set and payload.title is None:\n        raise ValidationError("Task title cannot be null.")
+    if not payload.model_fields_set:
+        raise ValidationError("At least one task field must be provided.")
+    if "title" in payload.model_fields_set and payload.title is None:
+        raise ValidationError("Task title cannot be null.")
     return task_out(service.update(task_id, **payload.model_dump(),
         fields=payload.model_fields_set, request_id=request.state.request_id))
 
