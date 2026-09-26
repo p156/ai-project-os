@@ -296,46 +296,49 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] Project Archive Serviceを実装する
 - [x] Project APIを実装する
 - [x] Project Validation Testを作成する
-- [ ] 全Project WRITEがActivityへ残ることを確認する
+- [x] 全Project WRITEがActivityへ残ることを確認する
 
 ## 2.2 Goal
 
-- [ ] Goal Entityを実装する
-- [ ] Parent Goalを実装する
-- [ ] Child Goal取得を実装する
-- [ ] Current Stateを実装する
-- [ ] Completion Criteriaを実装する
-- [ ] Priorityを実装する
-- [ ] Goal Create / Update / Move / Archiveを実装する
-- [ ] Goal Tree取得を実装する
-- [ ] 自分自身をParentにできないようにする
-- [ ] 循環参照 `A → B → C → A` を拒否する
-- [ ] 別ProjectのGoalをParentにできないようにする
+- [x] Goal Entityを実装する
+- [x] Parent Goalを実装する
+- [x] Child Goal取得を実装する
+- [x] Current Stateを実装する
+- [x] Completion Criteriaを実装する
+- [x] Priorityを実装する
+- [x] Goal Create / Update / Move / Archiveを実装する
+- [x] Goal Tree取得を実装する
+- [x] 自分自身をParentにできないようにする
+- [x] 循環参照 `A → B → C → A` を拒否する
+- [x] 別ProjectのGoalをParentにできないようにする
 
 ## 2.3 Task
 
-- [ ] Task Entityを実装する
-- [ ] TODOを実装する
-- [ ] IN_PROGRESSを実装する
-- [ ] BLOCKEDを実装する
-- [ ] COMPLETEDを実装する
-- [ ] CANCELLEDを実装する
-- [ ] Priorityを実装する
-- [ ] Due Dateを実装する
-- [ ] Goal Relationを実装する
-- [ ] State Transition Ruleを確定する
-- [ ] Task Create / Update / Complete / Archiveを実装する
-- [ ] 不正State Transitionを拒否する
-- [ ] 別ProjectのGoalへTaskを関連付けられないことを確認する
+- [x] Task Entityを実装する
+- [x] TODOを実装する
+- [x] IN_PROGRESSを実装する
+- [x] BLOCKEDを実装する
+- [x] COMPLETEDを実装する
+- [x] CANCELLEDを実装する
+- [x] Priorityを実装する
+- [x] Due Dateを実装する
+- [x] Goal Relationを実装する
+- [x] State Transition Ruleを確定する
+- [x] Task Create / Update / Complete / Archiveを実装する
+- [x] 不正State Transitionを拒否する
+- [x] 別ProjectのGoalへTaskを関連付けられないことを確認する
 
 ## Phase 2 Gate
 
-- [ ] Projectを作成・更新・Archiveできる
-- [ ] Goal Treeを構築できる
-- [ ] Goal Cycleを拒否できる
-- [ ] Taskを作成・更新・完了できる
-- [ ] Cross Project Relationを拒否できる
-- [ ] WRITEがActivityへ記録される
+> **判定 (2026-09-27): Phase 2 COMPLETE.** Project / Goal / Task のDomain・Application・Infrastructure・APIを実装し、Goal Tree、Move、Cycle拒否、Cross Project拒否、Task状態遷移、Complete / Archive、Activity記録を確認済み。Alembic CLIもApplicationと同じ `%LOCALAPPDATA%\\AIProjectOS\\data\\project-os.sqlite3` を使用するよう修正し、実機で `0002 (head)` を確認。最終Gateは `ruff check .` 成功、`ruff format --check .` **60 files already formatted**、`pytest -q` **35 passed / 0 failed / 2.29s**。
+
+
+- [x] Projectを作成・更新・Archiveできる
+- [x] Goal Treeを構築できる
+- [x] Goal Cycleを拒否できる
+- [x] Taskを作成・更新・完了できる
+- [x] Cross Project Relationを拒否できる
+- [x] WRITEがActivityへ記録される
 
 ---
 
