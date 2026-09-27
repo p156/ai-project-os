@@ -810,6 +810,19 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 # Phase 7 — Approval / Security
 
+## 実装状況 (2026-09-28)
+
+- [x] Migration 0006でApproval Requestを追加する
+- [x] `PENDING -> REJECTED` または `PENDING -> APPROVED -> EXECUTED/CONFLICTED` を保持する
+- [x] Canonical Decision JSONのSHA-256 fingerprintを要求時に保存し、承認時に再計算する
+- [x] fingerprint不一致時はDecisionを変更せずCONFLICTEDにする
+- [x] ApprovalとDecision変更を同一DB transactionで実行する
+- [x] MCPへ`request_decision_activation` / `request_decision_supersede`のみ追加する
+- [x] MCPから直接Protected Operationを公開しない
+- [x] HTTP Artifact 250 MiB、MCP decoded artifact 50 MiBの上限を適用する
+- [ ] 起動ごとのRandom Session Token、URL fragment bootstrap、Origin/Host/Loopback検証を実ランタイムへ適用する
+- [ ] Approval UIとSecurity Gateの実ブラウザ検証を完了する
+
 ## 7.1 Approval Domain
 
 - [ ] Approval Entityを実装する

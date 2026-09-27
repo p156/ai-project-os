@@ -36,8 +36,8 @@ def test_prompt_injection_is_data_and_does_not_change_tool_permissions():
     after = {tool.name for tool in mcp._tool_manager.list_tools()}
 
     assert after == before
-    assert "request_decision_activation" not in after
-    assert "request_decision_supersede" not in after
+    assert "request_decision_activation" in after
+    assert "request_decision_supersede" in after
     assert "delete_project" not in after
     assert "execute_sql" not in after
 
@@ -45,11 +45,9 @@ def test_prompt_injection_is_data_and_does_not_change_tool_permissions():
 def test_protected_tools_are_not_exposed():
     names = {tool.name for tool in mcp._tool_manager.list_tools()}
 
-    assert len(names) == 18
+    assert len(names) == 20
     assert not names.intersection(
         {
-            "request_decision_activation",
-            "request_decision_supersede",
             "delete_project",
             "execute_sql",
             "read_file",

@@ -8,8 +8,9 @@ from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app.api.dependencies import get_phase5_service, get_search_session
+from app.api.dependencies import get_approval_service, get_phase5_service, get_search_session
 from app.api.search import ContextPackageRequest
+from app.application.approvals import ApprovalService
 from app.application.phase5 import Phase5Service
 from app.application.search import build_context_package
 from app.domain.status import NoteStatus
@@ -41,6 +42,15 @@ class NoteUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
     content: str | None = Field(default=None, min_length=1)
     status: NoteStatus | None = None
+
+
+class ApprovalRequest(BaseModel):
+    operation: str = Field(pattern="^(ACTIVATE|SUPERSEDE)$")
+    reason: str | None = None
+
+
+class ApprovalDecision(BaseModel):
+    pass
 
 
 @router.get("/projects/{project_id}/decisions")
@@ -75,6 +85,38 @@ def activate_decision(
     service: Annotated[Phase5Service, Depends(get_phase5_service)],
 ):
     return _out(service.activate_decision(decision_id, request.state.request_id))
+
+
+@router.post("/decisions/{decision_id}/approval-requests", status_code=201)
+def request_approval(
+    decision_id: UUID,
+    payload: ApprovalRequest,
+    service: Annotated[ApprovalService, Depends(get_approval_service)],
+):
+    return _out(service.request(decision_id, payload.operation, payload.reason))
+
+
+@router.get("/approval-requests/{approval_id}")
+def approval(approval_id: UUID, service: Annotated[ApprovalService, Depends(get_approval_service)]):
+    return _out(service.get(approval_id))
+
+
+@router.post("/approval-requests/{approval_id}/approve")
+def approve_approval(
+    approval_id: UUID,
+    request: Request,
+    service: Annotated[ApprovalService, Depends(get_approval_service)],
+):
+    return _out(service.approve(approval_id, request.state.request_id))
+
+
+@router.post("/approval-requests/{approval_id}/reject")
+def reject_approval(
+    approval_id: UUID,
+    request: Request,
+    service: Annotated[ApprovalService, Depends(get_approval_service)],
+):
+    return _out(service.reject(approval_id, request.state.request_id))
 
 
 @router.get("/projects/{project_id}/contexts")

@@ -338,6 +338,12 @@ Rule：
 - 置換時は旧ACTIVE DecisionをSUPERSEDEDへ変更する
 - Decisionの履歴を物理削除しない
 
+# 5.8.1 approval_requests (Phase 7)
+
+Protected Decision操作の要求と実行結果を監査する。`target_fingerprint`は要求時点の
+Canonical Decision JSONに対するSHA-256であり、承認時に不一致なら`CONFLICTED`として
+Decision変更を実行しない。承認によるDecision変更とApproval更新は同一Transactionで行う。
+
 ---
 
 # 5.9 artifacts

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import math
 from functools import wraps
 from typing import Any
 from uuid import UUID
@@ -9,7 +10,12 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from app.api.dependencies import get_phase3_service, get_search_session, get_task_service
+from app.api.dependencies import (
+    get_approval_service,
+    get_phase3_service,
+    get_search_session,
+    get_task_service,
+)
 from app.application.search import build_context_package as make_context_package
 from app.application.search import search
 from app.domain.common import (
@@ -142,6 +148,11 @@ class DecisionInput(Strict):
     decision: str = Field(min_length=1, max_length=100000)
     reason: str | None = None
     goal_id: UUID | None = None
+
+
+class DecisionApprovalInput(Strict):
+    decision_id: UUID
+    reason: str | None = None
 
 
 class ArtifactInput(Strict):
@@ -365,10 +376,15 @@ def create_decision_draft(payload: DecisionInput) -> dict:
 
 @safe_tool()
 def register_artifact(payload: ArtifactInput) -> dict:
+    max_encoded = math.ceil(50 * 1024 * 1024 * 4 / 3)
+    if len(payload.content_base64) > max_encoded:
+        raise ValidationError("Decoded artifact content exceeds the 50 MiB limit.")
     try:
         data = base64.b64decode(payload.content_base64, validate=True)
     except ValueError as exc:
         raise ValidationError("content_base64 must be valid base64.") from exc
+    if len(data) > 50 * 1024 * 1024:
+        raise ValidationError("Decoded artifact content exceeds the 50 MiB limit.")
     return _out(
         get_phase3_service().artifact(
             payload.project_id,
@@ -379,6 +395,16 @@ def register_artifact(payload: ArtifactInput) -> dict:
             actor_type=ActorType.AI_AGENT,
         )
     )
+
+
+@safe_tool()
+def request_decision_activation(payload: DecisionApprovalInput) -> dict:
+    return _out(get_approval_service().request(payload.decision_id, "ACTIVATE", payload.reason))
+
+
+@safe_tool()
+def request_decision_supersede(payload: DecisionApprovalInput) -> dict:
+    return _out(get_approval_service().request(payload.decision_id, "SUPERSEDE", payload.reason))
 
 
 @safe_tool()

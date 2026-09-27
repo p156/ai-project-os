@@ -8,6 +8,7 @@ from app.api.dependencies import get_phase3_service
 from app.application.phase3 import Phase3Service
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["phase3"])
+MAX_HTTP_ARTIFACT_BYTES = 250 * 1024 * 1024
 
 
 class DecisionIn(BaseModel):
@@ -89,11 +90,17 @@ async def upload_artifact(
     file: Annotated[UploadFile, File()],
     description: Annotated[str | None, Form()] = None,
 ):
-    data = await file.read()
+    data = bytearray()
+    while chunk := await file.read(1024 * 1024):
+        data.extend(chunk)
+        if len(data) > MAX_HTTP_ARTIFACT_BYTES:
+            from app.domain.common import ValidationError
+
+            raise ValidationError("HTTP artifact exceeds the 250 MiB limit.")
     artifact, version = service.artifact(
         project_id,
         file.filename or "upload",
-        data,
+        bytes(data),
         file.content_type,
         description,
     )

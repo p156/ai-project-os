@@ -134,39 +134,42 @@ class DecisionService:
     def activate(self, decision_id, request_id=None):
         with self.factory.begin() as session:
             row = self._get(session, decision_id)
-            if row.status != DecisionStatus.DRAFT:
-                raise ConflictError("Only a draft decision can be activated.")
-            if row.supersedes_decision_id:
-                previous = self._get(session, row.supersedes_decision_id)
-                if previous.project_id != row.project_id:
-                    raise ValidationError("Superseded decision must belong to the same project.")
-                if previous.status != DecisionStatus.ACTIVE:
-                    raise ConflictError("Superseded decision must be active.")
-                previous.status = "SUPERSEDED"
-                previous.updated_at = _now()
-                record_activity(
-                    session,
-                    actor_type=ActorType.OWNER,
-                    operation="DECISION_SUPERSEDE",
-                    project_id=previous.project_id,
-                    target_type="DECISION",
-                    target_id=previous.id,
-                    before=None,
-                    after=None,
-                    request_id=request_id,
-                )
-            row.status = "ACTIVE"
-            row.decided_at = _now()
-            row.updated_at = row.decided_at
+            return self.activate_in_session(session, row, request_id)
+
+    def activate_in_session(self, session, row, request_id=None):
+        if row.status != DecisionStatus.DRAFT:
+            raise ConflictError("Only a draft decision can be activated.")
+        if row.supersedes_decision_id:
+            previous = self._get(session, row.supersedes_decision_id)
+            if previous.project_id != row.project_id:
+                raise ValidationError("Superseded decision must belong to the same project.")
+            if previous.status != DecisionStatus.ACTIVE:
+                raise ConflictError("Superseded decision must be active.")
+            previous.status = "SUPERSEDED"
+            previous.updated_at = _now()
             record_activity(
                 session,
                 actor_type=ActorType.OWNER,
-                operation="DECISION_ACTIVATE",
-                project_id=row.project_id,
+                operation="DECISION_SUPERSEDE",
+                project_id=previous.project_id,
                 target_type="DECISION",
-                target_id=row.id,
+                target_id=previous.id,
                 before=None,
                 after=None,
                 request_id=request_id,
             )
-            return row
+        row.status = "ACTIVE"
+        row.decided_at = _now()
+        row.updated_at = row.decided_at
+        record_activity(
+            session,
+            actor_type=ActorType.OWNER,
+            operation="DECISION_ACTIVATE",
+            project_id=row.project_id,
+            target_type="DECISION",
+            target_id=row.id,
+            before=None,
+            after=None,
+            request_id=request_id,
+        )
+        return row

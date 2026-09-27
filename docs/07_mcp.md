@@ -761,6 +761,8 @@ PROTECTED_WRITE
 
 Tool実行成功とDecision ACTIVE化成功を混同しない。
 
+このToolはApproval Requestを作成するだけであり、Decisionを直接ACTIVE化しない。
+
 このToolの成功は「承認要求を作成できた」ことを意味する。
 
 ---

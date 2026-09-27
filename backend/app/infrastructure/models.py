@@ -134,6 +134,31 @@ class DecisionRow(Base):
     updated_at: Mapped[str] = mapped_column(Text)
 
 
+class ApprovalRequestRow(Base):
+    __tablename__ = "approval_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('PENDING','REJECTED','APPROVED','EXECUTED','CONFLICTED')",
+            name="ck_approval_requests_status",
+        ),
+        Index("idx_approval_requests_project_id", "project_id"),
+        Index("idx_approval_requests_decision_id", "decision_id"),
+        Index("idx_approval_requests_status", "status"),
+    )
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
+    decision_id: Mapped[str] = mapped_column(Text, ForeignKey("decisions.id", ondelete="RESTRICT"))
+    operation: Mapped[str] = mapped_column(Text)
+    target_fingerprint: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
+    requested_by: Mapped[str] = mapped_column(Text)
+    decided_at: Mapped[str | None] = mapped_column(Text)
+    executed_at: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[str] = mapped_column(Text)
+
+
 class ContextRow(Base):
     __tablename__ = "contexts"
     __table_args__ = (
