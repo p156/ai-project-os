@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 
 from app.application.activity import record_activity
+from app.application.decisions import DecisionService
 from app.domain.common import (
     ActorType,
     ConflictError,
@@ -64,6 +65,7 @@ class Phase5Service:
     def __init__(self, factory, paths):
         self.factory = factory
         self.paths = paths
+        self.decisions_service = DecisionService(factory)
 
     @staticmethod
     def _activity(session, row, operation, kind, request_id=None, before=None, after=None):
@@ -88,6 +90,7 @@ class Phase5Service:
         )
 
     def decisions(self, project_id, status=None):
+        return self.decisions_service.decisions(project_id, status)
         with self.factory() as session:
             _project(session, project_id)
             query = select(DecisionRow).where(DecisionRow.project_id == str(project_id))
@@ -98,10 +101,12 @@ class Phase5Service:
             )
 
     def decision(self, decision_id):
+        return self.decisions_service.decision(decision_id)
         with self.factory() as session:
             return _row(session, DecisionRow, decision_id)
 
     def edit_decision(self, decision_id, changes, request_id=None):
+        return self.decisions_service.edit_draft(decision_id, changes, request_id)
         with self.factory.begin() as session:
             row = _row(session, DecisionRow, decision_id)
             if row.status != "DRAFT":
@@ -124,6 +129,7 @@ class Phase5Service:
             return row
 
     def activate_decision(self, decision_id, request_id=None):
+        return self.decisions_service.activate(decision_id, request_id)
         with self.factory.begin() as session:
             row = _row(session, DecisionRow, decision_id)
             if row.status != "DRAFT":

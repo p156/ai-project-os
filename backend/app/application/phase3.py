@@ -4,6 +4,7 @@ import hashlib
 import shutil
 from pathlib import Path
 
+from app.application.decisions import DecisionService
 from app.domain.common import (
     ActorType,
     ConflictError,
@@ -49,6 +50,7 @@ class Phase3Service:
     def __init__(self, factory, paths):
         self.factory = factory
         self.paths = paths
+        self.decisions_service = DecisionService(factory)
 
     def _write(
         self, session, project_id, operation, target_type, target_id, actor_type=ActorType.OWNER
@@ -77,6 +79,9 @@ class Phase3Service:
         reason=None,
         actor_type=ActorType.OWNER,
     ):
+        return self.decisions_service.create_draft(
+            project_id, title, decision, supersedes, goal_id, reason, actor_type
+        )
         with self.factory.begin() as session:
             _project(session, project_id)
             _relation(session, project_id, goal_id, None)
