@@ -52,6 +52,7 @@ class GoalService:
         priority: int,
         sort_order: int = 0,
         request_id: str | None = None,
+        actor_type: ActorType = ActorType.OWNER,
     ) -> Goal:
         with self.uow_factory() as uow:
             if not uow.goals.project_exists(project_id):
@@ -69,7 +70,7 @@ class GoalService:
             )
             uow.goals.add(goal)
             uow.activity(
-                actor_type=ActorType.OWNER,
+                actor_type=actor_type,
                 operation="GOAL_CREATE",
                 project_id=project_id,
                 target_type="GOAL",
@@ -115,6 +116,7 @@ class GoalService:
         priority: int | None,
         fields: set[str],
         request_id: str | None = None,
+        actor_type: ActorType = ActorType.OWNER,
     ) -> Goal:
         with self.uow_factory() as uow:
             current = uow.goals.get(goal_id)
@@ -131,7 +133,7 @@ class GoalService:
             )
             uow.goals.save(updated)
             uow.activity(
-                actor_type=ActorType.OWNER,
+                actor_type=actor_type,
                 operation="GOAL_UPDATE",
                 project_id=updated.project_id,
                 target_type="GOAL",

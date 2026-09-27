@@ -1,8 +1,321 @@
 from __future__ import annotations
 
+import base64
+from typing import Any
+from uuid import UUID
+
 from mcp.server.fastmcp import FastMCP
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+
+from app.api.dependencies import get_phase3_service, get_search_session, get_task_service
+from app.application.search import build_context_package as make_context_package
+from app.application.search import search
+from app.domain.common import ActorType, ValidationError
+from app.domain.status import TaskStatus
+from app.infrastructure.models import (
+    ActivityRow,
+    ArtifactRow,
+    DecisionRow,
+    GoalRow,
+    ProjectRow,
+    TaskRow,
+)
 
 mcp = FastMCP("AI Project OS")
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ProjectInput(Strict):
+    project_id: UUID
+
+
+class SearchInput(Strict):
+    query: str = Field(min_length=1, max_length=500)
+    project_id: UUID | None = None
+    limit: int = Field(default=20, ge=1, le=100)
+
+
+class TasksInput(ProjectInput):
+    status: TaskStatus | None = None
+    limit: int = Field(default=100, ge=1, le=200)
+
+
+class WriteTask(Strict):
+    project_id: UUID
+    title: str = Field(min_length=1, max_length=500)
+    description: str | None = None
+    goal_id: UUID | None = None
+    priority: int = Field(default=0, ge=0, le=100)
+
+
+class UpdateTask(Strict):
+    task_id: UUID
+    title: str | None = Field(default=None, min_length=1, max_length=500)
+    description: str | None = None
+    status: TaskStatus | None = None
+    priority: int | None = Field(default=None, ge=0, le=100)
+
+
+class ContextInput(Strict):
+    project_id: UUID
+    type: str = Field(min_length=1, max_length=50)
+    title: str = Field(min_length=1, max_length=200)
+    content: str = Field(min_length=1, max_length=100000)
+    source: str | None = None
+    goal_id: UUID | None = None
+    task_id: UUID | None = None
+
+
+class NoteInput(Strict):
+    project_id: UUID
+    title: str | None = Field(default=None, max_length=200)
+    content: str = Field(min_length=1, max_length=100000)
+
+
+class DecisionInput(Strict):
+    project_id: UUID
+    title: str = Field(min_length=1, max_length=200)
+    decision: str = Field(min_length=1, max_length=100000)
+    reason: str | None = None
+    goal_id: UUID | None = None
+
+
+class ArtifactInput(Strict):
+    project_id: UUID
+    name: str = Field(min_length=1, max_length=255, pattern=r"^[^/\\]+$")
+    content_base64: str = Field(min_length=1)
+    mime_type: str | None = None
+    description: str | None = None
+
+
+def _out(value: Any):
+    if hasattr(value, "__dict__"):
+        return {
+            k: str(v) if isinstance(v, UUID) else v
+            for k, v in vars(value).items()
+            if not k.startswith("_")
+        }
+    if isinstance(value, list):
+        return [_out(v) for v in value]
+    if isinstance(value, dict):
+        return {key: _out(item) for key, item in value.items()}
+    return value
+
+
+def _session():
+    return next(get_search_session())
+
+
+def _project(session, project_id):
+    row = session.get(ProjectRow, str(project_id))
+    if row is None:
+        raise ValidationError("Project was not found.")
+    return row
+
+
+@mcp.tool()
+def search_projects(query: str = "", limit: int = 20) -> list[dict]:
+    """Search projects by name or description."""
+    with _session() as s:
+        rows = s.scalars(
+            select(ProjectRow).where(ProjectRow.name.ilike(f"%{query}%")).limit(limit)
+        ).all()
+        return [_out(r) for r in rows]
+
+
+@mcp.tool()
+def get_project(project_id: str) -> dict:
+    with _session() as s:
+        return _out(_project(s, UUID(project_id)))
+
+
+@mcp.tool()
+def get_project_state(project_id: str) -> dict:
+    pid = UUID(project_id)
+    with _session() as s:
+        _project(s, pid)
+        return {
+            "project": _out(s.get(ProjectRow, str(pid))),
+            "goals": [
+                _out(x)
+                for x in s.scalars(select(GoalRow).where(GoalRow.project_id == str(pid))).all()
+            ],
+            "tasks": [
+                _out(x)
+                for x in s.scalars(select(TaskRow).where(TaskRow.project_id == str(pid))).all()
+            ],
+            "decisions": [
+                _out(x)
+                for x in s.scalars(
+                    select(DecisionRow).where(DecisionRow.project_id == str(pid))
+                ).all()
+            ],
+        }
+
+
+@mcp.tool()
+def get_goal(goal_id: str) -> dict:
+    with _session() as s:
+        return _out(s.get(GoalRow, str(UUID(goal_id))))
+
+
+@mcp.tool()
+def list_tasks(project_id: str, status: str | None = None, limit: int = 100) -> list[dict]:
+    with _session() as s:
+        q = select(TaskRow).where(TaskRow.project_id == str(UUID(project_id))).limit(limit)
+        if status:
+            q = q.where(TaskRow.status == status)
+        return [_out(x) for x in s.scalars(q).all()]
+
+
+@mcp.tool()
+def search_knowledge(query: str, project_id: str | None = None, limit: int = 20) -> dict:
+    with _session() as s:
+        rows, total = search(
+            s, query=query, project_id=str(UUID(project_id)) if project_id else None, limit=limit
+        )
+        return {"items": _out(rows), "total": total}
+
+
+@mcp.tool()
+def list_decisions(project_id: str, status: str | None = None) -> list[dict]:
+    with _session() as s:
+        q = select(DecisionRow).where(DecisionRow.project_id == str(UUID(project_id)))
+        if status:
+            q = q.where(DecisionRow.status == status)
+        return [_out(x) for x in s.scalars(q).all()]
+
+
+@mcp.tool()
+def search_artifacts(project_id: str, query: str = "") -> list[dict]:
+    with _session() as s:
+        return [
+            _out(x)
+            for x in s.scalars(
+                select(ArtifactRow).where(
+                    ArtifactRow.project_id == str(UUID(project_id)),
+                    ArtifactRow.name.ilike(f"%{query}%"),
+                )
+            ).all()
+        ]
+
+
+@mcp.tool()
+def get_recent_activity(project_id: str, limit: int = 50) -> list[dict]:
+    with _session() as s:
+        return [
+            _out(x)
+            for x in s.scalars(
+                select(ActivityRow)
+                .where(ActivityRow.project_id == str(UUID(project_id)))
+                .order_by(ActivityRow.created_at.desc())
+                .limit(limit)
+            ).all()
+        ]
+
+
+@mcp.tool()
+def build_context_package(
+    project_id: str, query: str = "", max_items: int = 20, max_characters: int = 12000
+) -> dict:
+    with _session() as s:
+        return _out(
+            make_context_package(s, str(UUID(project_id)), query, None, max_items, max_characters)
+        )
+
+
+@mcp.tool()
+def create_task(payload: WriteTask) -> dict:
+    row = get_task_service().create(
+        payload.project_id,
+        goal_id=payload.goal_id,
+        title=payload.title,
+        description=payload.description,
+        priority=payload.priority,
+        due_at=None,
+        request_id=None,
+        actor_type=ActorType.AI_AGENT,
+    )
+    return _out(row)
+
+
+@mcp.tool()
+def update_task(payload: UpdateTask) -> dict:
+    fields = payload.model_fields_set
+    row = get_task_service().update(
+        payload.task_id,
+        title=payload.title,
+        description=payload.description,
+        status=payload.status,
+        priority=payload.priority,
+        due_at=None,
+        goal_id=None,
+        fields=fields,
+        request_id=None,
+        actor_type=ActorType.AI_AGENT,
+    )
+    return _out(row)
+
+
+@mcp.tool()
+def add_context(payload: ContextInput) -> dict:
+    return _out(
+        get_phase3_service().context(
+            payload.project_id,
+            payload.type,
+            payload.title,
+            payload.content,
+            payload.source,
+            payload.goal_id,
+            payload.task_id,
+            actor_type=ActorType.AI_AGENT,
+        )
+    )
+
+
+@mcp.tool()
+def add_note(payload: NoteInput) -> dict:
+    return _out(
+        get_phase3_service().note(
+            payload.project_id, payload.title, payload.content, actor_type=ActorType.AI_AGENT
+        )
+    )
+
+
+@mcp.tool()
+def create_decision_draft(payload: DecisionInput) -> dict:
+    return _out(
+        get_phase3_service().decision(
+            payload.project_id,
+            payload.title,
+            payload.decision,
+            goal_id=payload.goal_id,
+            reason=payload.reason,
+            actor_type=ActorType.AI_AGENT,
+        )
+    )
+
+
+@mcp.tool()
+def register_artifact(payload: ArtifactInput) -> dict:
+    try:
+        data = base64.b64decode(payload.content_base64, validate=True)
+    except ValueError as exc:
+        raise ValidationError("content_base64 must be valid base64.") from exc
+    return _out(
+        get_phase3_service().artifact(
+            payload.project_id,
+            payload.name,
+            data,
+            payload.mime_type,
+            payload.description,
+            actor_type=ActorType.AI_AGENT,
+        )
+    )
 
 
 @mcp.tool()

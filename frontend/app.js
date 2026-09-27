@@ -352,7 +352,7 @@ async function settings() {
   let online=false;
   try{const response=await fetch("/health",{cache:"no-store"});online=response.ok;}catch{}
   main.innerHTML=heading("設定・状態","この端末の接続状態を確認します。")+
-    `<section class="panel panel-pad"><h2>接続</h2><p><span class="status-pill ${online?"":"offline"}"></span>Backend: ${online?"Online":"Offline"}</p><p>MCP: この画面では状態を取得できません。</p><p>保存場所やBackupの設定は、現在のアプリ設定を使用します。</p></section>`;
+    `<section class="panel panel-pad"><h2>接続</h2><p><span class="status-pill ${online?"":"offline"}"></span>Backend: ${online?"Online":"Offline"}</p><p>MCP: 状態はBackendから取得します（stdio）。</p><p>保存場所やBackupの設定は、現在のアプリ設定を使用します。</p></section>`;
 }
 async function approvalsPage() {
   main.innerHTML=heading("Approvals","保護された操作の承認フローは将来のPhaseで追加します。")+`<section class="panel">${empty("現在は利用できません","Phase 5ではOwnerによるDecision確定をDecision画面から行います。")}</section>`;

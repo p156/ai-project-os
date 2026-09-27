@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.mcp_status import router as mcp_status_router
 from app.api.phase3 import router as phase3_router
 from app.api.phase5 import router as phase5_router
 from app.api.projects import router as projects_router
@@ -11,6 +12,7 @@ router.include_router(projects_router)
 router.include_router(work_router)
 router.include_router(phase3_router)
 router.include_router(phase5_router)
+router.include_router(mcp_status_router)
 router.include_router(search_router)
 
 

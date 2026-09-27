@@ -23,7 +23,26 @@ async def _exercise_stdio_server() -> None:
 
             tools = await session.list_tools()
             names = {tool.name for tool in tools.tools}
-            assert {"ping", "get_app_info"} <= names
+            assert {
+                "search_projects",
+                "get_project",
+                "get_project_state",
+                "get_goal",
+                "list_tasks",
+                "search_knowledge",
+                "list_decisions",
+                "search_artifacts",
+                "get_recent_activity",
+                "build_context_package",
+                "create_task",
+                "update_task",
+                "add_context",
+                "add_note",
+                "create_decision_draft",
+                "register_artifact",
+                "ping",
+                "get_app_info",
+            } <= names
 
             ping = await session.call_tool("ping", {})
             assert ping.isError is False

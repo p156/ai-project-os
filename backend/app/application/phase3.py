@@ -50,12 +50,14 @@ class Phase3Service:
         self.factory = factory
         self.paths = paths
 
-    def _write(self, session, project_id, operation, target_type, target_id):
+    def _write(
+        self, session, project_id, operation, target_type, target_id, actor_type=ActorType.OWNER
+    ):
         from app.application.activity import record_activity
 
         record_activity(
             session,
-            actor_type=ActorType.OWNER,
+            actor_type=actor_type,
             operation=operation,
             project_id=str(project_id),
             target_type=target_type,
@@ -65,7 +67,16 @@ class Phase3Service:
             request_id=None,
         )
 
-    def decision(self, project_id, title, decision, supersedes=None, goal_id=None, reason=None):
+    def decision(
+        self,
+        project_id,
+        title,
+        decision,
+        supersedes=None,
+        goal_id=None,
+        reason=None,
+        actor_type=ActorType.OWNER,
+    ):
         with self.factory.begin() as session:
             _project(session, project_id)
             _relation(session, project_id, goal_id, None)
@@ -91,13 +102,18 @@ class Phase3Service:
             )
             session.add(row)
             session.flush()
-            self._write(session, project_id, "DECISION_DRAFT_CREATE", "DECISION", row.id)
+            self._write(
+                session, project_id, "DECISION_DRAFT_CREATE", "DECISION", row.id, actor_type
+            )
             return row
 
-    def context(self, project_id, type, title, content, source, goal_id, task_id):
+    def context(
+        self, project_id, type, title, content, source, goal_id, task_id, actor_type=ActorType.OWNER
+    ):
         with self.factory.begin() as session:
             _project(session, project_id)
             _relation(session, project_id, goal_id, task_id)
+            timestamp = _now()
             row = ContextRow(
                 id=str(new_id()),
                 project_id=str(project_id),
@@ -108,16 +124,17 @@ class Phase3Service:
                 goal_id=str(goal_id) if goal_id else None,
                 task_id=str(task_id) if task_id else None,
                 created_by="OWNER",
-                created_at=_now(),
-                updated_at=_now(),
+                created_at=timestamp,
+                updated_at=timestamp,
                 archived_at=None,
             )
             session.add(row)
             session.flush()
-            self._write(session, project_id, "CONTEXT_CREATE", "CONTEXT", row.id)
+            row.updated_at = row.created_at
+            self._write(session, project_id, "CONTEXT_CREATE", "CONTEXT", row.id, actor_type)
             return row
 
-    def note(self, project_id, title, content):
+    def note(self, project_id, title, content, actor_type=ActorType.OWNER):
         with self.factory.begin() as session:
             _project(session, project_id)
             row = NoteRow(
@@ -133,10 +150,12 @@ class Phase3Service:
             )
             session.add(row)
             session.flush()
-            self._write(session, project_id, "NOTE_INBOX_CREATE", "NOTE", row.id)
+            self._write(session, project_id, "NOTE_INBOX_CREATE", "NOTE", row.id, actor_type)
             return row
 
-    def artifact(self, project_id, name, data, mime_type, description=None):
+    def artifact(
+        self, project_id, name, data, mime_type, description=None, actor_type=ActorType.OWNER
+    ):
         if (
             not name
             or Path(name).name != name
@@ -169,7 +188,7 @@ class Phase3Service:
                     artifact_type="FILE",
                     current_version=version,
                     search_enabled=1,
-                    created_by="OWNER",
+                    created_by=actor_type.value,
                     created_at=_now(),
                     updated_at=_now(),
                     archived_at=None,
@@ -183,12 +202,14 @@ class Phase3Service:
                     storage_path=final_path.relative_to(self.paths.artifacts).as_posix(),
                     size_bytes=len(data),
                     sha256=digest,
-                    created_by="OWNER",
+                    created_by=actor_type.value,
                     created_at=_now(),
                 )
                 session.add_all([artifact, artifact_version])
                 session.flush()
-                self._write(session, project_id, "ARTIFACT_UPLOAD", "ARTIFACT", artifact_id)
+                self._write(
+                    session, project_id, "ARTIFACT_UPLOAD", "ARTIFACT", artifact_id, actor_type
+                )
                 return artifact, artifact_version
             except Exception:
                 temp.unlink(missing_ok=True)
