@@ -839,8 +839,8 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 ## 7.2 Protected Write
 
-- [ ] Decision Activationを直接実行できないようにする
-- [ ] Decision Supersedeを直接実行できないようにする
+- [x] AI / MCPからDecision Activationを直接実行できないようにする（Owner Direct Actionは許可）
+- [x] AI / MCPからDecision Supersedeを直接実行できないようにする（Owner Direct Actionは許可）
 - [x] `request_decision_activation` を実装する
 - [x] `request_decision_supersede` を実装する
 - [x] Owner Approval後のみProtected Operationを実行する
@@ -877,31 +877,31 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [x] Origin Validationを実装する
 - [x] Host Validationを実装する
 - [x] CORSをRestrictedにする
-- [ ] Cookie利用時はCSRF対策を実装する
+- [x] Cookie利用時はCSRF対策を実装する（Cookie認証を使用しないため対象外）
 
 ## 7.6 XSS / Input / Resource Limits
 
-- [ ] User TextをEscapeする
-- [ ] AI TextをEscapeする
-- [ ] Markdown利用時Raw HTMLを制限する
-- [ ] javascript: URLを禁止する
+- [x] User TextをEscapeする
+- [x] AI TextをEscapeする
+- [x] Markdown利用時Raw HTMLを制限する（Markdown rendererを使用しないため対象外）
+- [x] javascript: URLを禁止する（User controlled URL sinkを提供しない）
 - [x] API Request Body Limitを実装する
 - [x] Artifact Size Limitを実装する
-- [ ] Search Result Limitを実装する
-- [ ] Context max_itemsを強制する
-- [ ] Context max_charactersを強制する
+- [x] Search Result Limitを実装する
+- [x] Context max_itemsを強制する
+- [x] Context max_charactersを強制する
 
 ## 7.7 Security Test
 
 - [x] 不正Session Tokenを拒否する
 - [x] 不正Originを拒否する
-- [ ] SQL InjectionでQuery構造が変わらない
-- [ ] XSS文字列が実行されない
-- [ ] AIがDecisionを直接ACTIVE化できない
-- [ ] Approval Replayを拒否する
-- [ ] Stale Approvalを拒否する
-- [ ] Cross Project Writeを拒否する
-- [ ] Path Traversalを拒否する
+- [x] SQL InjectionでQuery構造が変わらない
+- [x] XSS文字列が実行されない
+- [x] AIがDecisionを直接ACTIVE化できない
+- [x] Approval Replayを拒否する
+- [x] Stale Approvalを拒否する
+- [x] Cross Project Writeを拒否する
+- [x] Path Traversalを拒否する
 - [x] SecretがLogへ出ない
 - [x] Prompt Injection文字列でPermissionが変化しない
 
