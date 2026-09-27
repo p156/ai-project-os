@@ -37,7 +37,20 @@ class LocalHTTPSecurityMiddleware(BaseHTTPMiddleware):
             ):
                 return self._error(403, "INVALID_ORIGIN", "Origin is not allowed.", request_id)
             content_type = request.headers.get("content-type", "").lower()
-            length = int(request.headers.get("content-length", "0") or 0)
+            content_length = request.headers.get("content-length")
+            if content_length is None and content_type.startswith("application/json"):
+                return self._error(
+                    411,
+                    "LENGTH_REQUIRED",
+                    "Content-Length is required for JSON requests.",
+                    request_id,
+                )
+            try:
+                length = int(content_length or 0)
+            except ValueError:
+                return self._error(
+                    400, "INVALID_CONTENT_LENGTH", "Invalid Content-Length.", request_id
+                )
             if length > MAX_JSON_BODY_BYTES and "multipart/form-data" not in content_type:
                 return self._error(
                     413, "REQUEST_TOO_LARGE", "JSON request exceeds 1 MiB.", request_id

@@ -3,6 +3,10 @@ from __future__ import annotations
 import argparse
 import threading
 import webbrowser
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
 
 from app.browser import open_when_ready
 from app.paths import ensure_app_paths
@@ -22,6 +26,14 @@ def parse_args() -> argparse.Namespace:
 
 def base_url_for_port(port: int) -> str:
     return f"http://127.0.0.1:{port}"
+
+
+def upgrade_database() -> None:
+    """Bring an existing local database to the application's current schema."""
+    backend_root = Path(__file__).resolve().parents[1]
+    config = Config(str(backend_root / "alembic.ini"))
+    config.set_main_option("script_location", str(backend_root / "migrations"))
+    command.upgrade(config, "head")
 
 
 def acquire_or_focus(instance: SingleInstance, base_url: str) -> bool:
@@ -49,6 +61,7 @@ def main() -> None:
     if not acquire_or_focus(instance, base_url):
         return
 
+    upgrade_database()
     server = LocalServer("127.0.0.1", args.port)
     try:
         if not args.no_browser:
