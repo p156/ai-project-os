@@ -387,12 +387,15 @@ async function approvalDetail(approval) {
   if (!host || !approval) return;
   document.querySelectorAll(".record[data-action='approval-select']").forEach(node => node.classList.toggle("selected", node.dataset.id === approval.id));
   const decision = await request(`/decisions/${approval.decision_id}`);
+  const previous = approval.operation === "SUPERSEDE" && decision.supersedes_decision_id
+    ? await request(`/decisions/${decision.supersedes_decision_id}`) : null;
   const fields = [["Operation", approval.operation], ["Target Type", "DECISION"], ["Target ID", approval.decision_id], ["Requested By", approval.requested_by], ["Requested At", date(approval.created_at)], ["Reason", approval.reason], ["Status", approval.status]];
   const fieldRows = fields.filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("");
+  const beforeView = previous ? `<h3>旧Decision Before</h3><div class="approval-snapshot"><strong>${esc(previous.status)}</strong><dl class="facts">${snapshotFields(previous)}</dl></div><h3>旧Decision After</h3><div class="approval-snapshot"><strong>SUPERSEDED</strong><dl class="facts">${snapshotFields({...previous, status: "SUPERSEDED"})}</dl></div><h3>新Decision Before</h3>` : "<h3>Before</h3>";
   const afterStatus = "ACTIVE";
   const actions = approval.status === "PENDING" ? `<div class="detail-actions"><button type="button" class="button primary" data-action="approval-approve" data-id="${esc(approval.id)}" ${state.approvalBusy?"disabled":""}>Approve</button><button type="button" class="button danger" data-action="approval-reject" data-id="${esc(approval.id)}" ${state.approvalBusy?"disabled":""}>Reject</button></div>` : "";
   const note = approval.status === "CONFLICTED" ? `<p class="approval-warning">Request作成後に対象Decisionが変更されたため、実行されませんでした。</p>` : "";
-  host.innerHTML = `<div class="detail"><h2>Approval Review</h2>${badge(approval.status)}${note}<dl class="facts">${fieldRows}</dl><h3>Before</h3><div class="approval-snapshot"><strong>${esc(decision.status)}</strong><dl class="facts">${snapshotFields(decision)}</dl></div><h3>After</h3><div class="approval-snapshot"><strong>${afterStatus}</strong><dl class="facts">${snapshotFields({...decision, status: afterStatus})}</dl></div>${actions}</div>`;
+  host.innerHTML = `<div class="detail"><h2>Approval Review</h2>${badge(approval.status)}${note}<dl class="facts">${fieldRows}</dl>${beforeView}<div class="approval-snapshot"><strong>${esc(decision.status)}</strong><dl class="facts">${snapshotFields(decision)}</dl></div><h3>新Decision After</h3><div class="approval-snapshot"><strong>${afterStatus}</strong><dl class="facts">${snapshotFields({...decision, status: afterStatus})}</dl></div>${actions}</div>`;
 }
 
 async function perform(action, element) {
