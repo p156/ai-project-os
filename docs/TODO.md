@@ -821,7 +821,9 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [x] MCPから直接Protected Operationを公開しない
 - [x] HTTP Artifact 250 MiB、MCP decoded artifact 50 MiBの上限を適用する
 - [x] 起動ごとのRandom Session Token、URL fragment bootstrap、Origin/Host/Loopback検証を実ランタイムへ適用する
-- [ ] Approval UIとSecurity Gateの実ブラウザ検証を完了する
+- [x] Approval UIとSecurity Gateの実ブラウザ検証を完了する
+
+> **判定 (2026-09-28): Phase 7 COMPLETE.** Approval / Protected Write、Local HTTP Security、Resource Limits、Approval UI、MCP Security Boundaryを実装し、pytest、Ruff、Frontend構文検査、MCP stdio、実ブラウザのToken bootstrap / reload / 未認証 / 改変Token拒否を確認済み。Phase 8以降は未着手。
 
 ## 7.1 Approval Domain
 
@@ -905,9 +907,9 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 ## Phase 7 Gate
 
-- [ ] Owner承認なしでProtected Stateを変更できない
-- [ ] Local APIの主要攻撃面に対策が入っている
-- [ ] Security Testが通る
+- [x] Owner承認なしでProtected Stateを変更できない
+- [x] Local APIの主要攻撃面に対策が入っている
+- [x] Security Testが通る
 
 ---
 
