@@ -750,7 +750,7 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [x] MCP Server起動方式を正式化する — Backendとは別Processのstdio Server
 - [x] Core Application ServiceをMCPから再利用する
 - [x] MCP専用にBusiness Logicを複製しない
-- [ ] Tool共通Error Formatを定義する
+- [x] Tool共通Error Formatを定義する — `ok / error.code / error.message / error.recoverable` をMCP Adapter境界で統一
 - [x] AI ActorをActivityへ記録する — `AI_AGENT`
 
 ## 6.2 READ Tools
@@ -784,7 +784,7 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [x] Limit値をClampまたはRejectする
 - [x] 任意SQL Toolを作らない
 - [x] 任意File Path Toolを作らない
-- [ ] AI入力内容によってPermissionが変化しないことをTestする
+- [x] AI入力内容によってPermissionが変化しないことをTestする — Prompt Injection文字列をDataとして扱い、公開Tool集合と権限境界が不変であることをテスト
 
 ## 6.5 MCP Status UI
 
@@ -802,7 +802,9 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [x] Taskを作成・更新できる
 - [x] Context / Noteを追加できる
 - [x] Decision Draftを作成できる
-- [x] AI WRITEがActivityへ記録される
+  - [x] AI WRITEがActivityへ記録される
+
+**Phase 6 COMPLETE** — 2026-09-28。READ 10 / WRITE 6、stdio、共通Error境界、AI_AGENT Activity、strict validation、Project境界、Status UI、Prompt Injection耐性テストを完了。Migration 0006、Approval、Protected WriteはPhase 7以降の対象。
 
 ---
 

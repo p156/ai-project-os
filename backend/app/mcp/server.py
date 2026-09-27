@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+from functools import wraps
 from typing import Any
 from uuid import UUID
 
@@ -11,7 +12,15 @@ from sqlalchemy import select
 from app.api.dependencies import get_phase3_service, get_search_session, get_task_service
 from app.application.search import build_context_package as make_context_package
 from app.application.search import search
-from app.domain.common import ActorType, ValidationError
+from app.domain.common import (
+    ActorType,
+    AppError,
+    ConflictError,
+    InvalidStateError,
+    NotFoundError,
+    StorageError,
+    ValidationError,
+)
 from app.domain.status import TaskStatus
 from app.infrastructure.models import (
     ActivityRow,
@@ -23,6 +32,57 @@ from app.infrastructure.models import (
 )
 
 mcp = FastMCP("AI Project OS")
+
+
+def _error_code(exc: Exception) -> str:
+    if isinstance(exc, NotFoundError):
+        message = str(exc).lower()
+        for name in ("project", "goal", "task", "decision", "artifact"):
+            if name in message:
+                return f"{name.upper()}_NOT_FOUND"
+        return "NOT_FOUND"
+    if isinstance(exc, InvalidStateError):
+        return "INVALID_STATE_TRANSITION"
+    if isinstance(exc, ConflictError):
+        return "CONFLICT"
+    if isinstance(exc, StorageError):
+        return "STORAGE_ERROR"
+    if isinstance(exc, ValidationError):
+        if "same project" in str(exc).lower():
+            return "CROSS_PROJECT_REFERENCE"
+        return "VALIDATION_ERROR"
+    if isinstance(exc, ValueError):
+        return "VALIDATION_ERROR"
+    return "INTERNAL_ERROR"
+
+
+def _mcp_error(exc: Exception) -> dict[str, Any]:
+    code = _error_code(exc)
+    message = str(exc) if isinstance(exc, AppError) else "Invalid MCP input."
+    return {
+        "ok": False,
+        "error": {
+            "code": code,
+            "message": message,
+            "recoverable": code != "INTERNAL_ERROR",
+        },
+    }
+
+
+def safe_tool():
+    """Register one MCP boundary for all tool errors without changing domain errors."""
+
+    def decorator(function):
+        @wraps(function)
+        def wrapped(*args, **kwargs):
+            try:
+                return function(*args, **kwargs)
+            except Exception as exc:  # MCP must not expose internal details.
+                return _mcp_error(exc)
+
+        return mcp.tool()(wrapped)
+
+    return decorator
 
 
 class Strict(BaseModel):
@@ -113,11 +173,11 @@ def _session():
 def _project(session, project_id):
     row = session.get(ProjectRow, str(project_id))
     if row is None:
-        raise ValidationError("Project was not found.")
+        raise NotFoundError("Project was not found.")
     return row
 
 
-@mcp.tool()
+@safe_tool()
 def search_projects(query: str = "", limit: int = 20) -> list[dict]:
     """Search projects by name or description."""
     with _session() as s:
@@ -127,13 +187,13 @@ def search_projects(query: str = "", limit: int = 20) -> list[dict]:
         return [_out(r) for r in rows]
 
 
-@mcp.tool()
+@safe_tool()
 def get_project(project_id: str) -> dict:
     with _session() as s:
         return _out(_project(s, UUID(project_id)))
 
 
-@mcp.tool()
+@safe_tool()
 def get_project_state(project_id: str) -> dict:
     pid = UUID(project_id)
     with _session() as s:
@@ -157,13 +217,16 @@ def get_project_state(project_id: str) -> dict:
         }
 
 
-@mcp.tool()
+@safe_tool()
 def get_goal(goal_id: str) -> dict:
     with _session() as s:
-        return _out(s.get(GoalRow, str(UUID(goal_id))))
+        row = s.get(GoalRow, str(UUID(goal_id)))
+        if row is None:
+            raise NotFoundError("Goal was not found.")
+        return _out(row)
 
 
-@mcp.tool()
+@safe_tool()
 def list_tasks(project_id: str, status: str | None = None, limit: int = 100) -> list[dict]:
     with _session() as s:
         q = select(TaskRow).where(TaskRow.project_id == str(UUID(project_id))).limit(limit)
@@ -172,7 +235,7 @@ def list_tasks(project_id: str, status: str | None = None, limit: int = 100) -> 
         return [_out(x) for x in s.scalars(q).all()]
 
 
-@mcp.tool()
+@safe_tool()
 def search_knowledge(query: str, project_id: str | None = None, limit: int = 20) -> dict:
     with _session() as s:
         rows, total = search(
@@ -181,7 +244,7 @@ def search_knowledge(query: str, project_id: str | None = None, limit: int = 20)
         return {"items": _out(rows), "total": total}
 
 
-@mcp.tool()
+@safe_tool()
 def list_decisions(project_id: str, status: str | None = None) -> list[dict]:
     with _session() as s:
         q = select(DecisionRow).where(DecisionRow.project_id == str(UUID(project_id)))
@@ -190,7 +253,7 @@ def list_decisions(project_id: str, status: str | None = None) -> list[dict]:
         return [_out(x) for x in s.scalars(q).all()]
 
 
-@mcp.tool()
+@safe_tool()
 def search_artifacts(project_id: str, query: str = "") -> list[dict]:
     with _session() as s:
         return [
@@ -204,7 +267,7 @@ def search_artifacts(project_id: str, query: str = "") -> list[dict]:
         ]
 
 
-@mcp.tool()
+@safe_tool()
 def get_recent_activity(project_id: str, limit: int = 50) -> list[dict]:
     with _session() as s:
         return [
@@ -218,7 +281,7 @@ def get_recent_activity(project_id: str, limit: int = 50) -> list[dict]:
         ]
 
 
-@mcp.tool()
+@safe_tool()
 def build_context_package(
     project_id: str, query: str = "", max_items: int = 20, max_characters: int = 12000
 ) -> dict:
@@ -228,7 +291,7 @@ def build_context_package(
         )
 
 
-@mcp.tool()
+@safe_tool()
 def create_task(payload: WriteTask) -> dict:
     row = get_task_service().create(
         payload.project_id,
@@ -243,7 +306,7 @@ def create_task(payload: WriteTask) -> dict:
     return _out(row)
 
 
-@mcp.tool()
+@safe_tool()
 def update_task(payload: UpdateTask) -> dict:
     fields = payload.model_fields_set
     row = get_task_service().update(
@@ -261,7 +324,7 @@ def update_task(payload: UpdateTask) -> dict:
     return _out(row)
 
 
-@mcp.tool()
+@safe_tool()
 def add_context(payload: ContextInput) -> dict:
     return _out(
         get_phase3_service().context(
@@ -277,7 +340,7 @@ def add_context(payload: ContextInput) -> dict:
     )
 
 
-@mcp.tool()
+@safe_tool()
 def add_note(payload: NoteInput) -> dict:
     return _out(
         get_phase3_service().note(
@@ -286,7 +349,7 @@ def add_note(payload: NoteInput) -> dict:
     )
 
 
-@mcp.tool()
+@safe_tool()
 def create_decision_draft(payload: DecisionInput) -> dict:
     return _out(
         get_phase3_service().decision(
@@ -300,7 +363,7 @@ def create_decision_draft(payload: DecisionInput) -> dict:
     )
 
 
-@mcp.tool()
+@safe_tool()
 def register_artifact(payload: ArtifactInput) -> dict:
     try:
         data = base64.b64decode(payload.content_base64, validate=True)
@@ -318,7 +381,7 @@ def register_artifact(payload: ArtifactInput) -> dict:
     )
 
 
-@mcp.tool()
+@safe_tool()
 def ping() -> dict[str, str]:
     """Verify that the AI Project OS MCP process is reachable."""
     return {"status": "ok", "service": "ai-project-os"}
