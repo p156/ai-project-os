@@ -90,18 +90,12 @@ async def upload_artifact(
     file: Annotated[UploadFile, File()],
     description: Annotated[str | None, Form()] = None,
 ):
-    data = bytearray()
-    while chunk := await file.read(1024 * 1024):
-        data.extend(chunk)
-        if len(data) > MAX_HTTP_ARTIFACT_BYTES:
-            from app.domain.common import ValidationError
-
-            raise ValidationError("HTTP artifact exceeds the 250 MiB limit.")
-    artifact, version = service.artifact(
+    artifact, version = service.artifact_stream(
         project_id,
         file.filename or "upload",
-        bytes(data),
+        file.file,
         file.content_type,
         description,
+        max_bytes=MAX_HTTP_ARTIFACT_BYTES,
     )
     return {"artifact": _row(artifact), "version": _row(version)}

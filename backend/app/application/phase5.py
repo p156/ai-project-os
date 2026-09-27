@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from io import BytesIO
 from pathlib import Path
 from uuid import UUID
 
@@ -209,6 +210,19 @@ class Phase5Service:
             )
 
     def add_version(self, artifact_id, name, data, mime_type, request_id=None):
+        return self.add_version_stream(
+            artifact_id, name, BytesIO(data), mime_type, request_id=request_id
+        )
+
+    def add_version_stream(
+        self,
+        artifact_id,
+        name,
+        source,
+        mime_type,
+        request_id=None,
+        max_bytes=250 * 1024 * 1024,
+    ):
         name = _name(name)
         with self.factory() as session:
             artifact = _row(session, ArtifactRow, artifact_id)
@@ -227,8 +241,15 @@ class Phase5Service:
                 raise ConflictError("Artifact version storage already exists.")
             destination.parent.mkdir(parents=True, exist_ok=False)
             try:
+                size = 0
+                digest = hashlib.sha256()
                 with destination.open("xb") as file:
-                    file.write(data)
+                    while chunk := source.read(1024 * 1024):
+                        size += len(chunk)
+                        if size > max_bytes:
+                            raise ValidationError("HTTP artifact exceeds the 250 MiB limit.")
+                        digest.update(chunk)
+                        file.write(chunk)
                 row = ArtifactVersionRow(
                     id=str(new_id()),
                     artifact_id=artifact.id,
@@ -236,8 +257,8 @@ class Phase5Service:
                     file_name=name,
                     mime_type=mime_type,
                     storage_path=destination.relative_to(self.paths.artifacts).as_posix(),
-                    size_bytes=len(data),
-                    sha256=hashlib.sha256(data).hexdigest(),
+                    size_bytes=size,
+                    sha256=digest.hexdigest(),
                     created_by="OWNER",
                     created_at=_now(),
                 )

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+from io import BytesIO
 from pathlib import Path
 
 from app.application.decisions import DecisionService
@@ -130,6 +131,20 @@ class Phase3Service:
     def artifact(
         self, project_id, name, data, mime_type, description=None, actor_type=ActorType.OWNER
     ):
+        return self.artifact_stream(
+            project_id, name, BytesIO(data), mime_type, description, actor_type
+        )
+
+    def artifact_stream(
+        self,
+        project_id,
+        name,
+        source,
+        mime_type,
+        description=None,
+        actor_type=ActorType.OWNER,
+        max_bytes=250 * 1024 * 1024,
+    ):
         if (
             not name
             or Path(name).name != name
@@ -147,8 +162,15 @@ class Phase3Service:
             final.parent.mkdir(parents=True, exist_ok=False)
             temp = self.paths.temp / f"{artifact_id}.upload"
             try:
-                temp.write_bytes(data)
-                digest = hashlib.sha256(data).hexdigest()
+                size = 0
+                digest = hashlib.sha256()
+                with temp.open("xb") as destination:
+                    while chunk := source.read(1024 * 1024):
+                        size += len(chunk)
+                        if size > max_bytes:
+                            raise ValidationError("HTTP artifact exceeds the 250 MiB limit.")
+                        digest.update(chunk)
+                        destination.write(chunk)
                 final_path = final / name
                 final.mkdir()
                 shutil.move(str(temp), str(final_path))
@@ -174,8 +196,8 @@ class Phase3Service:
                     file_name=name,
                     mime_type=mime_type,
                     storage_path=final_path.relative_to(self.paths.artifacts).as_posix(),
-                    size_bytes=len(data),
-                    sha256=digest,
+                    size_bytes=size,
+                    sha256=digest.hexdigest(),
                     created_by=actor_type.value,
                     created_at=_now(),
                 )

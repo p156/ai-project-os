@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+from io import BytesIO
+
+import pytest
 from sqlalchemy import inspect
 
 from app.api.phase3 import ContextIn, DecisionIn, NoteIn
 from app.application.phase3 import Phase3Service
+from app.domain.common import ValidationError
 from app.infrastructure.db import create_sqlite_engine, make_session_factory
-from app.infrastructure.models import ArtifactVersionRow, Base, ProjectRow
+from app.infrastructure.models import ArtifactRow, ArtifactVersionRow, Base, ProjectRow
 from app.paths import ensure_app_paths
 
 
@@ -96,3 +100,23 @@ def test_phase3_api_inputs_use_formal_names() -> None:
     assert decision.decision == "Body"
     assert context.type == "REFERENCE"
     assert note.title is None
+
+
+def test_artifact_stream_hashes_and_cleans_up_when_limit_is_exceeded(tmp_path) -> None:
+    service, factory, _ = _service(tmp_path)
+    payload = b"streamed artifact"
+    artifact, version = service.artifact_stream(
+        "project-1", "stream.txt", BytesIO(payload), "text/plain", max_bytes=len(payload)
+    )
+
+    assert version.size_bytes == len(payload)
+    stored_path = service.paths.artifacts / version.storage_path
+    assert stored_path.read_bytes() == payload
+    with factory() as session:
+        assert session.get(ArtifactRow, artifact.id) is not None
+
+    with pytest.raises(ValidationError, match="250 MiB limit"):
+        service.artifact_stream(
+            "project-1", "too-large.txt", BytesIO(b"12345"), "text/plain", max_bytes=4
+        )
+    assert not list(service.paths.temp.glob("*.upload"))

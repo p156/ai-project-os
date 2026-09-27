@@ -202,10 +202,10 @@ async def add_version(
     request: Request,
     service: Annotated[Phase5Service, Depends(get_phase5_service)],
 ):
-    row = service.add_version(
+    row = service.add_version_stream(
         artifact_id,
         file.filename or "upload",
-        await file.read(),
+        file.file,
         file.content_type,
         request.state.request_id,
     )

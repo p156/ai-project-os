@@ -36,6 +36,28 @@ def decision_fingerprint(row: DecisionRow) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _decision_snapshot(row: DecisionRow, status: str | None = None) -> dict:
+    return {
+        "id": row.id,
+        "project_id": row.project_id,
+        "goal_id": row.goal_id,
+        "title": row.title,
+        "decision": row.decision,
+        "reason": row.reason,
+        "status": status or row.status,
+        "supersedes_decision_id": row.supersedes_decision_id,
+    }
+
+
+def _operation_snapshot(session, row: DecisionRow, status: str | None = None) -> dict:
+    snapshot = {"decision": _decision_snapshot(row, status)}
+    if row.supersedes_decision_id:
+        previous = session.get(DecisionRow, row.supersedes_decision_id)
+        if previous is not None:
+            snapshot["superseded_decision"] = _decision_snapshot(previous)
+    return snapshot
+
+
 class ApprovalService:
     def __init__(self, factory, decision_service):
         self.factory = factory
@@ -73,6 +95,8 @@ class ApprovalService:
                 project_id=decision.project_id,
                 target_type="APPROVAL",
                 target_id=row.id,
+                before=_operation_snapshot(session, decision),
+                after=_operation_snapshot(session, decision, "ACTIVE"),
             )
             return row
 
@@ -86,15 +110,45 @@ class ApprovalService:
             decision = session.get(DecisionRow, approval.decision_id)
             if decision is None:
                 raise NotFoundError("decision was not found.")
+            before = _operation_snapshot(session, decision)
             approval.decided_at = _now()
             approval.updated_at = approval.decided_at
             if decision_fingerprint(decision) != approval.target_fingerprint:
                 approval.status = "CONFLICTED"
+                record_activity(
+                    session,
+                    actor_type=ActorType.OWNER,
+                    operation="APPROVAL_CONFLICT",
+                    project_id=approval.project_id,
+                    target_type="APPROVAL",
+                    target_id=approval.id,
+                    before=before,
+                    after=_operation_snapshot(session, decision),
+                    request_id=request_id,
+                    user_approved=1,
+                )
                 return approval
             self.decisions.activate_in_session(session, decision, request_id=request_id)
             approval.status = "EXECUTED"
             approval.executed_at = _now()
             approval.updated_at = approval.executed_at
+            after = _operation_snapshot(session, decision, "ACTIVE")
+            if decision.supersedes_decision_id:
+                previous = session.get(DecisionRow, decision.supersedes_decision_id)
+                if previous is not None:
+                    after["superseded_decision"] = _decision_snapshot(previous, "SUPERSEDED")
+            record_activity(
+                session,
+                actor_type=ActorType.OWNER,
+                operation="APPROVAL_EXECUTED",
+                project_id=approval.project_id,
+                target_type="APPROVAL",
+                target_id=approval.id,
+                before=before,
+                after=after,
+                request_id=request_id,
+                user_approved=1,
+            )
             return approval
 
     def reject(self, approval_id, request_id=None):
@@ -104,9 +158,25 @@ class ApprovalService:
                 raise NotFoundError("approval request was not found.")
             if approval.status != "PENDING":
                 raise ConflictError("Only a pending approval can be rejected.")
+            decision = session.get(DecisionRow, approval.decision_id)
+            if decision is None:
+                raise NotFoundError("decision was not found.")
+            before = _operation_snapshot(session, decision)
             approval.status = "REJECTED"
             approval.decided_at = _now()
             approval.updated_at = approval.decided_at
+            record_activity(
+                session,
+                actor_type=ActorType.OWNER,
+                operation="APPROVAL_REJECTED",
+                project_id=approval.project_id,
+                target_type="APPROVAL",
+                target_id=approval.id,
+                before=before,
+                after=before,
+                request_id=request_id,
+                user_approved=0,
+            )
             return approval
 
     def get(self, approval_id):

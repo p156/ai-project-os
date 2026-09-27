@@ -849,7 +849,7 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [x] 同一Approvalを2回実行できないようにする
 - [x] Stale Approvalを検出する
 - [x] Approval作成後にTargetが変わった場合CONFLICTにする
-- [ ] Before / Afterを保存・表示する
+- [x] Before / Afterを保存・表示する
 - [x] Reject後に実行できないことを確認する
 
 ## 7.4 Approval UI
