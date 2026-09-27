@@ -24,7 +24,6 @@ from app.infrastructure.models import (
     ArtifactRow,
     ArtifactVersionRow,
     ContextRow,
-    DecisionRow,
     GoalRow,
     NoteRow,
     ProjectRow,
@@ -91,63 +90,15 @@ class Phase5Service:
 
     def decisions(self, project_id, status=None):
         return self.decisions_service.decisions(project_id, status)
-        with self.factory() as session:
-            _project(session, project_id)
-            query = select(DecisionRow).where(DecisionRow.project_id == str(project_id))
-            if status:
-                query = query.where(DecisionRow.status == status)
-            return list(
-                session.scalars(query.order_by(DecisionRow.updated_at.desc(), DecisionRow.id))
-            )
 
     def decision(self, decision_id):
         return self.decisions_service.decision(decision_id)
-        with self.factory() as session:
-            return _row(session, DecisionRow, decision_id)
 
     def edit_decision(self, decision_id, changes, request_id=None):
         return self.decisions_service.edit_draft(decision_id, changes, request_id)
-        with self.factory.begin() as session:
-            row = _row(session, DecisionRow, decision_id)
-            if row.status != "DRAFT":
-                raise ConflictError("Only a draft decision can be edited.")
-            if not changes:
-                raise ValidationError("At least one field is required.")
-            if "title" in changes and not changes["title"]:
-                raise ValidationError("Decision title cannot be empty.")
-            if "decision" in changes and not changes["decision"]:
-                raise ValidationError("Decision content cannot be empty.")
-            if "goal_id" in changes:
-                _relation(session, row.project_id, GoalRow, changes["goal_id"])
-            before = {key: getattr(row, key) for key in changes}
-            for key, value in changes.items():
-                setattr(row, key, str(value) if key == "goal_id" and value is not None else value)
-            row.updated_at = _now()
-            self._activity(
-                session, row, "DECISION_DRAFT_UPDATE", "DECISION", request_id, before, changes
-            )
-            return row
 
     def activate_decision(self, decision_id, request_id=None):
         return self.decisions_service.activate(decision_id, request_id)
-        with self.factory.begin() as session:
-            row = _row(session, DecisionRow, decision_id)
-            if row.status != "DRAFT":
-                raise ConflictError("Only a draft decision can be activated.")
-            if row.supersedes_decision_id:
-                previous = _row(session, DecisionRow, row.supersedes_decision_id)
-                if previous.project_id != row.project_id:
-                    raise ValidationError("Superseded decision must belong to the same project.")
-                if previous.status != "ACTIVE":
-                    raise ConflictError("Superseded decision must be active.")
-                previous.status = "SUPERSEDED"
-                previous.updated_at = _now()
-                self._activity(session, previous, "DECISION_SUPERSEDE", "DECISION", request_id)
-            row.status = "ACTIVE"
-            row.decided_at = _now()
-            row.updated_at = row.decided_at
-            self._activity(session, row, "DECISION_ACTIVATE", "DECISION", request_id)
-            return row
 
     def contexts(self, project_id, context_type=None, goal_id=None, task_id=None, query=None):
         with self.factory() as session:

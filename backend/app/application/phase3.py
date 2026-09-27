@@ -7,18 +7,16 @@ from pathlib import Path
 from app.application.decisions import DecisionService
 from app.domain.common import (
     ActorType,
-    ConflictError,
     NotFoundError,
     ValidationError,
     new_id,
     utc_now,
 )
-from app.domain.status import DecisionStatus, NoteStatus
+from app.domain.status import NoteStatus
 from app.infrastructure.models import (
     ArtifactRow,
     ArtifactVersionRow,
     ContextRow,
-    DecisionRow,
     GoalRow,
     NoteRow,
     ProjectRow,
@@ -82,35 +80,6 @@ class Phase3Service:
         return self.decisions_service.create_draft(
             project_id, title, decision, supersedes, goal_id, reason, actor_type
         )
-        with self.factory.begin() as session:
-            _project(session, project_id)
-            _relation(session, project_id, goal_id, None)
-            if supersedes:
-                old = session.get(DecisionRow, str(supersedes))
-                if old is None or old.project_id != str(project_id):
-                    raise ValidationError("Superseded decision must belong to the same project.")
-                if old.status != DecisionStatus.ACTIVE:
-                    raise ConflictError("Only an active decision can be superseded.")
-            row = DecisionRow(
-                id=str(new_id()),
-                project_id=str(project_id),
-                goal_id=str(goal_id) if goal_id else None,
-                title=title,
-                decision=decision,
-                reason=reason,
-                status=DecisionStatus.DRAFT.value,
-                supersedes_decision_id=str(supersedes) if supersedes else None,
-                created_by="OWNER",
-                decided_at=None,
-                created_at=_now(),
-                updated_at=_now(),
-            )
-            session.add(row)
-            session.flush()
-            self._write(
-                session, project_id, "DECISION_DRAFT_CREATE", "DECISION", row.id, actor_type
-            )
-            return row
 
     def context(
         self, project_id, type, title, content, source, goal_id, task_id, actor_type=ActorType.OWNER
