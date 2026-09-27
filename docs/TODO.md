@@ -746,63 +746,63 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 ## 6.1 MCP Foundation
 
-- [ ] Phase 0結果からTransportを確定する
-- [ ] MCP Server起動方式を正式化する
-- [ ] Core Application ServiceをMCPから再利用する
-- [ ] MCP専用にBusiness Logicを複製しない
+- [x] Phase 0結果からTransportを確定する — stdio
+- [x] MCP Server起動方式を正式化する — Backendとは別Processのstdio Server
+- [x] Core Application ServiceをMCPから再利用する
+- [x] MCP専用にBusiness Logicを複製しない
 - [ ] Tool共通Error Formatを定義する
-- [ ] AI ActorをActivityへ記録する
+- [x] AI ActorをActivityへ記録する — `AI_AGENT`
 
 ## 6.2 READ Tools
 
-- [ ] `search_projects`
-- [ ] `get_project`
-- [ ] `get_project_state`
-- [ ] `get_goal`
-- [ ] `list_tasks`
-- [ ] `search_knowledge`
-- [ ] `list_decisions`
-- [ ] `search_artifacts`
-- [ ] `get_recent_activity`
-- [ ] `build_context_package`
+- [x] `search_projects`
+- [x] `get_project`
+- [x] `get_project_state`
+- [x] `get_goal`
+- [x] `list_tasks`
+- [x] `search_knowledge`
+- [x] `list_decisions`
+- [x] `search_artifacts`
+- [x] `get_recent_activity`
+- [x] `build_context_package`
 
 ## 6.3 WRITE Tools
 
-- [ ] `create_task`
-- [ ] `update_task`
-- [ ] `add_context`
-- [ ] `add_note`
-- [ ] `create_decision_draft`
-- [ ] `register_artifact`
+- [x] `create_task`
+- [x] `update_task`
+- [x] `add_context`
+- [x] `add_note`
+- [x] `create_decision_draft`
+- [x] `register_artifact` — MCPから内容を渡し、ai-project-os側で保存
 
 ## 6.4 MCP Validation
 
-- [ ] 全Tool Input Schemaを定義する
-- [ ] project_idを必要なWRITEで必須にする
-- [ ] Cross Project Writeを拒否する
-- [ ] EnumをValidationする
-- [ ] Limit値をClampまたはRejectする
-- [ ] 任意SQL Toolを作らない
-- [ ] 任意File Path Toolを作らない
+- [x] 全Tool Input Schemaを定義する
+- [x] project_idを必要なWRITEで必須にする
+- [x] Cross Project Writeを拒否する
+- [x] EnumをValidationする
+- [x] Limit値をClampまたはRejectする
+- [x] 任意SQL Toolを作らない
+- [x] 任意File Path Toolを作らない
 - [ ] AI入力内容によってPermissionが変化しないことをTestする
 
 ## 6.5 MCP Status UI
 
-- [ ] Enabled状態を表示する
-- [ ] Transportを表示する
-- [ ] Last Requestを表示する
-- [ ] Last AI Writeを表示する
-- [ ] 取得不能な情報を捏造表示しない
+- [x] Enabled状態を表示する
+- [x] Transportを表示する
+- [x] Last Requestを表示する — Phase 6では専用永続化を実装しない
+- [x] Last AI Writeを表示する
+- [x] 取得不能な情報を捏造表示しない
 
 ## Phase 6 Gate
 
-- [ ] AI ClientからProjectを検索できる
-- [ ] Project Stateを取得できる
-- [ ] Context Packageを取得できる
-- [ ] Taskを作成・更新できる
-- [ ] Context / Noteを追加できる
-- [ ] Decision Draftを作成できる
-- [ ] AI WRITEがActivityへ記録される
+- [x] AI ClientからProjectを検索できる
+- [x] Project Stateを取得できる
+- [x] Context Packageを取得できる
+- [x] Taskを作成・更新できる
+- [x] Context / Noteを追加できる
+- [x] Decision Draftを作成できる
+- [x] AI WRITEがActivityへ記録される
 
 ---
 
