@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 import json
 
+from sqlalchemy import select
+
 from app.application.activity import record_activity
 from app.domain.common import (
     ActorType,
@@ -113,3 +115,12 @@ class ApprovalService:
             if row is None:
                 raise NotFoundError("approval request was not found.")
             return row
+
+    def list(self, status=None):
+        with self.factory() as session:
+            query = select(ApprovalRequestRow).order_by(
+                ApprovalRequestRow.created_at.desc(), ApprovalRequestRow.id
+            )
+            if status:
+                query = query.where(ApprovalRequestRow.status == status)
+            return list(session.scalars(query))

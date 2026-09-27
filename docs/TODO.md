@@ -854,15 +854,15 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 ## 7.4 Approval UI
 
-- [ ] Pending一覧を表示する
-- [ ] Sidebar Badgeを表示する
-- [ ] Review画面を実装する
-- [ ] Beforeを表示する
-- [ ] Afterを表示する
-- [ ] Requested Byを表示する
-- [ ] Approveを実装する
-- [ ] Rejectを実装する
-- [ ] Protected操作を通常Saveと視覚的に区別する
+- [x] Pending一覧を表示する
+- [x] Sidebar Badgeを表示する
+- [x] Review画面を実装する
+- [x] Beforeを表示する
+- [x] Afterを表示する
+- [x] Requested Byを表示する
+- [x] Approveを実装する
+- [x] Rejectを実装する
+- [x] Protected操作を通常Saveと視覚的に区別する
 
 ## 7.5 Local HTTP Security
 

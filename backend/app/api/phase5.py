@@ -101,6 +101,14 @@ def approval(approval_id: UUID, service: Annotated[ApprovalService, Depends(get_
     return _out(service.get(approval_id))
 
 
+@router.get("/approvals")
+def approvals(
+    service: Annotated[ApprovalService, Depends(get_approval_service)],
+    status: str | None = None,
+):
+    return [_out(row) for row in service.list(status)]
+
+
 @router.post("/approval-requests/{approval_id}/approve")
 def approve_approval(
     approval_id: UUID,

@@ -6,7 +6,7 @@ if (sessionToken) {
   history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 const session = () => sessionStorage.getItem("ai-project-os.session") || "";
-const state = {projects: [], projectId: localStorage.getItem("ai-project-os.project") || "", view: "", items: [], selected: "", filter: "", goalFilter: "", priorityFilter: "", operationFilter: "", search: "", searchResults: []};
+const state = {projects: [], projectId: localStorage.getItem("ai-project-os.project") || "", view: "", items: [], selected: "", approvalSelected: "", approvalBusy: false, filter: "", goalFilter: "", priorityFilter: "", operationFilter: "", search: "", searchResults: []};
 const main = document.getElementById("main");
 const dialog = document.getElementById("editor");
 const form = document.getElementById("editor-form");
@@ -64,6 +64,11 @@ async function loadProjects() {
   select.value = state.projectId;
   localStorage.setItem("ai-project-os.project", state.projectId);
   document.getElementById("breadcrumb-project").textContent = project()?.name || "Project未選択";
+}
+async function refreshApprovalBadge() {
+  const approvals = await request("/approvals");
+  document.getElementById("approval-count").textContent = approvals.filter(item => item.status === "PENDING").length;
+  return approvals;
 }
 function viewName(view) {
   return ({dashboard:"概要",projects:"Project",goals:"Goal",tasks:"Task",decisions:"Decision",contexts:"Context",notes:"Inbox・Note",artifacts:"Artifact",activity:"Activity",preview:"Context Preview",search:"検索",approvals:"Approvals",settings:"設定・状態"})[view] || "概要";
@@ -366,11 +371,40 @@ async function settings() {
     `<section class="panel panel-pad"><h2>接続</h2><p><span class="status-pill ${online?"":"offline"}"></span>Backend: ${online?"Online":"Offline"}</p><p>MCP: 状態はBackendから取得します（stdio）。</p><p>保存場所やBackupの設定は、現在のアプリ設定を使用します。</p></section>`;
 }
 async function approvalsPage() {
-  main.innerHTML=heading("Approvals","保護された操作の承認フローは将来のPhaseで追加します。")+`<section class="panel">${empty("現在は利用できません","Phase 5ではOwnerによるDecision確定をDecision画面から行います。")}</section>`;
+  const approvals = await request("/approvals");
+  const pending = approvals.filter(item => item.status === "PENDING");
+  document.getElementById("approval-count").textContent = pending.length;
+  const list = approvals.length ? approvals.map(item => `<button type="button" class="record ${item.id===state.approvalSelected?"selected":""}" data-action="approval-select" data-id="${esc(item.id)}"><span class="record-title">${esc(item.operation)} ${badge(item.status)}</span><span class="record-sub">${esc(item.requested_by)}　${date(item.created_at)}</span>${item.reason ? `<span class="record-body">${esc(item.reason)}</span>` : ""}</button>`).join("") : empty("No pending approvals","承認待ちのProtected Write Requestはありません。");
+  main.innerHTML = heading("Approvals","AIから届いたProtected Write Requestを確認し、Ownerとして判断します。") + `<div class="grid"><section class="panel"><div class="panel-head"><h2>Approval一覧</h2><span>${pending.length}件 pending / ${approvals.length}件 total</span></div>${list}</section><aside class="panel" id="approval-detail">${empty("Approvalを選択","一覧から選ぶとReviewを表示します。")}</aside></div>`;
+  if (state.approvalSelected && approvals.some(item => item.id === state.approvalSelected)) await approvalDetail(approvals.find(item => item.id === state.approvalSelected));
+}
+
+function snapshotFields(decision) {
+  return [["Title", decision.title], ["Decision", decision.decision], ["Reason", decision.reason], ["Status", decision.status], ["Related Goal", decision.goal_id], ["Supersedes", decision.supersedes_decision_id]].filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("");
+}
+async function approvalDetail(approval) {
+  const host = document.getElementById("approval-detail");
+  if (!host || !approval) return;
+  document.querySelectorAll(".record[data-action='approval-select']").forEach(node => node.classList.toggle("selected", node.dataset.id === approval.id));
+  const decision = await request(`/decisions/${approval.decision_id}`);
+  const fields = [["Operation", approval.operation], ["Target Type", "DECISION"], ["Target ID", approval.decision_id], ["Requested By", approval.requested_by], ["Requested At", date(approval.created_at)], ["Reason", approval.reason], ["Status", approval.status]];
+  const fieldRows = fields.filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("");
+  const afterStatus = "ACTIVE";
+  const actions = approval.status === "PENDING" ? `<div class="detail-actions"><button type="button" class="button primary" data-action="approval-approve" data-id="${esc(approval.id)}" ${state.approvalBusy?"disabled":""}>Approve</button><button type="button" class="button danger" data-action="approval-reject" data-id="${esc(approval.id)}" ${state.approvalBusy?"disabled":""}>Reject</button></div>` : "";
+  const note = approval.status === "CONFLICTED" ? `<p class="approval-warning">Request作成後に対象Decisionが変更されたため、実行されませんでした。</p>` : "";
+  host.innerHTML = `<div class="detail"><h2>Approval Review</h2>${badge(approval.status)}${note}<dl class="facts">${fieldRows}</dl><h3>Before</h3><div class="approval-snapshot"><strong>${esc(decision.status)}</strong><dl class="facts">${snapshotFields(decision)}</dl></div><h3>After</h3><div class="approval-snapshot"><strong>${afterStatus}</strong><dl class="facts">${snapshotFields({...decision, status: afterStatus})}</dl></div>${actions}</div>`;
 }
 
 async function perform(action, element) {
   if(action==="retry"){await route();return;}
+  if(action==="approval-select"){state.approvalSelected=element.dataset.id;await approvalDetail((await request("/approvals")).find(item=>item.id===state.approvalSelected));return;}
+  if(action==="approval-approve" || action==="approval-reject"){
+    if(state.approvalBusy)return;
+    if(!window.confirm(action==="approval-approve"?"このProtected Write RequestをApproveしますか？":"このApprovalをRejectしますか？"))return;
+    state.approvalBusy=true;
+    try{await request(`/approval-requests/${element.dataset.id}/${action==="approval-approve"?"approve":"reject"}`,{method:"POST"});toast(action==="approval-approve"?"Approvalを実行しました。":"ApprovalをRejectしました。");await refreshApprovalBadge();await approvalsPage();}finally{state.approvalBusy=false;}
+    return;
+  }
   if(action==="new-project"){await editor("projects");return;}
   if(action==="new-task"){if(!needProject())await editor("tasks");return;}
   if(action==="new"){await editor(state.view);return;}
@@ -471,6 +505,6 @@ async function checkHealth(){
 }
 async function start(){
   await checkHealth();
-  try{await loadProjects();await route();}catch(error){errorPanel(error);}
+  try{await loadProjects();await refreshApprovalBadge();await route();}catch(error){errorPanel(error);}
 }
 start();

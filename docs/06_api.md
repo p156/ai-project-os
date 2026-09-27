@@ -683,6 +683,10 @@ before_json / after_jsonは詳細画面でのみ取得する方式も検討す�
 
 ## GET /approvals
 
+Approval Request一覧を取得する。`status`を指定した場合は該当Statusに絞り込む。
+
+FrontendのPending BadgeとApproval Review一覧はこのEndpointを使用する。
+
 Query：
 
 - status

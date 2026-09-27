@@ -12,6 +12,7 @@ def test_root_serves_frontend():
     assert 'id="global-search"' in response.text
     assert 'href="#/decisions"' in response.text
     assert 'href="#/approvals"' in response.text
+    assert 'id="approval-count"' in response.text
 
 
 def test_static_javascript_is_served():
@@ -23,3 +24,6 @@ def test_static_javascript_is_served():
     assert "new_parent_goal_id" in response.text
     assert "operation-filter" in response.text
     assert "decisionList" in response.text
+    assert "approvalDetail" in response.text
+    assert "approval-approve" in response.text
+    assert "approval-reject" in response.text
