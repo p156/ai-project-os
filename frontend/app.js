@@ -1,4 +1,11 @@
 const API = "/api/v1";
+const fragment = new URLSearchParams(window.location.hash.replace(/^#/, "").replace(/^\//, ""));
+const sessionToken = fragment.get("session");
+if (sessionToken) {
+  sessionStorage.setItem("ai-project-os.session", sessionToken);
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+const session = () => sessionStorage.getItem("ai-project-os.session") || "";
 const state = {projects: [], projectId: localStorage.getItem("ai-project-os.project") || "", view: "", items: [], selected: "", filter: "", goalFilter: "", priorityFilter: "", operationFilter: "", search: "", searchResults: []};
 const main = document.getElementById("main");
 const dialog = document.getElementById("editor");
@@ -21,6 +28,8 @@ const toast = (message, error = false) => {
 
 async function request(path, options = {}) {
   const headers = {...(options.headers || {})};
+  const token = session();
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
   let response;
   try { response = await fetch(API + path, {...options, headers}); }
@@ -28,7 +37,9 @@ async function request(path, options = {}) {
   if (!response.ok) {
     let error = {};
     try { error = (await response.json()).error || {}; } catch {}
-    const message = error.message || `操作に失敗しました (HTTP ${response.status})`;
+    const message = response.status === 401 || response.status === 403
+      ? "セッションが無効です。アプリを再起動して再試行してください。"
+      : error.message || `操作に失敗しました (HTTP ${response.status})`;
     throw new Error(message + (error.request_id ? `\nRequest ID: ${error.request_id}` : ""));
   }
   if (response.status === 204) return null;

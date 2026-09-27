@@ -1,10 +1,11 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.security.session import SESSION_TOKEN
 
 
 def test_health() -> None:
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Authorization": f"Bearer {SESSION_TOKEN}"}) as client:
         response = client.get("/health")
 
     assert response.status_code == 200
@@ -18,7 +19,7 @@ def test_request_validation_error_uses_common_format() -> None:
     def validation_probe(value: int = Query(...)) -> dict[str, int]:
         return {"value": value}
 
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Authorization": f"Bearer {SESSION_TOKEN}"}) as client:
         response = client.get(
             "/api/v1/_test/validation",
             params={"value": "not-an-integer"},

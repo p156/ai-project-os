@@ -9,6 +9,7 @@ from app.infrastructure.db import create_sqlite_engine, make_session_factory
 from app.infrastructure.models import Base, ProjectRow
 from app.main import app
 from app.paths import ensure_app_paths
+from app.security.session import SESSION_TOKEN
 
 
 def test_phase5_owner_flow(tmp_path):
@@ -51,7 +52,7 @@ def test_phase5_owner_flow(tmp_path):
     app.dependency_overrides[get_search_session] = search_session
     project_id = "11111111-1111-1111-1111-111111111111"
     try:
-        with TestClient(app) as client:
+        with TestClient(app, headers={"Authorization": f"Bearer {SESSION_TOKEN}"}) as client:
             draft = client.post(
                 f"/api/v1/projects/{project_id}/decisions",
                 json={"title": "Choose", "decision": "First"},

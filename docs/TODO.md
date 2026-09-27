@@ -820,7 +820,7 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [x] MCPへ`request_decision_activation` / `request_decision_supersede`のみ追加する
 - [x] MCPから直接Protected Operationを公開しない
 - [x] HTTP Artifact 250 MiB、MCP decoded artifact 50 MiBの上限を適用する
-- [ ] 起動ごとのRandom Session Token、URL fragment bootstrap、Origin/Host/Loopback検証を実ランタイムへ適用する
+- [x] 起動ごとのRandom Session Token、URL fragment bootstrap、Origin/Host/Loopback検証を実ランタイムへ適用する
 - [ ] Approval UIとSecurity Gateの実ブラウザ検証を完了する
 
 ## 7.1 Approval Domain
@@ -866,15 +866,15 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 ## 7.5 Local HTTP Security
 
-- [ ] Loopback Onlyを強制する
-- [ ] `0.0.0.0` Bindを禁止する
-- [ ] Session Token方式を確定する
-- [ ] 起動ごとにTokenを生成する
-- [ ] Tokenを永続保存しない
-- [ ] TokenをLogへ出さない
-- [ ] Origin Validationを実装する
-- [ ] Host Validationを実装する
-- [ ] CORSをRestrictedにする
+- [x] Loopback Onlyを強制する
+- [x] `0.0.0.0` Bindを禁止する
+- [x] Session Token方式を確定する
+- [x] 起動ごとにTokenを生成する
+- [x] Tokenを永続保存しない
+- [x] TokenをLogへ出さない
+- [x] Origin Validationを実装する
+- [x] Host Validationを実装する
+- [x] CORSをRestrictedにする
 - [ ] Cookie利用時はCSRF対策を実装する
 
 ## 7.6 XSS / Input / Resource Limits
@@ -883,7 +883,7 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [ ] AI TextをEscapeする
 - [ ] Markdown利用時Raw HTMLを制限する
 - [ ] javascript: URLを禁止する
-- [ ] API Request Body Limitを実装する
+- [x] API Request Body Limitを実装する
 - [x] Artifact Size Limitを実装する
 - [ ] Search Result Limitを実装する
 - [ ] Context max_itemsを強制する
@@ -891,8 +891,8 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 ## 7.7 Security Test
 
-- [ ] 不正Session Tokenを拒否する
-- [ ] 不正Originを拒否する
+- [x] 不正Session Tokenを拒否する
+- [x] 不正Originを拒否する
 - [ ] SQL InjectionでQuery構造が変わらない
 - [ ] XSS文字列が実行されない
 - [ ] AIがDecisionを直接ACTIVE化できない
@@ -900,8 +900,8 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [ ] Stale Approvalを拒否する
 - [ ] Cross Project Writeを拒否する
 - [ ] Path Traversalを拒否する
-- [ ] SecretがLogへ出ない
-- [ ] Prompt Injection文字列でPermissionが変化しない
+- [x] SecretがLogへ出ない
+- [x] Prompt Injection文字列でPermissionが変化しない
 
 ## Phase 7 Gate
 

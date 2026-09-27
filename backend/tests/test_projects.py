@@ -13,6 +13,7 @@ from app.infrastructure.db import create_sqlite_engine, make_session_factory
 from app.infrastructure.models import ActivityRow, Base, ProjectRow
 from app.infrastructure.projects import SqlAlchemyProjectUnitOfWork
 from app.main import app
+from app.security.session import SESSION_TOKEN
 
 
 @pytest.fixture
@@ -124,7 +125,7 @@ def test_project_api(project_env):
     service, _factory = project_env
     app.dependency_overrides[get_project_service] = lambda: service
     try:
-        with TestClient(app) as client:
+        with TestClient(app, headers={"Authorization": f"Bearer {SESSION_TOKEN}"}) as client:
             created_response = client.post(
                 "/api/v1/projects",
                 json={"name": "API Project", "description": "from api"},

@@ -21,9 +21,14 @@ def _now() -> str:
 
 def decision_fingerprint(row: DecisionRow) -> str:
     payload = {
-        "id": row.id, "project_id": row.project_id, "goal_id": row.goal_id,
-        "title": row.title, "decision": row.decision, "reason": row.reason,
-        "status": row.status, "supersedes_decision_id": row.supersedes_decision_id,
+        "id": row.id,
+        "project_id": row.project_id,
+        "goal_id": row.goal_id,
+        "title": row.title,
+        "decision": row.decision,
+        "reason": row.reason,
+        "status": row.status,
+        "supersedes_decision_id": row.supersedes_decision_id,
     }
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -45,15 +50,27 @@ class ApprovalService:
                 raise ConflictError("Only a draft decision can be requested.")
             now = _now()
             row = ApprovalRequestRow(
-                id=str(new_id()), project_id=decision.project_id, decision_id=decision.id,
-                operation=operation, target_fingerprint=decision_fingerprint(decision),
-                status="PENDING", reason=reason, requested_by="AI_AGENT",
-                decided_at=None, executed_at=None, created_at=now, updated_at=now,
+                id=str(new_id()),
+                project_id=decision.project_id,
+                decision_id=decision.id,
+                operation=operation,
+                target_fingerprint=decision_fingerprint(decision),
+                status="PENDING",
+                reason=reason,
+                requested_by="AI_AGENT",
+                decided_at=None,
+                executed_at=None,
+                created_at=now,
+                updated_at=now,
             )
             session.add(row)
             record_activity(
-                session, actor_type=ActorType.AI_AGENT, operation="APPROVAL_REQUEST",
-                project_id=decision.project_id, target_type="APPROVAL", target_id=row.id,
+                session,
+                actor_type=ActorType.AI_AGENT,
+                operation="APPROVAL_REQUEST",
+                project_id=decision.project_id,
+                target_type="APPROVAL",
+                target_id=row.id,
             )
             return row
 

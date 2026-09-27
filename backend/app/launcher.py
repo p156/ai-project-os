@@ -54,7 +54,7 @@ def main() -> None:
         if not args.no_browser:
             threading.Thread(
                 target=open_when_ready,
-                args=(base_url,),
+                args=(server.browser_url,),
                 daemon=True,
             ).start()
         if not args.no_tray:
