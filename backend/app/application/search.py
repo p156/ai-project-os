@@ -32,8 +32,15 @@ _SOURCES = {
     "project": ("projects", "id", "name", "description", "status", "NULL"),
     "goal": ("goals", "id", "title", "description", "status", "NULL"),
     "task": ("tasks", "id", "title", "description", "status", "goal_id"),
-    "decision": ("decisions", "id", "title", "content", "status", "NULL"),
-    "context": ("contexts", "id", "title", "content", "context_type", "goal_id"),
+    "decision": (
+        "decisions",
+        "id",
+        "title",
+        "decision || ' ' || COALESCE(reason, '')",
+        "status",
+        "goal_id",
+    ),
+    "context": ("contexts", "id", "title", "content", "type", "goal_id"),
     "note": ("notes", "id", "title", "content", "status", "NULL"),
     "artifact": ("artifacts", "id", "name", "description", "artifact_type", "NULL"),
 }
@@ -66,7 +73,16 @@ def rebuild_index(session: Session) -> None:
     ) in _SOURCES.items():
         timestamp = (
             "updated_at"
-            if table in {"projects", "goals", "tasks", "decisions", "notes"}
+            if table
+            in {
+                "projects",
+                "goals",
+                "tasks",
+                "decisions",
+                "contexts",
+                "notes",
+                "artifacts",
+            }
             else "created_at"
         )
         project_expr = "id" if table == "projects" else "project_id"

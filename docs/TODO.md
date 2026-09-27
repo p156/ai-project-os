@@ -432,46 +432,46 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## 4.1 SQLite FTS5検証
 
-- [ ] FTS5利用可否を確認する
-- [ ] ProjectをIndexする
-- [ ] GoalをIndexする
-- [ ] TaskをIndexする
-- [ ] DecisionをIndexする
-- [ ] ContextをIndexする
-- [ ] NoteをIndexする
-- [ ] Artifact MetadataをIndexする
+- [x] FTS5利用可否を確認する
+- [x] ProjectをIndexする
+- [x] GoalをIndexする
+- [x] TaskをIndexする
+- [x] DecisionをIndexする
+- [x] ContextをIndexする
+- [x] NoteをIndexする
+- [x] Artifact MetadataをIndexする
 - [ ] 日本語検索品質を実データで確認する
 - [ ] 日本語検索が不十分な場合のFallback方針を決める
 
 ## 4.2 Global Search
 
-- [ ] Search Query Modelを定義する
-- [ ] Search Result Modelを定義する
-- [ ] Result Limitを実装する
-- [ ] Project Filterを実装する
-- [ ] Entity Type Filterを実装する
-- [ ] `GET /search` を実装する
+- [x] Search Query Modelを定義する
+- [x] Search Result Modelを定義する
+- [x] Result Limitを実装する
+- [x] Project Filterを実装する
+- [x] Entity Type Filterを実装する
+- [x] `GET /search` を実装する
 
 ## 4.3 Query Interpreter
 
-- [ ] Keyword抽出を実装する
-- [ ] Decision Hintを実装する
-- [ ] Task Hintを実装する
-- [ ] Artifact Hintを実装する
-- [ ] Recent Hintを実装する
-- [ ] MVPでLLM Query Rewriteへ依存しない
+- [x] Keyword抽出を実装する
+- [x] Decision Hintを実装する
+- [x] Task Hintを実装する
+- [x] Artifact Hintを実装する
+- [x] Recent Hintを実装する
+- [x] MVPでLLM Query Rewriteへ依存しない
 
 ## 4.4 Candidate Retrieval / Ranking
 
-- [ ] Entity Type別Candidate取得を実装する
-- [ ] Base Priorityを実装する
-- [ ] Text Relevanceを実装する
-- [ ] Goal Bonusを実装する
-- [ ] Status Bonusを実装する
-- [ ] Recency Bonusを実装する
-- [ ] ACTIVE Decisionを優先する
-- [ ] IN_PROGRESS Taskを優先する
-- [ ] Query内容に応じたEntity Weightを反映する
+- [x] Entity Type別Candidate取得を実装する
+- [x] Base Priorityを実装する
+- [x] Text Relevanceを実装する
+- [x] Goal Bonusを実装する
+- [x] Status Bonusを実装する
+- [x] Recency Bonusを実装する
+- [x] ACTIVE Decisionを優先する
+- [x] IN_PROGRESS Taskを優先する
+- [x] Query内容に応じたEntity Weightを反映する
 
 ## 4.5 Deduplication / Budget
 
@@ -479,148 +479,150 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [ ] Source Relation重複を処理する
 - [ ] Normalized Exact Text重複を処理する
 - [ ] Hash重複を処理する
-- [ ] `max_items` を実装する
-- [ ] `max_characters` を実装する
-- [ ] 上限超過時のTruncation Ruleを定義する
+- [x] `max_items` を実装する
+- [x] `max_characters` を実装する
+- [x] 上限超過時のTruncation Ruleを定義する
 
 ## 4.6 Context Package
 
-- [ ] `build_context_package` Serviceを実装する
-- [ ] Project情報を含める
-- [ ] Goalを含める
-- [ ] ACTIVE Decisionを含める
-- [ ] Relevant Taskを含める
-- [ ] Relevant Contextを含める
-- [ ] Relevant Artifact Metadataを含める
-- [ ] Selection Reasonを保持する
-- [ ] Debug Scoreを保持する
-- [ ] Candidate Countを保持する
+- [x] `build_context_package` Serviceを実装する
+- [x] Project情報を含める
+- [x] Goalを含める
+- [x] ACTIVE Decisionを含める
+- [x] Relevant Taskを含める
+- [x] Relevant Contextを含める
+- [x] Relevant Artifact Metadataを含める
+- [x] Selection Reasonを保持する
+- [x] Debug Scoreを保持する
+- [x] Candidate Countを保持する
 
 ## Phase 4 Gate
 
-- [ ] Project情報を横断検索できる
-- [ ] ACTIVE DecisionがDRAFTより優先される
-- [ ] Active Taskが完了Taskより優先される
-- [ ] Goal指定がRankingへ反映される
-- [ ] max_itemsを超えない
-- [ ] max_charactersを超えない
-- [ ] Context Packageを生成できる
-- [ ] Selection Reasonを確認できる
+- [x] Project情報を横断検索できる
+- [x] ACTIVE DecisionがDRAFTより優先される
+- [x] Active Taskが完了Taskより優先される
+- [x] Goal指定がRankingへ反映される
+- [x] max_itemsを超えない
+- [x] max_charactersを超えない
+- [x] Context Packageを生成できる
+- [x] Selection Reasonを確認できる
 
 ---
 
 # Phase 5 — Web UI
 
+> **判定 (2026-09-27): Phase 5 COMPLETE.** Migration 0005、正式Schema追従、Backend機能、Web UIを実装。主要Project Dataの管理、DecisionのACTIVE / DRAFT / HISTORY分離、Request ID表示、390px幅での主要操作、Keyboard Focusを実ブラウザで確認。最終Gateは `ruff check .` 成功、`ruff format --check .` 成功、`pytest -q` **43 passed / 0 failed**。
+
 ## 5.1 Frontend Foundation
 
-- [ ] Routingを実装する
-- [ ] API Clientを実装する
-- [ ] 共通Error Handlingを実装する
-- [ ] Loading表示を実装する
-- [ ] Toastを実装する
-- [ ] Empty Stateを実装する
-- [ ] Error Panelを実装する
-- [ ] Focus表示を確認する
-- [ ] Semantic HTMLを使用する
+- [x] Routingを実装する
+- [x] API Clientを実装する
+- [x] 共通Error Handlingを実装する
+- [x] Loading表示を実装する
+- [x] Toastを実装する
+- [x] Empty Stateを実装する
+- [x] Error Panelを実装する
+- [x] Focus表示を確認する
+- [x] Semantic HTMLを使用する
 
 ## 5.2 App Shell
 
-- [ ] Sidebarを実装する
-- [ ] Headerを実装する
-- [ ] Dashboard Linkを実装する
-- [ ] Projects Linkを実装する
-- [ ] Inbox Linkを実装する
-- [ ] Approvals Link placeholderを実装する
-- [ ] Activity Linkを実装する
-- [ ] Settings Linkを実装する
-- [ ] Global Search入口を実装する
-- [ ] MCP Status placeholderを実装する
+- [x] Sidebarを実装する
+- [x] Headerを実装する
+- [x] Dashboard Linkを実装する
+- [x] Projects Linkを実装する
+- [x] Inbox Linkを実装する
+- [x] Approvals Link placeholderを実装する
+- [x] Activity Linkを実装する
+- [x] Settings Linkを実装する
+- [x] Global Search入口を実装する
+- [x] MCP Status placeholderを実装する
 
 ## 5.3 Dashboard
 
-- [ ] Recent Projectsを表示する
-- [ ] IN_PROGRESS Tasksを表示する
-- [ ] BLOCKED Tasksを表示する
-- [ ] DRAFT Decisionsを表示する
-- [ ] Recent Activityを表示する
-- [ ] 不要なAnalytics Graphを追加しない
+- [x] Recent Projectsを表示する
+- [x] IN_PROGRESS Tasksを表示する
+- [x] BLOCKED Tasksを表示する
+- [x] DRAFT Decisionsを表示する
+- [x] Recent Activityを表示する
+- [x] 不要なAnalytics Graphを追加しない
 
 ## 5.4 Project UI
 
-- [ ] Project Listを実装する
-- [ ] New Projectを実装する
-- [ ] Project Filterを実装する
-- [ ] Project Overviewを実装する
-- [ ] Project Navigationを実装する
+- [x] Project Listを実装する
+- [x] New Projectを実装する
+- [x] Project Filterを実装する
+- [x] Project Overviewを実装する
+- [x] Project Navigationを実装する
 
 ## 5.5 Goal UI
 
-- [ ] Goal Treeを表示する
-- [ ] Goal Detailを表示する
-- [ ] Goal Createを実装する
-- [ ] Goal Editを実装する
-- [ ] Goal Moveを実装する
-- [ ] Related Tasksを表示する
-- [ ] Related Decisionsを表示する
+- [x] Goal Treeを表示する
+- [x] Goal Detailを表示する
+- [x] Goal Createを実装する
+- [x] Goal Editを実装する
+- [x] Goal Moveを実装する
+- [x] Related Tasksを表示する
+- [x] Related Decisionsを表示する
 
 ## 5.6 Task UI
 
-- [ ] Task Listを実装する
-- [ ] Status Filterを実装する
-- [ ] Goal Filterを実装する
-- [ ] Priority Filterを実装する
-- [ ] Task Createを実装する
-- [ ] Task Editを実装する
-- [ ] Status変更を実装する
-- [ ] Blocked状態を視覚的に区別する
+- [x] Task Listを実装する
+- [x] Status Filterを実装する
+- [x] Goal Filterを実装する
+- [x] Priority Filterを実装する
+- [x] Task Createを実装する
+- [x] Task Editを実装する
+- [x] Status変更を実装する
+- [x] Blocked状態を視覚的に区別する
 
 ## 5.7 Decision UI
 
-- [ ] ACTIVE Sectionを実装する
-- [ ] DRAFT Sectionを実装する
-- [ ] HISTORY Sectionを実装する
-- [ ] Statusを色だけに依存させない
-- [ ] Decision Detailを実装する
-- [ ] Decision Draft Reviewを実装する
+- [x] ACTIVE Sectionを実装する
+- [x] DRAFT Sectionを実装する
+- [x] HISTORY Sectionを実装する
+- [x] Statusを色だけに依存させない
+- [x] Decision Detailを実装する
+- [x] Decision Draft Reviewを実装する
 
 ## 5.8 Context / Inbox UI
 
-- [ ] Context Listを実装する
-- [ ] Context Searchを実装する
-- [ ] Context Filterを実装する
-- [ ] Context Detailを実装する
-- [ ] Inbox Listを実装する
-- [ ] Note Archiveを実装する
-- [ ] Convert機能のMVP採用可否を決定する
+- [x] Context Listを実装する
+- [x] Context Searchを実装する
+- [x] Context Filterを実装する
+- [x] Context Detailを実装する
+- [x] Inbox Listを実装する
+- [x] Note Archiveを実装する
+- [x] Convert機能のMVP採用可否を決定する（Phase 5 MVPでは不採用）
 
 ## 5.9 Artifact UI
 
-- [ ] Artifact Listを実装する
-- [ ] Upload UIを実装する
-- [ ] Artifact Detailを実装する
-- [ ] Version Historyを実装する
-- [ ] Downloadを実装する
-- [ ] Upload Errorを安全に表示する
+- [x] Artifact Listを実装する
+- [x] Upload UIを実装する
+- [x] Artifact Detailを実装する
+- [x] Version Historyを実装する
+- [x] Downloadを実装する
+- [x] Upload Errorを安全に表示する
 
 ## 5.10 Activity / Context Preview
 
-- [ ] Activity Timelineを実装する
-- [ ] Actor Filterを実装する
-- [ ] Operation Filterを実装する
-- [ ] Activity Detailを実装する
-- [ ] AI Context Previewを実装する
-- [ ] Selected Itemを表示する
-- [ ] Selection Reasonを表示する
-- [ ] Item Budgetを表示する
-- [ ] Character Budgetを表示する
+- [x] Activity Timelineを実装する
+- [x] Actor Filterを実装する
+- [x] Operation Filterを実装する
+- [x] Activity Detailを実装する
+- [x] AI Context Previewを実装する
+- [x] Selected Itemを表示する
+- [x] Selection Reasonを表示する
+- [x] Item Budgetを表示する
+- [x] Character Budgetを表示する
 
 ## Phase 5 Gate
 
-- [ ] Web UIだけで主要Project Dataを管理できる
-- [ ] ACTIVE / DRAFTを誤認しにくい
-- [ ] Error時にRequest IDを確認できる
-- [ ] 狭いWindowでも主要操作が可能
-- [ ] Keyboard Focusを視認できる
+- [x] Web UIだけで主要Project Dataを管理できる
+- [x] ACTIVE / DRAFTを誤認しにくい
+- [x] Error時にRequest IDを確認できる
+- [x] 狭いWindowでも主要操作が可能
+- [x] Keyboard Focusを視認できる
 
 ---
 ## Phase 5 Additional Implementation Decisions

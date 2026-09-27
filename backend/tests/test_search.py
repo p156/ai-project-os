@@ -28,8 +28,8 @@ def test_search_ranking_and_context_budget(tmp_path):
         )
         session.execute(
             text("""INSERT INTO decisions VALUES
-            ('d1','p1','Decision','context','DRAFT',NULL,'2026-09-27T00:00:00Z','2026-09-27T00:00:00Z'),
-            ('d2','p1','Decision','context','ACTIVE',NULL,'2026-09-27T00:00:00Z','2026-09-27T00:00:00Z')""")
+            ('d1','p1',NULL,'Decision','context',NULL,'DRAFT',NULL,'OWNER',NULL,'2026-09-27T00:00:00Z','2026-09-27T00:00:00Z'),
+            ('d2','p1',NULL,'Decision','context',NULL,'ACTIVE',NULL,'OWNER','2026-09-27T00:00:00Z','2026-09-27T00:00:00Z','2026-09-27T00:00:00Z')""")
         )
         session.commit()
         results, _ = search(session, "context", "p1")

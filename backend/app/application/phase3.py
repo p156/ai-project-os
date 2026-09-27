@@ -65,22 +65,27 @@ class Phase3Service:
             request_id=None,
         )
 
-    def decision(self, project_id, title, content, supersedes=None):
+    def decision(self, project_id, title, decision, supersedes=None, goal_id=None, reason=None):
         with self.factory.begin() as session:
             _project(session, project_id)
+            _relation(session, project_id, goal_id, None)
             if supersedes:
                 old = session.get(DecisionRow, str(supersedes))
                 if old is None or old.project_id != str(project_id):
                     raise ValidationError("Superseded decision must belong to the same project.")
-                if old.status != DecisionStatus.DRAFT:
-                    raise ConflictError("Only a draft can be superseded in Phase 3.")
+                if old.status != DecisionStatus.ACTIVE:
+                    raise ConflictError("Only an active decision can be superseded.")
             row = DecisionRow(
                 id=str(new_id()),
                 project_id=str(project_id),
+                goal_id=str(goal_id) if goal_id else None,
                 title=title,
-                content=content,
+                decision=decision,
+                reason=reason,
                 status=DecisionStatus.DRAFT.value,
                 supersedes_decision_id=str(supersedes) if supersedes else None,
+                created_by="OWNER",
+                decided_at=None,
                 created_at=_now(),
                 updated_at=_now(),
             )
@@ -89,14 +94,14 @@ class Phase3Service:
             self._write(session, project_id, "DECISION_DRAFT_CREATE", "DECISION", row.id)
             return row
 
-    def context(self, project_id, context_type, title, content, source, goal_id, task_id):
+    def context(self, project_id, type, title, content, source, goal_id, task_id):
         with self.factory.begin() as session:
             _project(session, project_id)
             _relation(session, project_id, goal_id, task_id)
             row = ContextRow(
                 id=str(new_id()),
                 project_id=str(project_id),
-                context_type=context_type,
+                type=type,
                 title=title,
                 content=content,
                 source=source,
@@ -104,6 +109,8 @@ class Phase3Service:
                 task_id=str(task_id) if task_id else None,
                 created_by="OWNER",
                 created_at=_now(),
+                updated_at=_now(),
+                archived_at=None,
             )
             session.add(row)
             session.flush()
@@ -119,8 +126,10 @@ class Phase3Service:
                 title=title,
                 content=content,
                 status=NoteStatus.INBOX.value,
+                created_by="OWNER",
                 created_at=_now(),
                 updated_at=_now(),
+                archived_at=None,
             )
             session.add(row)
             session.flush()
@@ -153,20 +162,28 @@ class Phase3Service:
                 artifact = ArtifactRow(
                     id=str(artifact_id),
                     project_id=str(project_id),
+                    goal_id=None,
+                    task_id=None,
                     name=name,
                     description=description,
                     artifact_type="FILE",
                     current_version=version,
+                    search_enabled=1,
+                    created_by="OWNER",
                     created_at=_now(),
+                    updated_at=_now(),
+                    archived_at=None,
                 )
                 artifact_version = ArtifactVersionRow(
                     id=str(new_id()),
                     artifact_id=str(artifact_id),
                     version=version,
-                    mime_type=mime_type or "application/octet-stream",
-                    file_size=len(data),
+                    file_name=name,
+                    mime_type=mime_type,
+                    storage_path=final_path.relative_to(self.paths.artifacts).as_posix(),
+                    size_bytes=len(data),
                     sha256=digest,
-                    storage_path=str(final_path),
+                    created_by="OWNER",
                     created_at=_now(),
                 )
                 session.add_all([artifact, artifact_version])

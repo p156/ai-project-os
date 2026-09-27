@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -108,61 +108,114 @@ class ActivityRow(Base):
 
 class DecisionRow(Base):
     __tablename__ = "decisions"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('DRAFT','ACTIVE','SUPERSEDED','REJECTED')",
+            name="ck_decisions_status",
+        ),
+        Index("idx_decisions_project_id", "project_id"),
+        Index("idx_decisions_goal_id", "goal_id"),
+        Index("idx_decisions_status", "status"),
+        Index("idx_decisions_supersedes", "supersedes_decision_id"),
+    )
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
+    goal_id: Mapped[str | None] = mapped_column(Text, ForeignKey("goals.id", ondelete="RESTRICT"))
     title: Mapped[str] = mapped_column(Text)
-    content: Mapped[str] = mapped_column(Text)
+    decision: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
     supersedes_decision_id: Mapped[str | None] = mapped_column(
         Text, ForeignKey("decisions.id", ondelete="RESTRICT")
     )
+    created_by: Mapped[str] = mapped_column(Text)
+    decided_at: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[str] = mapped_column(Text)
 
 
 class ContextRow(Base):
     __tablename__ = "contexts"
+    __table_args__ = (
+        Index("idx_contexts_project_id", "project_id"),
+        Index("idx_contexts_goal_id", "goal_id"),
+        Index("idx_contexts_task_id", "task_id"),
+        Index("idx_contexts_type", "type"),
+        Index("idx_contexts_updated_at", "updated_at"),
+    )
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
     goal_id: Mapped[str | None] = mapped_column(Text, ForeignKey("goals.id", ondelete="RESTRICT"))
     task_id: Mapped[str | None] = mapped_column(Text, ForeignKey("tasks.id", ondelete="RESTRICT"))
-    context_type: Mapped[str] = mapped_column(Text)
+    type: Mapped[str] = mapped_column(Text)
     title: Mapped[str] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text)
     source: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[str] = mapped_column(Text)
     created_at: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[str] = mapped_column(Text)
+    archived_at: Mapped[str | None] = mapped_column(Text)
 
 
 class NoteRow(Base):
     __tablename__ = "notes"
+    __table_args__ = (
+        CheckConstraint("status IN ('INBOX','ORGANIZED','ARCHIVED')", name="ck_notes_status"),
+        Index("idx_notes_project_id", "project_id"),
+        Index("idx_notes_status", "status"),
+        Index("idx_notes_updated_at", "updated_at"),
+    )
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
-    title: Mapped[str] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)
     created_at: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[str] = mapped_column(Text)
+    archived_at: Mapped[str | None] = mapped_column(Text)
 
 
 class ArtifactRow(Base):
     __tablename__ = "artifacts"
+    __table_args__ = (
+        CheckConstraint("search_enabled IN (0,1)", name="ck_artifacts_search_enabled"),
+        Index("idx_artifacts_project_id", "project_id"),
+        Index("idx_artifacts_goal_id", "goal_id"),
+        Index("idx_artifacts_task_id", "task_id"),
+        Index("idx_artifacts_type", "artifact_type"),
+    )
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
+    goal_id: Mapped[str | None] = mapped_column(Text, ForeignKey("goals.id", ondelete="RESTRICT"))
+    task_id: Mapped[str | None] = mapped_column(Text, ForeignKey("tasks.id", ondelete="RESTRICT"))
     name: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     artifact_type: Mapped[str] = mapped_column(Text)
     current_version: Mapped[int] = mapped_column(Integer)
+    search_enabled: Mapped[int] = mapped_column(Integer)
+    created_by: Mapped[str] = mapped_column(Text)
     created_at: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[str] = mapped_column(Text)
+    archived_at: Mapped[str | None] = mapped_column(Text)
 
 
 class ArtifactVersionRow(Base):
     __tablename__ = "artifact_versions"
+    __table_args__ = (
+        CheckConstraint("version > 0", name="ck_artifact_versions_version"),
+        CheckConstraint("size_bytes >= 0", name="ck_artifact_versions_size_bytes"),
+        UniqueConstraint("artifact_id", "version", name="uq_artifact_version"),
+        Index("idx_artifact_versions_artifact_id", "artifact_id"),
+        Index("idx_artifact_versions_sha256", "sha256"),
+    )
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     artifact_id: Mapped[str] = mapped_column(Text, ForeignKey("artifacts.id", ondelete="RESTRICT"))
     version: Mapped[int] = mapped_column(Integer)
-    mime_type: Mapped[str] = mapped_column(Text)
-    file_size: Mapped[int] = mapped_column(Integer)
-    sha256: Mapped[str] = mapped_column(Text)
+    file_name: Mapped[str] = mapped_column(Text)
+    mime_type: Mapped[str | None] = mapped_column(Text)
     storage_path: Mapped[str] = mapped_column(Text)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)
     created_at: Mapped[str] = mapped_column(Text)

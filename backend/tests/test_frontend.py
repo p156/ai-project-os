@@ -8,7 +8,10 @@ def test_root_serves_frontend():
         response = client.get("/")
     assert response.status_code == 200
     assert "AI Project OS" in response.text
-    assert "Static HTML / CSS / JavaScript" in response.text
+    assert 'id="project-select"' in response.text
+    assert 'id="global-search"' in response.text
+    assert 'href="#/decisions"' in response.text
+    assert 'href="#/approvals"' in response.text
 
 
 def test_static_javascript_is_served():
@@ -16,3 +19,7 @@ def test_static_javascript_is_served():
         response = client.get("/static/app.js")
     assert response.status_code == 200
     assert "checkHealth" in response.text
+    assert "context-preview" in response.text
+    assert "new_parent_goal_id" in response.text
+    assert "operation-filter" in response.text
+    assert "decisionList" in response.text

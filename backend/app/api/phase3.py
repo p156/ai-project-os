@@ -12,12 +12,14 @@ router = APIRouter(prefix="/projects/{project_id}", tags=["phase3"])
 
 class DecisionIn(BaseModel):
     title: str = Field(min_length=1, max_length=200)
-    content: str = Field(min_length=1)
+    decision: str = Field(min_length=1)
+    reason: str | None = None
+    goal_id: UUID | None = None
     supersedes_decision_id: UUID | None = None
 
 
 class ContextIn(BaseModel):
-    context_type: str = Field(min_length=1, max_length=50)
+    type: str = Field(min_length=1, max_length=50)
     title: str = Field(min_length=1, max_length=200)
     content: str = Field(min_length=1)
     source: str | None = None
@@ -26,7 +28,7 @@ class ContextIn(BaseModel):
 
 
 class NoteIn(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
+    title: str | None = Field(default=None, max_length=200)
     content: str = Field(min_length=1)
 
 
@@ -44,8 +46,10 @@ def create_decision(
         service.decision(
             project_id,
             payload.title,
-            payload.content,
+            payload.decision,
             payload.supersedes_decision_id,
+            payload.goal_id,
+            payload.reason,
         )
     )
 
@@ -59,7 +63,7 @@ def create_context(
     return _row(
         service.context(
             project_id,
-            payload.context_type,
+            payload.type,
             payload.title,
             payload.content,
             payload.source,

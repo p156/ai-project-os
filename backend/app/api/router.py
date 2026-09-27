@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.phase3 import router as phase3_router
+from app.api.phase5 import router as phase5_router
 from app.api.projects import router as projects_router
 from app.api.search import router as search_router
 from app.api.work import router as work_router
@@ -9,6 +10,7 @@ router = APIRouter(prefix="/api/v1")
 router.include_router(projects_router)
 router.include_router(work_router)
 router.include_router(phase3_router)
+router.include_router(phase5_router)
 router.include_router(search_router)
 
 
