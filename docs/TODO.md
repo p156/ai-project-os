@@ -825,32 +825,32 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 ## 7.1 Approval Domain
 
-- [ ] Approval Entityを実装する
-- [ ] PENDINGを実装する
-- [ ] APPROVEDを実装する
-- [ ] REJECTEDを実装する
-- [ ] EXECUTEDを実装する
-- [ ] CONFLICTEDを実装する
-- [ ] PayloadをValidationする
-- [ ] Target Fingerprint方式を確定する
-- [ ] executed_atを実装する
+- [x] Approval Entityを実装する
+- [x] PENDINGを実装する
+- [x] APPROVEDを実装する
+- [x] REJECTEDを実装する
+- [x] EXECUTEDを実装する
+- [x] CONFLICTEDを実装する
+- [x] PayloadをValidationする
+- [x] Target Fingerprint方式を確定する
+- [x] executed_atを実装する
 
 ## 7.2 Protected Write
 
 - [ ] Decision Activationを直接実行できないようにする
 - [ ] Decision Supersedeを直接実行できないようにする
-- [ ] `request_decision_activation` を実装する
-- [ ] `request_decision_supersede` を実装する
-- [ ] Owner Approval後のみProtected Operationを実行する
-- [ ] MCP HandlerからProtected Serviceを迂回できない構造にする
+- [x] `request_decision_activation` を実装する
+- [x] `request_decision_supersede` を実装する
+- [x] Owner Approval後のみProtected Operationを実行する
+- [x] MCP HandlerからProtected Serviceを迂回できない構造にする
 
 ## 7.3 Approval Safety
 
-- [ ] 同一Approvalを2回実行できないようにする
-- [ ] Stale Approvalを検出する
-- [ ] Approval作成後にTargetが変わった場合CONFLICTにする
+- [x] 同一Approvalを2回実行できないようにする
+- [x] Stale Approvalを検出する
+- [x] Approval作成後にTargetが変わった場合CONFLICTにする
 - [ ] Before / Afterを保存・表示する
-- [ ] Reject後に実行できないことを確認する
+- [x] Reject後に実行できないことを確認する
 
 ## 7.4 Approval UI
 
@@ -884,7 +884,7 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [ ] Markdown利用時Raw HTMLを制限する
 - [ ] javascript: URLを禁止する
 - [ ] API Request Body Limitを実装する
-- [ ] Artifact Size Limitを実装する
+- [x] Artifact Size Limitを実装する
 - [ ] Search Result Limitを実装する
 - [ ] Context max_itemsを強制する
 - [ ] Context max_charactersを強制する
