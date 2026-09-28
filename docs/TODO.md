@@ -1238,11 +1238,15 @@ Phase 7のApproval / MCP / Local HTTP Security Boundaryを維持する。
 
 ---
 
-## 8.12 NAS Backup（MVP採用時）
+## 8.12 NAS Backup（Future Improvement）
 
-NAS対応をPhase 8 MVPへ含めるかはPhase 8実装開始前に確定する。
+現在NAS環境が未構築のため、NAS BackupはPhase 8 MVPの実装範囲およびPhase 8 Gateには含めない。
 
-採用する場合:
+Phase 8ではLocal Backup / Restoreを完成させる。
+
+NAS環境構築後、Local Backupを基盤としてNASへの安全な転送機能を追加するか別途判断する。
+
+将来実装する場合の候補:
 
 - [ ] Backup RootにUNC Pathを設定できる
 - [ ] Backup Root変更はOwnerだけが実行できる
@@ -1257,7 +1261,7 @@ NAS対応をPhase 8 MVPへ含めるかはPhase 8実装開始前に確定する�
 - [ ] NAS転送失敗でCurrent Dataを変更しない
 - [ ] NAS障害がLocal Backupを破壊しない
 
-NAS自動世代管理・Remote Sync等は、明示的にPhase 8へ採用しない限りFuture Improvementとする。
+NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別途検討する。
 
 ---
 
