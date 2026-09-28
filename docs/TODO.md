@@ -915,17 +915,54 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 # Phase 8 — Backup / Recovery
 
+## 目的
+
+Application Dataを安全かつ整合性を保った状態でBackupし、障害・破損・Migration失敗時に安全にRecoveryできるようにする。
+
+Backup / Restoreでは以下を最優先する。
+
+- DatabaseとArtifact Storageの整合性を維持する
+- 稼働中SQLite DBを単純File Copyしない
+- 不完全なBackupを正常Backupとして扱わない
+- Restore前にBackup自体を検証する
+- Restore失敗時にCurrent Dataを破壊しない
+- Restore入力をUntrusted Dataとして扱う
+- Runtime SecretをBackup / Restore対象に含めない
+- Backup / RestoreによってPhase 7 Security Boundaryを迂回させない
+
+---
+
 ## 8.1 Backup Core
 
-- [ ] SQLite Backup API等でSnapshotを作成する
+### Database Snapshot
+
+- [ ] SQLite Backup API等を利用して安全なDatabase Snapshotを作成する
 - [ ] 稼働中DBの単純File Copyを使用しない
-- [ ] Snapshot Integrity Checkを実行する
-- [ ] Backup対象Artifact一覧をSnapshot基準で確定する
-- [ ] ArtifactをCopyする
+- [ ] Snapshot作成後にDatabase Integrity Checkを実行する
+- [ ] Backup時点のSchema Versionを取得する
+
+### Artifact Snapshot
+
+- [ ] Database Snapshotを基準にBackup対象Artifact一覧を確定する
+- [ ] Artifact Versionを含めてBackup対象を確定する
+- [ ] 対象ArtifactをBackup Working DirectoryへCopyする
 - [ ] Artifact Sizeを検証する
 - [ ] Artifact SHA-256を検証する
+- [ ] Database Metadataに存在するArtifact Fileが実際に存在することを確認する
+- [ ] Backup対象外のOrphan Fileを誤ってBackupへ混入させない
 
-## 8.2 Manifest
+### Snapshot Consistency
+
+- [ ] DatabaseとArtifact Storageの整合したSnapshotを取得する方式を確定する
+- [ ] Backup中のArtifact Upload / Version追加との競合Policyを確定する
+- [ ] Backup中のDatabase Writeとの競合Policyを確定する
+- [ ] Backup中にSnapshot整合性が崩れた場合はBackupを成功扱いしない
+
+---
+
+## 8.2 Backup Manifest
+
+Backup PackageにManifestを含める。
 
 - [ ] Backup Format Versionを保存する
 - [ ] Backup IDを保存する
@@ -935,77 +972,435 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [ ] Database Hashを保存する
 - [ ] Artifact Countを保存する
 - [ ] Artifact検証情報を保存する
+- [ ] Artifact Sizeを保存する
+- [ ] Artifact SHA-256を保存する
 - [ ] Recovery Settingsを保存する
+- [ ] Backup PackageのRequired Entryを定義する
+
+Manifest自体をRestore時の唯一の信頼源とはせず、実Fileとの再検証を行う。
+
+---
 
 ## 8.3 Backup Workflow
 
-- [ ] Working Directoryを作成する
+BackupはWorking Directoryで構築し、検証完了後のみ正式Backupとして確定する。
+
+```text
+Backup Request
+↓
+Working Directory作成
+↓
+Database Snapshot
+↓
+Artifact Snapshot
+↓
+Manifest生成
+↓
+Integrity Verification
+↓
+Final Verification
+↓
+Backup Rootへ確定
+```
+
+- [ ] Backup Working Directoryを作成する
+- [ ] Backup ID単位で作業領域を分離する
 - [ ] 完成前Packageを正常Backupとして登録しない
+- [ ] Database Verificationを実行する
+- [ ] Artifact Verificationを実行する
+- [ ] Manifest Verificationを実行する
 - [ ] Final Verificationを実行する
 - [ ] 成功後にBackup Rootへ移動する
+- [ ] 成功状態を記録する
 - [ ] FAILED状態を記録する
-- [ ] 異常終了後Working Directoryを検出する
-- [ ] Cleanupできるようにする
+- [ ] Failure Reasonを保持する
+- [ ] 異常終了後のWorking Directoryを検出する
+- [ ] 不完全Working DirectoryをCleanupできるようにする
+- [ ] Backup失敗によってCurrent Dataを変更しない
+
+---
 
 ## 8.4 Backup UI
 
+既存Static HTML / CSS / JavaScript構成を維持する。
+
 - [ ] Create Backup Nowを実装する
 - [ ] Backup一覧を表示する
+- [ ] Backup IDを表示する
+- [ ] Created Atを表示する
 - [ ] Statusを表示する
 - [ ] Verification Resultを表示する
-- [ ] Sizeを表示する
+- [ ] Backup Sizeを表示する
 - [ ] Failure Reasonを表示する
 - [ ] Progressを表示する
 - [ ] 正確に算出不能な偽百分率を表示しない
+- [ ] Backup実行中の二重実行を防止する
+- [ ] Backup成功と失敗を明確に区別する
 
-## 8.5 Restore
+---
 
-- [ ] Manifestを検証する
-- [ ] Format Versionを検証する
-- [ ] Schema Versionを検証する
+## 8.5 Restore Validation
+
+Restore対象は信頼済みDataではなく、Untrusted Inputとして扱う。
+
+Restore開始前にBackup Package全体を検証する。
+
+### Manifest
+
+- [ ] Manifestが存在することを確認する
+- [ ] Manifest SchemaをValidationする
+- [ ] Backup Format Versionを検証する
+- [ ] Application / Schema Version互換性を検証する
+- [ ] Backup IDを検証する
+- [ ] Required Entryが存在することを確認する
+
+### Database
+
 - [ ] Database Hashを検証する
-- [ ] Database Integrityを検証する
+- [ ] SQLite Databaseとして有効であることを確認する
+- [ ] Database Integrity Checkを実行する
+- [ ] Schema Versionを検証する
+
+### Artifact
+
 - [ ] Artifact Countを検証する
-- [ ] Artifact Hashを検証する
-- [ ] 必要Disk Spaceを確認する
-- [ ] Restore前Emergency Backupを作成する
+- [ ] Artifact Sizeを検証する
+- [ ] Artifact SHA-256を検証する
+- [ ] Manifestと実File一覧の整合性を検証する
+- [ ] Missing Artifactを検出する
+- [ ] Unexpected Artifactを安全に処理する
+
+### Resource
+
+- [ ] Restoreに必要なDisk Spaceを確認する
+- [ ] Restore展開後の総Size上限を確定する
+- [ ] Restore対象File Count上限を確定する
+- [ ] Resource Limit超過時はRestoreを開始しない
+
+Validation失敗時はCurrent Dataを変更しない。
+
+---
+
+## 8.6 Restore Input Security
+
+Restore Archive / PackageによってApplication Storage外へFileを書き込めないようにする。
+
+- [ ] Archive Path Traversalを拒否する
+  - `../`
+  - `..\`
+  - encoded traversal
+- [ ] Absolute Pathを拒否する
+- [ ] Windows Drive Pathを拒否する
+- [ ] UNC PathをArchive Entryとして許可しない
+- [ ] Restore Working Area外へ展開できないことを保証する
+- [ ] Archive内Symlinkの扱いを確定する
+- [ ] Archive内Hardlinkの扱いを確定する
+- [ ] Duplicate Entryを検出または安全に処理する
+- [ ] Case Collisionを安全に処理する
+- [ ] Archive Bomb対策を実装する
+- [ ] 異常なCompression Ratioを安全に処理する
+- [ ] Oversized Backupを拒否する
+- [ ] 過剰なFile Countを拒否する
+
+### Runtime Secret
+
+以下をBackup / Restore対象へ含めない。
+
+- [ ] Session TokenをBackupしない
+- [ ] Session TokenをRestoreしない
+- [ ] Runtime-only SecretをBackupしない
+- [ ] Environment Variable由来SecretをBackupへ書き出さない
+- [ ] Backup ManifestへSecretを記録しない
+
+Phase 7のSession Security Boundaryを維持する。
+
+---
+
+## 8.7 Restore Workflow
+
+標準Restoreは現在状態を直接破壊せず、Working Areaで検証後にControlled Switchする。
+
+```text
+Restore Request
+↓
+Backup Package Validation
+↓
+Disk Space Check
+↓
+Emergency Backup
+↓
+Restore Working Area
+↓
+Database / Artifact展開
+↓
+Integrity Verification
+↓
+Migration（必要な場合）
+↓
+Final Verification
+↓
+Controlled Switch
+↓
+Post-Restore Check
+```
+
+- [ ] Restore前にEmergency Backupを作成する
+- [ ] Emergency BackupをVerifyする
 - [ ] Emergency Backup失敗時は標準Restoreを中止する
-- [ ] Restore Working Areaへ展開する
+- [ ] Restore Working Areaを作成する
+- [ ] Current Dataへ直接展開しない
+- [ ] Working AreaへDatabaseをRestoreする
+- [ ] Working AreaへArtifactをRestoreする
 - [ ] Working Areaを検証する
+- [ ] Restore実行中の二重Restoreを拒否する
 - [ ] Controlled Switchを実装する
 - [ ] Post-Restore Checkを実行する
-- [ ] 失敗時にCurrent Dataを維持する
+- [ ] Restore成功後のみ新状態をCurrentとして扱う
+- [ ] Restore失敗時にCurrent Dataを維持する
+- [ ] Controlled Switch失敗時のRecovery経路を確認する
 
-## 8.6 Migration連携
+Restoreは原則としてBackup時点へのRecoveryとして扱い、Merge Restoreを推測で実装しない。
 
+---
+
+## 8.8 Migration連携
+
+Backup / RestoreとSchema Migrationを安全に連携する。
+
+- [ ] Restore対象Schema Versionを判定する
 - [ ] Schema Migration必要性を判定する
 - [ ] Migration前Backupを必須化する
 - [ ] Backup Verify後にMigrationする
 - [ ] Migration失敗時に成功扱いしない
-- [ ] 旧状態へ戻す経路を確認する
-- [ ] Newer Unsupported Schemaを旧Applicationで開かない
+- [ ] Migration後にDatabase Integrityを再確認する
+- [ ] Migration失敗時に旧状態へ戻す経路を確認する
+- [ ] Current Applicationより新しいUnsupported Schemaを開かない
+- [ ] Unsupported Backup Formatを拒否する
+- [ ] Unsupported Schema Errorを明確に返す
 
-## 8.7 NAS Backup（MVP採用時）
+---
+
+## 8.9 Operation Safety / Audit
+
+### Concurrency
+
+- [ ] Backup実行中の二重Backupを防止する
+- [ ] Restore実行中の二重Restoreを拒否する
+- [ ] BackupとRestoreの同時実行を拒否する
+- [ ] Backup / Restore中のArtifact Write競合Policyを確定する
+- [ ] Backup / Restore中のDatabase Write競合Policyを確定する
+- [ ] MigrationとBackup / Restoreの競合Policyを確定する
+
+### Audit
+
+- [ ] Backup開始のActivity記録要件を確定する
+- [ ] Backup成功のActivity記録要件を確定する
+- [ ] Backup失敗のActivity記録要件を確定する
+- [ ] Restore開始の監査方式を確定する
+- [ ] Restore成功の監査方式を確定する
+- [ ] Restore失敗の監査方式を確定する
+- [ ] RestoreによってDB内Activity自体が過去状態へ戻る場合の監査方式を確定する
+- [ ] SecretをAudit Logへ記録しない
+
+---
+
+## 8.10 Backup / Restore Security Boundary
+
+- [ ] Backup APIはPhase 7 Local HTTP Securityを通す
+- [ ] Restore APIはPhase 7 Local HTTP Securityを通す
+- [ ] Owner以外から破壊的Restoreを実行できないことを保証する
+- [ ] Restore前にOwner Confirmationを要求する
+- [ ] Backup / Restore用に認証迂回Endpointを作らない
+- [ ] AI / MCPへ任意File Path操作を公開しない
+- [ ] AI / MCPへ直接Restore Toolを推測で追加しない
+- [ ] Backup Root外への任意Writeを許可しない
+- [ ] Error ResponseへFilesystem Path / Secret / Stack Traceを露出しない
+
+Phase 7のApproval / MCP / Local HTTP Security Boundaryを維持する。
+
+---
+
+## 8.11 Restore UI
+
+- [ ] Backup詳細を表示する
+- [ ] Verification Resultを表示する
+- [ ] Restore可能 / 不可能を明確に表示する
+- [ ] Restore対象Backup ID / Created Atを表示する
+- [ ] RestoreによってCurrent Dataが置き換わることを明示する
+- [ ] Restore前Owner Confirmationを実装する
+- [ ] Restore実行中の二重操作を防止する
+- [ ] Restore Statusを表示する
+- [ ] Validation Failureを表示する
+- [ ] Restore Failureを表示する
+- [ ] Restore Successを表示する
+- [ ] Emergency Backup失敗時にRestoreが中止されたことを表示する
+- [ ] 正確に算出不能な偽Progressを表示しない
+
+---
+
+## 8.12 NAS Backup（MVP採用時）
+
+NAS対応をPhase 8 MVPへ含めるかはPhase 8実装開始前に確定する。
+
+採用する場合:
 
 - [ ] Backup RootにUNC Pathを設定できる
-- [ ] Ownerだけが設定できる
+- [ ] Backup Root変更はOwnerだけが実行できる
 - [ ] AIから任意UNC Pathを指定できない
-- [ ] Localで完成・検証してからNASへ転送する
-- [ ] NAS電源OFFを処理する
-- [ ] Network切断を処理する
-- [ ] Disk Fullを処理する
-- [ ] Permission Errorを処理する
-- [ ] 転送失敗でCurrent Dataを変更しない
+- [ ] MCPから任意UNC Pathを指定できない
+- [ ] BackupをLocalで完成・検証してからNASへ転送する
+- [ ] NAS電源OFFを安全に処理する
+- [ ] Network切断を安全に処理する
+- [ ] Disk Fullを安全に処理する
+- [ ] Permission Errorを安全に処理する
+- [ ] 転送途中のBackupを正常Backupとして扱わない
+- [ ] NAS転送失敗でCurrent Dataを変更しない
+- [ ] NAS障害がLocal Backupを破壊しない
 
-## Phase 8 Gate
+NAS自動世代管理・Remote Sync等は、明示的にPhase 8へ採用しない限りFuture Improvementとする。
+
+---
+
+## 8.13 Tests
+
+### Backup
+
+- [ ] SQLite Snapshot Test
+- [ ] 稼働中DB単純Copyを使用しないことを確認する
+- [ ] Database Integrity Test
+- [ ] Artifact Copy Test
+- [ ] Artifact Size Test
+- [ ] Artifact SHA-256 Test
+- [ ] Missing Artifact Test
+- [ ] Snapshot Consistency Test
+- [ ] Backup Failure Cleanup Test
+- [ ] Incomplete Backupを正常扱いしないTest
+
+### Manifest
+
+- [ ] Manifest Validation Test
+- [ ] Backup Format Version Test
+- [ ] Schema Version Test
+- [ ] Database Hash Test
+- [ ] Artifact Count Test
+- [ ] Artifact Hash Test
+
+### Restore
+
+- [ ] 正常Restore Test
+- [ ] Empty Environment Restore Test
+- [ ] Existing Data Restore Test
+- [ ] Emergency Backup Test
+- [ ] Emergency Backup Failure Test
+- [ ] Restore Validation Failure Test
+- [ ] Controlled Switch Test
+- [ ] Restore Failure時Current Data維持Test
+- [ ] Post-Restore Integrity Test
+
+### Migration
+
+- [ ] Old Supported Schema Restore Test
+- [ ] Migration Failure Test
+- [ ] Newer Unsupported Schema拒否Test
+- [ ] Unsupported Backup Format拒否Test
+
+### Security
+
+- [ ] Path Traversal拒否Test
+- [ ] Absolute Path拒否Test
+- [ ] UNC Archive Entry拒否Test
+- [ ] Symlink / Hardlink Test
+- [ ] Duplicate Entry Test
+- [ ] Archive Bomb / Expansion Limit Test
+- [ ] File Count Limit Test
+- [ ] Runtime Secret非保存Test
+- [ ] Backup Root外Write拒否Test
+- [ ] Unauthorized Backup / Restore拒否Test
+- [ ] Restore Double Submit拒否Test
+- [ ] Concurrent Backup / Restore拒否Test
+- [ ] Error Information Leakage Test
+
+### Regression
+
+- [ ] Approval / Protected Write Regression
+- [ ] Local HTTP Security Regression
+- [ ] Artifact Regression
+- [ ] MCP safeguards Regression
+- [ ] Migration Regression
+- [ ] Frontend Syntax Check
+- [ ] Browser E2E
+
+---
+
+# Phase 8 Gate
+
+以下をすべて満たした場合のみPhase 8をCOMPLETEとする。
+
+## Backup
 
 - [ ] Full Backupを作成できる
+- [ ] SQLite Snapshotが整合している
+- [ ] DatabaseとArtifactのSnapshot整合性が保証される
 - [ ] Backup Verificationが通る
-- [ ] 別の空環境へRestoreできる
+- [ ] 不完全Backupを正常Backupとして扱わない
+
+## Restore
+
+- [ ] 検証済みBackupを別の空環境へRestoreできる
 - [ ] Project Dataが一致する
+- [ ] Artifact Countが一致する
 - [ ] Artifact Hashが一致する
-- [ ] Restore失敗時に元Dataを保持できる
+- [ ] Restore後Database Integrityが正常である
+- [ ] Restore失敗時に元Current Dataを保持できる
+- [ ] Emergency Backupが機能する
+
+## Migration
+
 - [ ] Migration前Backupが機能する
+- [ ] Supported旧Schemaを安全に扱える
+- [ ] Unsupported Newer Schemaを拒否できる
+
+## Security
+
+- [ ] 悪意あるRestore入力からStorage / Working Root外へ書き込めない
+- [ ] Archive Resource Limitを迂回できない
+- [ ] Runtime SecretがBackup / Restoreされない
+- [ ] Unauthorized Restoreを実行できない
+- [ ] Phase 7 Security Boundaryが維持される
+
+## Verification
+
+- [ ] Backup / Restore Security Testが通る
+- [ ] Full Regressionが通る
+- [ ] Browser E2Eが通る
+- [ ] Documentationと実装が一致する
+
+---
+
+# Phase 8では原則やらないこと
+
+以下はPhase 8 MVPへ明示採用されない限り実装しない。
+
+- Scheduled Backup
+- Incremental Backup
+- Differential Backup
+- Continuous Backup
+- Cloud Backup
+- Cloud Sync
+- Remote Backup Service
+- Backup Replication
+- Backup Encryptionの高度なKey Management
+- 自動Retention / Rotation
+- Multi-user Backup Policy
+- Team / Account
+- RBAC
+- Vector DB
+- Embedding Search
+- External Context Source
+- 独自AI Chat UI
+- Public REST API
+
+NAS Backupについては`8.12 NAS Backup（MVP採用時）`で別途採否を確定する。
 
 ---
 
