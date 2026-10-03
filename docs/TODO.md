@@ -968,7 +968,6 @@ Backup PackageにManifestを含める。
 - [x] Backup IDを保存する
 - [x] Created Atを保存する
 - [ ] Application Versionを保存する
-<<<<<<< HEAD
 - [x] Schema Versionを保存する
 - [x] Database Hashを保存する
 - [x] Artifact Countを保存する
@@ -1025,18 +1024,18 @@ Backup Rootへ確定
 
 既存Static HTML / CSS / JavaScript構成を維持する。
 
-- [ ] Create Backup Nowを実装する
-- [ ] Backup一覧を表示する
-- [ ] Backup IDを表示する
-- [ ] Created Atを表示する
-- [ ] Statusを表示する
-- [ ] Verification Resultを表示する
-- [ ] Backup Sizeを表示する
+- [x] Create Backup Nowを実装する
+- [x] Backup一覧を表示する
+- [x] Backup IDを表示する
+- [x] Created Atを表示する
+- [x] Statusを表示する
+- [x] Verification Resultを表示する
+- [x] Backup Sizeを表示する
 - [ ] Failure Reasonを表示する
 - [ ] Progressを表示する
-- [ ] 正確に算出不能な偽百分率を表示しない
-- [ ] Backup実行中の二重実行を防止する
-- [ ] Backup成功と失敗を明確に区別する
+- [x] 正確に算出不能な偽百分率を表示しない
+- [x] Backup実行中の二重実行を防止する
+- [x] Backup成功と失敗を明確に区別する
 
 ---
 
@@ -1346,7 +1345,7 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 - [ ] Full Backupを作成できる
 - [ ] SQLite Snapshotが整合している
 - [ ] DatabaseとArtifactのSnapshot整合性が保証される
-- [ ] Backup Verificationが通る
+- [x] Backup Verificationが通る
 - [ ] 不完全Backupを正常Backupとして扱わない
 
 ## Restore

@@ -6,7 +6,7 @@ if (sessionToken) {
   history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 const session = () => sessionStorage.getItem("ai-project-os.session") || "";
-const state = {projects: [], projectId: localStorage.getItem("ai-project-os.project") || "", view: "", items: [], selected: "", approvalSelected: "", approvalBusy: false, filter: "", goalFilter: "", priorityFilter: "", operationFilter: "", search: "", searchResults: []};
+const state = {projects: [], projectId: localStorage.getItem("ai-project-os.project") || "", view: "", items: [], selected: "", approvalSelected: "", approvalBusy: false, backupBusy: false, filter: "", goalFilter: "", priorityFilter: "", operationFilter: "", search: "", searchResults: []};
 const main = document.getElementById("main");
 const dialog = document.getElementById("editor");
 const form = document.getElementById("editor-form");
@@ -71,7 +71,7 @@ async function refreshApprovalBadge() {
   return approvals;
 }
 function viewName(view) {
-  return ({dashboard:"概要",projects:"Project",goals:"Goal",tasks:"Task",decisions:"Decision",contexts:"Context",notes:"Inbox・Note",artifacts:"Artifact",activity:"Activity",preview:"Context Preview",search:"検索",approvals:"Approvals",settings:"設定・状態"})[view] || "概要";
+  return ({dashboard:"概要",projects:"Project",goals:"Goal",tasks:"Task",decisions:"Decision",contexts:"Context",notes:"Inbox・Note",artifacts:"Artifact",activity:"Activity",preview:"Context Preview",search:"検索",approvals:"Approvals",backups:"Backup",settings:"設定・状態"})[view] || "概要";
 }
 function navigate(view) { location.hash = "#/" + view; }
 async function route() {
@@ -96,6 +96,7 @@ async function renderRoute() {
     if (state.view === "dashboard") await dashboard();
     else if (state.view === "settings") await settings();
     else if (state.view === "approvals") await approvalsPage();
+    else if (state.view === "backups") await backupsPage();
     else if (state.view === "search") await searchPage();
     else if (state.view === "preview") await previewPage();
     else await collection();
@@ -378,6 +379,16 @@ async function approvalsPage() {
   main.innerHTML = heading("Approvals","AIから届いたProtected Write Requestを確認し、Ownerとして判断します。") + `<div class="grid"><section class="panel"><div class="panel-head"><h2>Approval一覧</h2><span>${pending.length}件 pending / ${approvals.length}件 total</span></div>${list}</section><aside class="panel" id="approval-detail">${empty("Approvalを選択","一覧から選ぶとReviewを表示します。")}</aside></div>`;
   if (state.approvalSelected && approvals.some(item => item.id === state.approvalSelected)) await approvalDetail(approvals.find(item => item.id === state.approvalSelected));
 }
+async function backupsPage() {
+  const result = await request("/backups");
+  const rows = result.length ? result.map(item => `<button type="button" class="record" data-action="backup-select" data-id="${esc(item.backup_id)}"><span class="record-title">${esc(item.backup_id)} ${badge(item.status)}</span><span class="record-sub">${date(item.created_at)}　${esc(item.verification_result)}　${esc(item.backup_size)} bytes</span></button>`).join("") : empty("Backupがありません","Create Backup Nowから作成できます。");
+  main.innerHTML = heading("Backup","現在のデータを検証済みPackageとして保存します。",button("Create Backup Now","backup-create","primary")) + `<div class="grid"><section class="panel"><div class="panel-head"><h2>Backup一覧</h2><span>${result.length}件</span></div>${rows}</section><aside class="panel" id="backup-detail">${empty("Backupを選択","一覧から選ぶと詳細を表示します。")}</aside></div>`;
+}
+async function backupDetail(item) {
+  const host = document.getElementById("backup-detail");
+  if (!host) return;
+  host.innerHTML = `<div class="detail"><h2>Backup Detail</h2>${badge(item.status)}<dl class="facts">${[["Backup ID",item.backup_id],["Created At",date(item.created_at)],["Status",item.status],["Verification",item.verification_result],["Package Size",`${item.backup_size} bytes`],["Format Version",item.format_version],["Application Version",item.application_version],["Schema Version",item.schema_version],["Database Verification",item.database?.verification],["Artifact Count",item.artifact_count],["Artifact Total Size",`${item.artifact_total_size} bytes`]].filter(([,value])=>value!==null&&value!==undefined).map(([label,value])=>`<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("")}</dl><p>RestoreはPhase 8 Step 2では提供していません。</p></div>`;
+}
 
 function snapshotFields(decision) {
   return [["Title", decision.title], ["Decision", decision.decision], ["Reason", decision.reason], ["Status", decision.status], ["Related Goal", decision.goal_id], ["Supersedes", decision.supersedes_decision_id]].filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("");
@@ -401,6 +412,15 @@ async function approvalDetail(approval) {
 async function perform(action, element) {
   if(action==="retry"){await route();return;}
   if(action==="approval-select"){state.approvalSelected=element.dataset.id;await approvalDetail((await request("/approvals")).find(item=>item.id===state.approvalSelected));return;}
+  if(action==="backup-select"){await backupDetail((await request(`/backups/${encodeURIComponent(element.dataset.id)}`)));return;}
+  if(action==="backup-create"){
+    if(state.backupBusy)return;
+    state.backupBusy=true; element.disabled=true; element.textContent="Creating backup…";
+    try{await request("/backups",{method:"POST"});toast("Backupを作成しました。");await backupsPage();}
+    catch(error){toast(error.message,true);}
+    finally{state.backupBusy=false;}
+    return;
+  }
   if(action==="approval-approve" || action==="approval-reject"){
     if(state.approvalBusy)return;
     if(!window.confirm(action==="approval-approve"?"このProtected Write RequestをApproveしますか？":"このApprovalをRejectしますか？"))return;

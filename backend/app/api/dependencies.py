@@ -3,6 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 from app.application.approvals import ApprovalService
+from app.application.backup import BackupService
 from app.application.phase3 import Phase3Service
 from app.application.phase5 import Phase5Service
 from app.application.projects import ProjectService
@@ -65,3 +66,9 @@ def get_phase5_service() -> Phase5Service:
 @lru_cache(maxsize=1)
 def get_approval_service() -> ApprovalService:
     return ApprovalService(get_session_factory(), get_phase5_service().decisions_service)
+
+
+@lru_cache(maxsize=1)
+def get_backup_service() -> BackupService:
+    settings = _settings()
+    return BackupService(settings.paths.database, settings.paths.artifacts, settings.paths.backups)

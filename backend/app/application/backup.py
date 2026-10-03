@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.domain.common import ConflictError, NotFoundError, StorageError
+
 FORMAT_VERSION = 1
 
 
@@ -28,6 +30,77 @@ class BackupResult:
     backup_id: str
     package_path: Path
     manifest: dict[str, object]
+
+
+class BackupService:
+    """Application boundary for backup creation and package metadata."""
+
+    def __init__(self, database: Path, artifacts_root: Path, backup_root: Path):
+        self.database = database
+        self.artifacts_root = artifacts_root
+        self.backup_root = backup_root
+
+    def create(self) -> dict[str, object]:
+        try:
+            result = create_backup(self.database, self.artifacts_root, self.backup_root)
+        except BackupError as exc:
+            if "already running" in str(exc):
+                raise ConflictError("A backup operation is already running.") from exc
+            raise StorageError("Backup verification failed.") from exc
+        return self._metadata(result.package_path, result.manifest)
+
+    def list(self) -> list[dict[str, object]]:
+        packages = sorted(
+            self.backup_root.glob("backup-*.zip"),
+            key=lambda path: path.stat().st_mtime,
+            reverse=True,
+        )
+        return [metadata for package in packages if (metadata := self._read_metadata(package))]
+
+    def get(self, backup_id: str) -> dict[str, object]:
+        if Path(backup_id).name != backup_id or not backup_id.startswith("backup-"):
+            raise NotFoundError("Backup was not found.")
+        package = self.backup_root / f"{backup_id}.zip"
+        metadata = self._read_metadata(package)
+        if metadata is None:
+            raise NotFoundError("Backup was not found.")
+        return metadata
+
+    def _read_metadata(self, package: Path) -> dict[str, object] | None:
+        try:
+            with zipfile.ZipFile(package) as archive:
+                required = {"manifest.json", "database.sqlite3"}
+                if not required.issubset(archive.namelist()):
+                    return None
+                manifest = json.loads(archive.read("manifest.json"))
+            if manifest.get("backup_id") != package.stem:
+                return None
+            return self._metadata(package, manifest)
+        except (OSError, TypeError, ValueError, KeyError, zipfile.BadZipFile):
+            return None
+
+    @staticmethod
+    def _metadata(package: Path, manifest: dict[str, object]) -> dict[str, object]:
+        artifacts = manifest.get("artifacts")
+        total_size = sum(item.get("size_bytes", 0) for item in artifacts or [])
+        return {
+            "backup_id": manifest.get("backup_id"),
+            "created_at": manifest.get("created_at"),
+            "status": "COMPLETED",
+            "verification_result": "PASSED",
+            "backup_size": package.stat().st_size,
+            "failure_reason": None,
+            "format_version": manifest.get("format_version"),
+            "application_version": manifest.get("application_version"),
+            "schema_version": manifest.get("schema_version"),
+            "database": {
+                "file": "database.sqlite3",
+                "sha256": manifest.get("database_sha256"),
+                "verification": "PASSED",
+            },
+            "artifact_count": manifest.get("artifact_count", len(artifacts or [])),
+            "artifact_total_size": total_size,
+        }
 
 
 def _sha256(path: Path) -> str:
@@ -101,15 +174,17 @@ def create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> Ba
             shutil.copy2(original, target)
             if target.stat().st_size != actual_size or _sha256(target) != actual_hash:
                 raise BackupError(f"artifact copy verification failed: {storage_path}")
-            artifacts.append({
-                "artifact_version_id": artifact_id,
-                "artifact_id": parent_id,
-                "version": version,
-                "file_name": file_name,
-                "storage_path": storage_path,
-                "size_bytes": actual_size,
-                "sha256": actual_hash,
-            })
+            artifacts.append(
+                {
+                    "artifact_version_id": artifact_id,
+                    "artifact_id": parent_id,
+                    "version": version,
+                    "file_name": file_name,
+                    "storage_path": storage_path,
+                    "size_bytes": actual_size,
+                    "sha256": actual_hash,
+                }
+            )
 
         manifest = {
             "format_version": FORMAT_VERSION,

@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from app.application.backup import BackupError, create_backup
+from app.application.backup import BackupError, BackupService, create_backup
 
 
 def _sha256(path):
@@ -78,3 +78,14 @@ def test_create_backup_rejects_concurrent_operation(tmp_path):
 
     with pytest.raises(BackupError, match="already running"):
         create_backup(database, tmp_path / "artifacts", backup_root)
+
+
+def test_backup_service_ignores_incomplete_package(tmp_path):
+    backup_root = tmp_path / "backups"
+    backup_root.mkdir()
+    with zipfile.ZipFile(backup_root / "backup-incomplete.zip", "w") as archive:
+        archive.writestr("manifest.json", "{}")
+
+    service = BackupService(tmp_path / "db.sqlite3", tmp_path / "artifacts", backup_root)
+
+    assert service.list() == []

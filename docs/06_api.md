@@ -839,7 +839,7 @@ MCPのbuild_context_packageも同じApplication Serviceを利用する。
 
 # 6.18 Backup API
 
-## POST /backups
+## POST /api/v1/backups
 
 Backup作成。
 
@@ -849,7 +849,9 @@ Response：
 {
   "backup_id": "backup-id",
   "created_at": "...",
-  "status": "COMPLETED"
+  "status": "COMPLETED",
+  "verification_result": "PASSED",
+  "backup_size": 12345
 }
 ```
 
@@ -857,23 +859,19 @@ Response：
 
 ---
 
-## GET /backups
+## GET /api/v1/backups
 
 Backup一覧。
 
 ---
 
-## GET /backups/{backup_id}
+## GET /api/v1/backups/{backup_id}
 
 Backup Metadata。
 
 ---
 
-## POST /backups/{backup_id}/restore
-
-PROTECTED_WRITE。
-
-通常のUI操作では即時Restoreせず、確認画面を経由する。
+Step 2ではRestore APIを提供しない。Restoreは後続Stepで、Emergency Backup・検証・Controlled Switchを含めて実装する。
 
 ---
 
