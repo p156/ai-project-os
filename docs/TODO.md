@@ -936,19 +936,19 @@ Backup / Restoreでは以下を最優先する。
 
 ### Database Snapshot
 
-- [ ] SQLite Backup API等を利用して安全なDatabase Snapshotを作成する
-- [ ] 稼働中DBの単純File Copyを使用しない
-- [ ] Snapshot作成後にDatabase Integrity Checkを実行する
-- [ ] Backup時点のSchema Versionを取得する
+- [x] SQLite Backup API等を利用して安全なDatabase Snapshotを作成する
+- [x] 稼働中DBの単純File Copyを使用しない
+- [x] Snapshot作成後にDatabase Integrity Checkを実行する
+- [x] Backup時点のSchema Versionを取得する
 
 ### Artifact Snapshot
 
-- [ ] Database Snapshotを基準にBackup対象Artifact一覧を確定する
-- [ ] Artifact Versionを含めてBackup対象を確定する
-- [ ] 対象ArtifactをBackup Working DirectoryへCopyする
-- [ ] Artifact Sizeを検証する
-- [ ] Artifact SHA-256を検証する
-- [ ] Database Metadataに存在するArtifact Fileが実際に存在することを確認する
+- [x] Database Snapshotを基準にBackup対象Artifact一覧を確定する
+- [x] Artifact Versionを含めてBackup対象を確定する
+- [x] 対象ArtifactをBackup Working DirectoryへCopyする
+- [x] Artifact Sizeを検証する
+- [x] Artifact SHA-256を検証する
+- [x] Database Metadataに存在するArtifact Fileが実際に存在することを確認する
 - [ ] Backup対象外のOrphan Fileを誤ってBackupへ混入させない
 
 ### Snapshot Consistency
@@ -964,17 +964,18 @@ Backup / Restoreでは以下を最優先する。
 
 Backup PackageにManifestを含める。
 
-- [ ] Backup Format Versionを保存する
-- [ ] Backup IDを保存する
-- [ ] Created Atを保存する
+- [x] Backup Format Versionを保存する
+- [x] Backup IDを保存する
+- [x] Created Atを保存する
 - [ ] Application Versionを保存する
-- [ ] Schema Versionを保存する
-- [ ] Database Hashを保存する
-- [ ] Artifact Countを保存する
-- [ ] Artifact検証情報を保存する
-- [ ] Artifact Sizeを保存する
-- [ ] Artifact SHA-256を保存する
-- [ ] Recovery Settingsを保存する
+<<<<<<< HEAD
+- [x] Schema Versionを保存する
+- [x] Database Hashを保存する
+- [x] Artifact Countを保存する
+- [x] Artifact検証情報を保存する
+- [x] Artifact Sizeを保存する
+- [x] Artifact SHA-256を保存する
+- [x] Recovery Settingsを保存する
 - [ ] Backup PackageのRequired Entryを定義する
 
 Manifest自体をRestore時の唯一の信頼源とはせず、実Fileとの再検証を行う。
@@ -1003,19 +1004,19 @@ Final Verification
 Backup Rootへ確定
 ```
 
-- [ ] Backup Working Directoryを作成する
+- [x] Backup Working Directoryを作成する
 - [ ] Backup ID単位で作業領域を分離する
-- [ ] 完成前Packageを正常Backupとして登録しない
-- [ ] Database Verificationを実行する
-- [ ] Artifact Verificationを実行する
-- [ ] Manifest Verificationを実行する
-- [ ] Final Verificationを実行する
-- [ ] 成功後にBackup Rootへ移動する
+- [x] 完成前Packageを正常Backupとして登録しない
+- [x] Database Verificationを実行する
+- [x] Artifact Verificationを実行する
+- [x] Manifest Verificationを実行する
+- [x] Final Verificationを実行する
+- [x] 成功後にBackup Rootへ移動する
 - [ ] 成功状態を記録する
 - [ ] FAILED状態を記録する
 - [ ] Failure Reasonを保持する
 - [ ] 異常終了後のWorking Directoryを検出する
-- [ ] 不完全Working DirectoryをCleanupできるようにする
+- [x] 不完全Working DirectoryをCleanupできるようにする
 - [ ] Backup失敗によってCurrent Dataを変更しない
 
 ---
