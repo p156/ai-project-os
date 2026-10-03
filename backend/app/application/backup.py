@@ -19,6 +19,7 @@ from pathlib import Path
 from app.domain.common import ConflictError, NotFoundError, StorageError
 
 FORMAT_VERSION = 1
+APPLICATION_VERSION = "0.1.0"
 
 
 class BackupError(RuntimeError):
@@ -149,7 +150,6 @@ def create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> Ba
                           av.storage_path, av.size_bytes, av.sha256
                    FROM artifact_versions av
                    JOIN artifacts a ON a.id = av.artifact_id
-                   WHERE av.version = a.current_version
                    ORDER BY av.id"""
             ).fetchall()
             schema_version = destination.execute(
@@ -192,7 +192,10 @@ def create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> Ba
             "created_at": datetime.now(UTC).isoformat(),
             "database_file": "database.sqlite3",
             "database_sha256": _sha256(snapshot),
+            "database_size": snapshot.stat().st_size,
+            "application_version": APPLICATION_VERSION,
             "artifact_count": len(artifacts),
+            "artifact_total_size": sum(item["size_bytes"] for item in artifacts),
             "artifacts": artifacts,
             "schema_version": schema_version[0] if schema_version else None,
             "recovery": {"compressed": False, "restore_supported": False},

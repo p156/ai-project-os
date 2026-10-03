@@ -1074,6 +1074,9 @@ Migration処理へ統合する。
 
 ## Task 8.6 Restore Validation
 
+Step 3のApplication Service・Archive Security・Current Data非変更Testを実装。
+実装詳細は[Restore Validation](phase8-restore-validation.md)を参照。Restore実行は後続Step。
+
 - Format
 - Schema
 - Hash

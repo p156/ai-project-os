@@ -663,6 +663,9 @@ Restart / Reload
 
 # 10.30 Malicious Backup
 
+Phase 8 Step 3の実装PolicyとResource Limitは[Restore Validation](phase8-restore-validation.md)を参照。
+PackageはMVPでもUntrusted Inputとして扱い、Current Dataを変更せず検証する。
+
 将来外部からBackup FileをImportできる場合、Backup内容を信用しない。
 
 対策：

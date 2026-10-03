@@ -771,6 +771,9 @@ DecisionRepository
 
 # 5.24 Database FileとBackup
 
+Phase 8 Step 3では検証専用DBをread-onlyで開き、Current DBへ接続もMigrationも行わない。
+Revision Graph互換性とArtifact三者整合の実装詳細は[Restore Validation](phase8-restore-validation.md)を参照。
+
 標準例：
 
 ```text

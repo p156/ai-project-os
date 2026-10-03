@@ -1041,41 +1041,46 @@ Backup Rootへ確定
 
 ## 8.5 Restore Validation
 
+Step 3: Application Serviceの検証のみ実装。API/UIの追加、Restore実行、Migration実行は未着手。
+専用Temporary Directoryへ固定名DBだけを書き出し、Artifactは展開せず照合する。
+必要容量は検証DBと将来Working Area分を結果へ返す。空き容量GateはStep 4で実装する。
+旧形式の追加Metadata欠落は実データから補うが、過去Artifact Version欠落は拒否する。
+
 Restore対象は信頼済みDataではなく、Untrusted Inputとして扱う。
 
 Restore開始前にBackup Package全体を検証する。
 
 ### Manifest
 
-- [ ] Manifestが存在することを確認する
-- [ ] Manifest SchemaをValidationする
-- [ ] Backup Format Versionを検証する
-- [ ] Application / Schema Version互換性を検証する
-- [ ] Backup IDを検証する
-- [ ] Required Entryが存在することを確認する
+- [x] Manifestが存在することを確認する
+- [x] Manifest SchemaをValidationする
+- [x] Backup Format Versionを検証する
+- [x] Application / Schema Version互換性を検証する
+- [x] Backup IDを検証する
+- [x] Required Entryが存在することを確認する
 
 ### Database
 
-- [ ] Database Hashを検証する
-- [ ] SQLite Databaseとして有効であることを確認する
-- [ ] Database Integrity Checkを実行する
-- [ ] Schema Versionを検証する
+- [x] Database Hashを検証する
+- [x] SQLite Databaseとして有効であることを確認する
+- [x] Database Integrity Checkを実行する
+- [x] Schema Versionを検証する
 
 ### Artifact
 
-- [ ] Artifact Countを検証する
-- [ ] Artifact Sizeを検証する
-- [ ] Artifact SHA-256を検証する
-- [ ] Manifestと実File一覧の整合性を検証する
-- [ ] Missing Artifactを検出する
-- [ ] Unexpected Artifactを安全に処理する
+- [x] Artifact Countを検証する
+- [x] Artifact Sizeを検証する
+- [x] Artifact SHA-256を検証する
+- [x] Manifestと実File一覧の整合性を検証する
+- [x] Missing Artifactを検出する
+- [x] Unexpected Artifactを安全に処理する
 
 ### Resource
 
 - [ ] Restoreに必要なDisk Spaceを確認する
-- [ ] Restore展開後の総Size上限を確定する
-- [ ] Restore対象File Count上限を確定する
-- [ ] Resource Limit超過時はRestoreを開始しない
+- [x] Restore展開後の総Size上限を確定する
+- [x] Restore対象File Count上限を確定する
+- [x] Resource Limit超過時はRestoreを開始しない
 
 Validation失敗時はCurrent Dataを変更しない。
 
@@ -1085,22 +1090,22 @@ Validation失敗時はCurrent Dataを変更しない。
 
 Restore Archive / PackageによってApplication Storage外へFileを書き込めないようにする。
 
-- [ ] Archive Path Traversalを拒否する
+- [x] Archive Path Traversalを拒否する
   - `../`
   - `..\`
   - encoded traversal
-- [ ] Absolute Pathを拒否する
-- [ ] Windows Drive Pathを拒否する
-- [ ] UNC PathをArchive Entryとして許可しない
+- [x] Absolute Pathを拒否する
+- [x] Windows Drive Pathを拒否する
+- [x] UNC PathをArchive Entryとして許可しない
 - [ ] Restore Working Area外へ展開できないことを保証する
-- [ ] Archive内Symlinkの扱いを確定する
-- [ ] Archive内Hardlinkの扱いを確定する
-- [ ] Duplicate Entryを検出または安全に処理する
-- [ ] Case Collisionを安全に処理する
-- [ ] Archive Bomb対策を実装する
-- [ ] 異常なCompression Ratioを安全に処理する
-- [ ] Oversized Backupを拒否する
-- [ ] 過剰なFile Countを拒否する
+- [x] Archive内Symlinkの扱いを確定する
+- [x] Archive内Hardlinkの扱いを確定する
+- [x] Duplicate Entryを検出または安全に処理する
+- [x] Case Collisionを安全に処理する
+- [x] Archive Bomb対策を実装する
+- [x] 異常なCompression Ratioを安全に処理する
+- [x] Oversized Backupを拒否する
+- [x] 過剰なFile Countを拒否する
 
 ### Runtime Secret
 
@@ -1167,16 +1172,16 @@ Restoreは原則としてBackup時点へのRecoveryとして扱い、Merge Resto
 
 Backup / RestoreとSchema Migrationを安全に連携する。
 
-- [ ] Restore対象Schema Versionを判定する
-- [ ] Schema Migration必要性を判定する
+- [x] Restore対象Schema Versionを判定する
+- [x] Schema Migration必要性を判定する
 - [ ] Migration前Backupを必須化する
 - [ ] Backup Verify後にMigrationする
 - [ ] Migration失敗時に成功扱いしない
 - [ ] Migration後にDatabase Integrityを再確認する
 - [ ] Migration失敗時に旧状態へ戻す経路を確認する
 - [ ] Current Applicationより新しいUnsupported Schemaを開かない
-- [ ] Unsupported Backup Formatを拒否する
-- [ ] Unsupported Schema Errorを明確に返す
+- [x] Unsupported Backup Formatを拒否する
+- [x] Unsupported Schema Errorを明確に返す
 
 ---
 
@@ -1282,12 +1287,12 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 
 ### Manifest
 
-- [ ] Manifest Validation Test
-- [ ] Backup Format Version Test
-- [ ] Schema Version Test
-- [ ] Database Hash Test
-- [ ] Artifact Count Test
-- [ ] Artifact Hash Test
+- [x] Manifest Validation Test
+- [x] Backup Format Version Test
+- [x] Schema Version Test
+- [x] Database Hash Test
+- [x] Artifact Count Test
+- [x] Artifact Hash Test
 
 ### Restore
 
@@ -1296,7 +1301,7 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 - [ ] Existing Data Restore Test
 - [ ] Emergency Backup Test
 - [ ] Emergency Backup Failure Test
-- [ ] Restore Validation Failure Test
+- [x] Restore Validation Failure Test
 - [ ] Controlled Switch Test
 - [ ] Restore Failure時Current Data維持Test
 - [ ] Post-Restore Integrity Test
@@ -1305,18 +1310,18 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 
 - [ ] Old Supported Schema Restore Test
 - [ ] Migration Failure Test
-- [ ] Newer Unsupported Schema拒否Test
-- [ ] Unsupported Backup Format拒否Test
+- [x] Newer Unsupported Schema拒否Test
+- [x] Unsupported Backup Format拒否Test
 
 ### Security
 
-- [ ] Path Traversal拒否Test
-- [ ] Absolute Path拒否Test
-- [ ] UNC Archive Entry拒否Test
-- [ ] Symlink / Hardlink Test
-- [ ] Duplicate Entry Test
-- [ ] Archive Bomb / Expansion Limit Test
-- [ ] File Count Limit Test
+- [x] Path Traversal拒否Test
+- [x] Absolute Path拒否Test
+- [x] UNC Archive Entry拒否Test
+- [x] Symlink / Hardlink Test
+- [x] Duplicate Entry Test
+- [x] Archive Bomb / Expansion Limit Test
+- [x] File Count Limit Test
 - [ ] Runtime Secret非保存Test
 - [ ] Backup Root外Write拒否Test
 - [ ] Unauthorized Backup / Restore拒否Test
