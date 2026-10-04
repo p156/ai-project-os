@@ -659,6 +659,9 @@ Restart / Reload
 
 直接現在DBへ上書き開始しない。
 
+Step 4のCore、共通Operation Lock、Maintenance Lease、RollbackとCrash時の起動拒否は[Restore Core](phase8-restore-core.md)を参照。
+Restore APIとOwner Confirmationは未実装であり、既存Local HTTP Securityの入口やMCP Toolを追加しない。
+
 ---
 
 # 10.30 Malicious Backup

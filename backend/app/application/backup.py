@@ -7,16 +7,17 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import shutil
 import sqlite3
 import uuid
 import zipfile
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from app.domain.common import ConflictError, NotFoundError, StorageError
+from app.infrastructure.restore_gate import STATE_FILE, operation_lock
 
 FORMAT_VERSION = 1
 APPLICATION_VERSION = "0.1.0"
@@ -121,26 +122,32 @@ def _safe_artifact_path(root: Path, relative: str) -> Path:
 
 def create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> BackupResult:
     """Create a verified ZIP64/Store package from a consistent DB snapshot."""
+    try:
+        with operation_lock(backup_root):
+            if (database.parent.parent / "runtime" / STATE_FILE).exists():
+                raise BackupError("Application restart or manual recovery required.")
+            return _create_backup(database, artifacts_root, backup_root)
+    except ConflictError as exc:
+        raise BackupError(str(exc)) from exc
+
+
+def _create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> BackupResult:
+    """Internal builder; caller must already own the shared operation lock."""
     database = database.resolve()
     artifacts_root = artifacts_root.resolve()
     backup_root = backup_root.resolve()
     backup_id = f"backup-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}-{uuid.uuid4().hex[:12]}"
     working = backup_root / f".working-{backup_id}"
-    lock_path = backup_root / ".backup.lock"
     snapshot = working / "database.sqlite3"
     artifact_dir = working / "artifacts"
     backup_root.mkdir(parents=True, exist_ok=True)
     try:
-        lock_fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError as exc:
-        raise BackupError("another backup operation is already running") from exc
-    os.close(lock_fd)
-    working.mkdir(parents=True)
-    artifact_dir.mkdir()
-    try:
-        source = sqlite3.connect(database)
-        destination = sqlite3.connect(snapshot)
-        try:
+        working.mkdir(parents=True)
+        artifact_dir.mkdir()
+        with (
+            closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as source,
+            closing(sqlite3.connect(snapshot)) as destination,
+        ):
             source.backup(destination)
             destination.execute("PRAGMA integrity_check")
             if destination.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
@@ -155,9 +162,6 @@ def create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> Ba
             schema_version = destination.execute(
                 "SELECT version_num FROM alembic_version LIMIT 1"
             ).fetchone()
-        finally:
-            destination.close()
-            source.close()
 
         artifacts: list[dict[str, object]] = []
         for artifact_id, parent_id, version, file_name, storage_path, size, expected_hash in rows:
@@ -223,4 +227,3 @@ def create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> Ba
         raise
     finally:
         shutil.rmtree(working, ignore_errors=True)
-        lock_path.unlink(missing_ok=True)

@@ -1041,9 +1041,9 @@ Backup Rootへ確定
 
 ## 8.5 Restore Validation
 
-Step 3: Application Serviceの検証のみ実装。API/UIの追加、Restore実行、Migration実行は未着手。
+Step 3: Application Serviceの入力検証を実装。Step 4でRestore CoreとWorking DB限定Migrationを追加。Restore API / UIは未着手。
 専用Temporary Directoryへ固定名DBだけを書き出し、Artifactは展開せず照合する。
-必要容量は検証DBと将来Working Area分を結果へ返す。空き容量GateはStep 4で実装する。
+必要容量は検証DBとWorking Area分を結果へ返す。Step 4ではEmergency分を含む空き容量Gateを実装済み。
 旧形式の追加Metadata欠落は実データから補うが、過去Artifact Version欠落は拒否する。
 
 Restore対象は信頼済みDataではなく、Untrusted Inputとして扱う。
@@ -1077,7 +1077,7 @@ Restore開始前にBackup Package全体を検証する。
 
 ### Resource
 
-- [ ] Restoreに必要なDisk Spaceを確認する
+- [x] Restoreに必要なDisk Spaceを確認する
 - [x] Restore展開後の総Size上限を確定する
 - [x] Restore対象File Count上限を確定する
 - [x] Resource Limit超過時はRestoreを開始しない
@@ -1097,7 +1097,7 @@ Restore Archive / PackageによってApplication Storage外へFileを書き込�
 - [x] Absolute Pathを拒否する
 - [x] Windows Drive Pathを拒否する
 - [x] UNC PathをArchive Entryとして許可しない
-- [ ] Restore Working Area外へ展開できないことを保証する
+- [x] Restore Working Area外へ展開できないことを保証する
 - [x] Archive内Symlinkの扱いを確定する
 - [x] Archive内Hardlinkの扱いを確定する
 - [x] Duplicate Entryを検出または安全に処理する
@@ -1122,6 +1122,9 @@ Phase 7のSession Security Boundaryを維持する。
 ---
 
 ## 8.7 Restore Workflow
+
+Step 4のCoreを実装。[Restore Core](phase8-restore-core.md)を参照。
+Rollback不能時はManual Recoveryとして起動を拒否する。Restore API / UIとPhase 8 Gateは未完了。
 
 標準Restoreは現在状態を直接破壊せず、Working Areaで検証後にControlled Switchする。
 
@@ -1149,20 +1152,20 @@ Controlled Switch
 Post-Restore Check
 ```
 
-- [ ] Restore前にEmergency Backupを作成する
-- [ ] Emergency BackupをVerifyする
-- [ ] Emergency Backup失敗時は標準Restoreを中止する
-- [ ] Restore Working Areaを作成する
-- [ ] Current Dataへ直接展開しない
-- [ ] Working AreaへDatabaseをRestoreする
-- [ ] Working AreaへArtifactをRestoreする
-- [ ] Working Areaを検証する
-- [ ] Restore実行中の二重Restoreを拒否する
-- [ ] Controlled Switchを実装する
-- [ ] Post-Restore Checkを実行する
-- [ ] Restore成功後のみ新状態をCurrentとして扱う
-- [ ] Restore失敗時にCurrent Dataを維持する
-- [ ] Controlled Switch失敗時のRecovery経路を確認する
+- [x] Restore前にEmergency Backupを作成する
+- [x] Emergency BackupをVerifyする
+- [x] Emergency Backup失敗時は標準Restoreを中止する
+- [x] Restore Working Areaを作成する
+- [x] Current Dataへ直接展開しない
+- [x] Working AreaへDatabaseをRestoreする
+- [x] Working AreaへArtifactをRestoreする
+- [x] Working Areaを検証する
+- [x] Restore実行中の二重Restoreを拒否する
+- [x] Controlled Switchを実装する
+- [x] Post-Restore Checkを実行する
+- [x] Restore成功後のみ新状態をCurrentとして扱う
+- [x] 切替前失敗でCurrent Dataを維持し、切替中失敗はRollbackを試行する（Rollback不能時はManual Recovery）
+- [x] Controlled Switch失敗時のRecovery経路を確認する
 
 Restoreは原則としてBackup時点へのRecoveryとして扱い、Merge Restoreを推測で実装しない。
 
@@ -1171,6 +1174,9 @@ Restoreは原則としてBackup時点へのRecoveryとして扱い、Merge Resto
 ## 8.8 Migration連携
 
 Backup / RestoreとSchema Migrationを安全に連携する。
+
+Step 4のRestoreでは、Emergency Backup検証後にWorking DBだけを0005から0006へMigrationし、失敗時はCurrentを維持する。
+以下の一般Upgrade / Pre-Migration項目はLauncher全体の整備を含むため、完了扱いにしない。
 
 - [x] Restore対象Schema Versionを判定する
 - [x] Schema Migration必要性を判定する
@@ -1189,22 +1195,22 @@ Backup / RestoreとSchema Migrationを安全に連携する。
 
 ### Concurrency
 
-- [ ] Backup実行中の二重Backupを防止する
-- [ ] Restore実行中の二重Restoreを拒否する
-- [ ] BackupとRestoreの同時実行を拒否する
-- [ ] Backup / Restore中のArtifact Write競合Policyを確定する
-- [ ] Backup / Restore中のDatabase Write競合Policyを確定する
-- [ ] MigrationとBackup / Restoreの競合Policyを確定する
+- [x] Backup実行中の二重Backupを防止する
+- [x] Restore実行中の二重Restoreを拒否する
+- [x] BackupとRestoreの同時実行を拒否する
+- [x] Backup / Restore中のArtifact Write競合Policyを確定する
+- [x] Backup / Restore中のDatabase Write競合Policyを確定する
+- [x] MigrationとBackup / Restoreの競合Policyを確定する
 
 ### Audit
 
 - [ ] Backup開始のActivity記録要件を確定する
 - [ ] Backup成功のActivity記録要件を確定する
 - [ ] Backup失敗のActivity記録要件を確定する
-- [ ] Restore開始の監査方式を確定する
-- [ ] Restore成功の監査方式を確定する
-- [ ] Restore失敗の監査方式を確定する
-- [ ] RestoreによってDB内Activity自体が過去状態へ戻る場合の監査方式を確定する
+- [x] Restore開始の監査方式を確定する
+- [x] Restore成功の監査方式を確定する
+- [x] Restore失敗の監査方式を確定する
+- [x] RestoreによってDB内Activity自体が過去状態へ戻る場合の監査方式を確定する
 - [ ] SecretをAudit Logへ記録しない
 
 ---
@@ -1296,20 +1302,20 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 
 ### Restore
 
-- [ ] 正常Restore Test
+- [x] 正常Restore Test
 - [ ] Empty Environment Restore Test
-- [ ] Existing Data Restore Test
-- [ ] Emergency Backup Test
-- [ ] Emergency Backup Failure Test
+- [x] Existing Data Restore Test
+- [x] Emergency Backup Test
+- [x] Emergency Backup Failure Test
 - [x] Restore Validation Failure Test
-- [ ] Controlled Switch Test
-- [ ] Restore Failure時Current Data維持Test
-- [ ] Post-Restore Integrity Test
+- [x] Controlled Switch Test
+- [x] Restore Failure時Current Data維持Test
+- [x] Post-Restore Integrity Test
 
 ### Migration
 
-- [ ] Old Supported Schema Restore Test
-- [ ] Migration Failure Test
+- [x] Old Supported Schema Restore Test
+- [x] Migration Failure Test
 - [x] Newer Unsupported Schema拒否Test
 - [x] Unsupported Backup Format拒否Test
 
@@ -1325,8 +1331,8 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 - [ ] Runtime Secret非保存Test
 - [ ] Backup Root外Write拒否Test
 - [ ] Unauthorized Backup / Restore拒否Test
-- [ ] Restore Double Submit拒否Test
-- [ ] Concurrent Backup / Restore拒否Test
+- [x] Restore Double Submit拒否Test
+- [x] Concurrent Backup / Restore拒否Test
 - [ ] Error Information Leakage Test
 
 ### Regression

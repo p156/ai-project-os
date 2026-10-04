@@ -6,7 +6,40 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from app.domain.common import ConflictError
+from app.infrastructure.restore_gate import acquire_data_lease
+from app.paths import get_data_root
 from app.security.session import MAX_JSON_BODY_BYTES, allowed_hosts, token_matches, valid_origin
+
+
+class RestoreMaintenanceMiddleware:
+    """Hold the HTTP lease through response streaming, including file downloads."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith("/api/v1"):
+            return await self.app(scope, receive, send)
+        try:
+            lease = acquire_data_lease(get_data_root())
+        except ConflictError as exc:
+            state = scope.get("state", {})
+            response = JSONResponse(
+                status_code=409,
+                content={
+                    "error": {
+                        "code": "CONFLICT",
+                        "message": str(exc),
+                        "request_id": state.get("request_id"),
+                    }
+                },
+            )
+            return await response(scope, receive, send)
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            lease.close()
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):

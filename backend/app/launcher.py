@@ -3,13 +3,14 @@ from __future__ import annotations
 import argparse
 import threading
 import webbrowser
-from pathlib import Path
 
 from alembic import command
-from alembic.config import Config
 
+from app.application.restore import check_restore_startup
 from app.browser import open_when_ready
-from app.paths import ensure_app_paths
+from app.infrastructure.migrations import migration_config
+from app.logging_config import configure_logging
+from app.paths import ensure_app_paths, get_data_root
 from app.server import LocalServer
 from app.single_instance import SingleInstance
 from app.tray import TrayController
@@ -30,9 +31,7 @@ def base_url_for_port(port: int) -> str:
 
 def upgrade_database() -> None:
     """Bring an existing local database to the application's current schema."""
-    backend_root = Path(__file__).resolve().parents[1]
-    config = Config(str(backend_root / "alembic.ini"))
-    config.set_main_option("script_location", str(backend_root / "migrations"))
+    config = migration_config()
     command.upgrade(config, "head")
 
 
@@ -54,16 +53,18 @@ def main() -> None:
     if args.host not in {"127.0.0.1", "localhost"}:
         raise SystemExit("Refusing non-loopback bind in the local MVP.")
 
-    ensure_app_paths()
     base_url = base_url_for_port(args.port)
     instance = SingleInstance()
 
     if not acquire_or_focus(instance, base_url):
         return
 
-    upgrade_database()
-    server = LocalServer("127.0.0.1", args.port)
     try:
+        check_restore_startup(get_data_root())
+        paths = ensure_app_paths()
+        configure_logging(paths.logs)
+        upgrade_database()
+        server = LocalServer("127.0.0.1", args.port)
         if not args.no_browser:
             threading.Thread(
                 target=open_when_ready,

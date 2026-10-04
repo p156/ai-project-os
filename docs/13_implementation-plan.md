@@ -1089,11 +1089,16 @@ Step 3のApplication Service・Archive Security・Current Data非変更Testを�
 
 Restore前にCurrent StateをBackupする。
 
+Step 4で準備前と切替直前のEmergency Packageを作成し、検証後もbackups/emergencyへ保持する。
+
 ---
 
 ## Task 8.8 Controlled Restore
 
 Working Areaで検証後に切り替える。
+
+Step 4でCoreと失敗注入Testを実装。[Restore Core](phase8-restore-core.md)を参照。
+Restore API、UI、Owner Confirmation、自動Restartは後続Step。Phase 8全体の完了条件は未達。
 
 ---
 

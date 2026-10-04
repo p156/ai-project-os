@@ -16,7 +16,7 @@ from zipfile import BadZipFile, ZipFile
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 
-from app.application.backup import APPLICATION_VERSION, FORMAT_VERSION
+from app.application.backup import APPLICATION_VERSION, FORMAT_VERSION, _safe_artifact_path, _sha256
 from app.infrastructure.backup_archive import (
     InvalidBackup,
     ValidationLimits,
@@ -195,6 +195,26 @@ class RestoreValidationService:
         ):
             return ValidationResult(errors=("INVALID_PACKAGE",))
 
+    def verify_materialized(self, database: Path, artifacts: Path, *, allow_orphans=False) -> None:
+        """Full verification reused before and after Controlled Switch; raises fixed codes."""
+        require(database.is_file() and not database.is_symlink(), "MISSING_ENTRY")
+        require(artifacts.is_dir() and not artifacts.is_symlink(), "SPECIAL_ENTRY")
+        revision = self.scripts.get_current_head()
+        rows = self._database(database, revision)
+        expected, folded = set(), set()
+        for _, _, _, _, storage_path, size, digest in rows:
+            key = safe_name(storage_path)
+            require(key not in folded, "CASE_COLLISION")
+            folded.add(key)
+            file = _safe_artifact_path(artifacts, storage_path)
+            require(file.is_file() and not file.is_symlink(), "MISSING_ENTRY")
+            require(file.stat().st_size == size, "ARTIFACT_SIZE_MISMATCH")
+            require(_sha256(file) == digest, "ARTIFACT_HASH_MISMATCH")
+            expected.add(file)
+        actual = {p.resolve() for p in artifacts.rglob("*") if p.is_file()}
+        require(expected <= actual if allow_orphans else actual == expected, "UNEXPECTED_ENTRY")
+        require(not any(p.is_symlink() for p in artifacts.rglob("*")), "SPECIAL_ENTRY")
+
     def _validate(self, package: Path) -> ValidationResult:
         with package.open("rb") as stream:
             preflight(stream, self.limits)
@@ -281,6 +301,14 @@ class RestoreValidationService:
             connection.execute("PRAGMA trusted_schema=OFF")
             connection.execute("PRAGMA query_only=ON")
             connection.set_progress_handler(lambda: time.monotonic() > deadline, 1000)
+            if revision == self.scripts.get_current_head():
+                from app.infrastructure.models import Base
+
+                for table in Base.metadata.sorted_tables:
+                    columns = {
+                        r[1] for r in connection.execute(f'PRAGMA table_info("{table.name}")')
+                    }
+                    require(columns == set(table.columns.keys()), "DATABASE_SCHEMA")
             require(
                 connection.execute("PRAGMA integrity_check").fetchmany(2) == [("ok",)],
                 "DATABASE_INTEGRITY",

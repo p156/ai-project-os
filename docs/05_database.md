@@ -774,6 +774,10 @@ DecisionRepository
 Phase 8 Step 3では検証専用DBをread-onlyで開き、Current DBへ接続もMigrationも行わない。
 Revision Graph互換性とArtifact三者整合の実装詳細は[Restore Validation](phase8-restore-validation.md)を参照。
 
+Step 4は[Restore Core](phase8-restore-core.md)としてWorking DBだけをMigrationし、検証後にdata Directory全体をControlled Switchする。
+SQLAlchemy Current Connectionは跨Process LeaseとNullPoolで管理し、Markerのある間は新規接続を拒否する。
+新TableとMigration 0007は追加しない。
+
 標準例：
 
 ```text

@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.infrastructure.restore_gate import acquire_data_lease
+
 
 @dataclass(frozen=True, slots=True)
 class AppPaths:
@@ -44,14 +46,18 @@ def ensure_app_paths(root: Path | None = None) -> AppPaths:
         temp=base / "temp",
         runtime=base / "runtime",
     )
-    for path in (
-        paths.root,
-        paths.data,
-        paths.artifacts,
-        paths.backups,
-        paths.logs,
-        paths.temp,
-        paths.runtime,
-    ):
-        path.mkdir(parents=True, exist_ok=True)
+    lease = acquire_data_lease(base)
+    try:
+        for path in (
+            paths.root,
+            paths.data,
+            paths.artifacts,
+            paths.backups,
+            paths.logs,
+            paths.temp,
+            paths.runtime,
+        ):
+            path.mkdir(parents=True, exist_ok=True)
+    finally:
+        lease.close()
     return paths
