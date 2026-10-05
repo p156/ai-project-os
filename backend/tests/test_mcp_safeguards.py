@@ -51,5 +51,10 @@ def test_protected_tools_are_not_exposed():
             "delete_project",
             "execute_sql",
             "read_file",
+            "restore_backup",
+            "request_restore",
+            "create_backup",
+            "backup_import",
+            "import_backup",
         }
     )

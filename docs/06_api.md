@@ -904,6 +904,9 @@ Coreの再Validationを省略せず、Workingの専用コピーでReview時のHa
 INSUFFICIENT_SPACE、EMERGENCY_BACKUP_FAILED、MIGRATION_FAILED、FINAL_VERIFICATION_FAILED、
 SWITCH_FAILED、RECOVERY_REQUIRED、RESTORE_FAILED。
 Bearer Token、Host、Origin、Request IDの既存/api/v1 Security Boundaryを通る。
+Step 6の最終AcceptanceでこれらのEndpointを実Launcher / Browserから利用し、再起動後の復元データを確認した。
+Endpoint追加、MCP Tool追加、任意Archive Importは行わない。
+検証結果は[Phase 8 Final Gate](phase8-backup-restore.md)を参照。
 
 ---
 

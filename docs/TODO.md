@@ -823,7 +823,7 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 - [x] 起動ごとのRandom Session Token、URL fragment bootstrap、Origin/Host/Loopback検証を実ランタイムへ適用する
 - [x] Approval UIとSecurity Gateの実ブラウザ検証を完了する
 
-> **判定 (2026-09-28): Phase 7 COMPLETE.** Approval / Protected Write、Local HTTP Security、Resource Limits、Approval UI、MCP Security Boundaryを実装し、pytest、Ruff、Frontend構文検査、MCP stdio、実ブラウザのToken bootstrap / reload / 未認証 / 改変Token拒否を確認済み。Phase 8以降は未着手。
+> **当時の判定 (2026-09-28): Phase 7 COMPLETE.** Approval / Protected Write、Local HTTP Security、Resource Limits、Approval UI、MCP Security Boundaryを実装し、pytest、Ruff、Frontend構文検査、MCP stdio、実ブラウザのToken bootstrap / reload / 未認証 / 改変Token拒否を確認済み。この時点ではPhase 8以降は未着手。現在のPhase 8判定は後掲のFinal Gateを参照。
 
 ## 7.1 Approval Domain
 
@@ -913,7 +913,14 @@ Phase 5実装時に「ついで」に先行実装しないこと。
 
 ---
 
-# Phase 8 — Backup / Recovery
+# Phase 8 — Backup / Recovery COMPLETE
+
+2026-10-06: Step 6 Final Gateを通過。
+250 MiB実測、6地点の外部Process強制終了と安全な起動拒否、実Launcher再起動を含むBrowser E2Eを確認した。
+Backend 207 passed、Frontend 22 passed、MCP safeguards 4 passed。
+最終仕様、証跡と未保証事項は[Phase 8 Final Gate](phase8-backup-restore.md)を参照。
+物理電源断の耐久性保証、一般UpgradeのPre-Migration Backup、永続的な失敗Backup履歴と追加Activity監査は未実装であり、完了扱いにしない。
+今回の完了範囲はLocal Backup / Owner Restoreと、Restore時のWorking DB限定Migrationである。
 
 ## 目的
 
@@ -949,14 +956,14 @@ Backup / Restoreでは以下を最優先する。
 - [x] Artifact Sizeを検証する
 - [x] Artifact SHA-256を検証する
 - [x] Database Metadataに存在するArtifact Fileが実際に存在することを確認する
-- [ ] Backup対象外のOrphan Fileを誤ってBackupへ混入させない
+- [x] Backup対象外のOrphan Fileを誤ってBackupへ混入させない
 
 ### Snapshot Consistency
 
-- [ ] DatabaseとArtifact Storageの整合したSnapshotを取得する方式を確定する
-- [ ] Backup中のArtifact Upload / Version追加との競合Policyを確定する
-- [ ] Backup中のDatabase Writeとの競合Policyを確定する
-- [ ] Backup中にSnapshot整合性が崩れた場合はBackupを成功扱いしない
+- [x] DatabaseとArtifact Storageの整合したSnapshotを取得する方式を確定する
+- [x] Backup中のArtifact Upload / Version追加との競合Policyを確定する
+- [x] Backup中のDatabase Writeとの競合Policyを確定する
+- [x] Backup中にSnapshot整合性が崩れた場合はBackupを成功扱いしない
 
 ---
 
@@ -967,7 +974,7 @@ Backup PackageにManifestを含める。
 - [x] Backup Format Versionを保存する
 - [x] Backup IDを保存する
 - [x] Created Atを保存する
-- [ ] Application Versionを保存する
+- [x] Application Versionを保存する
 - [x] Schema Versionを保存する
 - [x] Database Hashを保存する
 - [x] Artifact Countを保存する
@@ -975,7 +982,7 @@ Backup PackageにManifestを含める。
 - [x] Artifact Sizeを保存する
 - [x] Artifact SHA-256を保存する
 - [x] Recovery Settingsを保存する
-- [ ] Backup PackageのRequired Entryを定義する
+- [x] Backup PackageのRequired Entryを定義する
 
 Manifest自体をRestore時の唯一の信頼源とはせず、実Fileとの再検証を行う。
 
@@ -1004,19 +1011,22 @@ Backup Rootへ確定
 ```
 
 - [x] Backup Working Directoryを作成する
-- [ ] Backup ID単位で作業領域を分離する
+- [x] Backup ID単位で作業領域を分離する
 - [x] 完成前Packageを正常Backupとして登録しない
 - [x] Database Verificationを実行する
 - [x] Artifact Verificationを実行する
 - [x] Manifest Verificationを実行する
 - [x] Final Verificationを実行する
 - [x] 成功後にBackup Rootへ移動する
-- [ ] 成功状態を記録する
+- [x] 成功状態を記録する
 - [ ] FAILED状態を記録する
 - [ ] Failure Reasonを保持する
 - [ ] 異常終了後のWorking Directoryを検出する
 - [x] 不完全Working DirectoryをCleanupできるようにする
-- [ ] Backup失敗によってCurrent Dataを変更しない
+- [x] Backup失敗によってCurrent Dataを変更しない
+
+FAILED履歴とFailure Reasonの永続保存はFuture Improvement。
+失敗は既存Error Contractで応答し、不完全PackageとWorking Areaを正常一覧へ出さない。
 
 ---
 
@@ -1031,8 +1041,8 @@ Backup Rootへ確定
 - [x] Statusを表示する
 - [x] Verification Resultを表示する
 - [x] Backup Sizeを表示する
-- [ ] Failure Reasonを表示する
-- [ ] Progressを表示する
+- [x] 作成失敗の安全なError / Request IDを表示する（永続失敗履歴は未実装）
+- [x] Creating backup状態を表示する（割合Progressは実装しない）
 - [x] 正確に算出不能な偽百分率を表示しない
 - [x] Backup実行中の二重実行を防止する
 - [x] Backup成功と失敗を明確に区別する
@@ -1111,11 +1121,11 @@ Restore Archive / PackageによってApplication Storage外へFileを書き込�
 
 以下をBackup / Restore対象へ含めない。
 
-- [ ] Session TokenをBackupしない
-- [ ] Session TokenをRestoreしない
-- [ ] Runtime-only SecretをBackupしない
-- [ ] Environment Variable由来SecretをBackupへ書き出さない
-- [ ] Backup ManifestへSecretを記録しない
+- [x] Session TokenをBackupしない
+- [x] Session TokenをRestoreしない
+- [x] Runtime-only SecretをBackupしない
+- [x] Environment Variable由来SecretをBackupへ書き出さない
+- [x] Backup ManifestへSecretを記録しない
 
 Phase 7のSession Security Boundaryを維持する。
 
@@ -1124,7 +1134,7 @@ Phase 7のSession Security Boundaryを維持する。
 ## 8.7 Restore Workflow
 
 Step 4のCoreを実装。[Restore Core](phase8-restore-core.md)を参照。
-Rollback不能時はManual Recoveryとして起動を拒否する。Step 5でRestore API / UIを追加。Phase 8 Gateは未完了。
+Rollback不能時はManual Recoveryとして起動を拒否する。Step 5でRestore API / UIを追加し、Step 6でFinal Gateを確認した。
 
 標準Restoreは現在状態を直接破壊せず、Working Areaで検証後にControlled Switchする。
 
@@ -1254,7 +1264,8 @@ Ruff check / format、diff check、JavaScript Syntaxを確認済み。
 隔離した実BrowserでINVALID拒否、Review、Keyboard同意、Restore、2つのEmergency ID、Restart待ちを確認済み。
 390pxの横OverflowがないこととFocus表示を確認し、Recovery応答の模擬表示は実Restore検証と区別して確認した。
 詳細は[Owner Restore](phase8-restore-owner-ui.md)を参照。
-実電源断、250 MiB実測、最終Browser Acceptance、Phase 8 Full GateはStep 6へ残す。
+Step 6で250 MiB実測、6地点のProcess強制終了、再起動後の復元データと新Sessionを含む最終Browser Acceptanceを確認した。
+物理電源断の耐久性保証とは区別する。
 
 ---
 
@@ -1289,16 +1300,16 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 
 ### Backup
 
-- [ ] SQLite Snapshot Test
-- [ ] 稼働中DB単純Copyを使用しないことを確認する
-- [ ] Database Integrity Test
-- [ ] Artifact Copy Test
-- [ ] Artifact Size Test
-- [ ] Artifact SHA-256 Test
-- [ ] Missing Artifact Test
-- [ ] Snapshot Consistency Test
-- [ ] Backup Failure Cleanup Test
-- [ ] Incomplete Backupを正常扱いしないTest
+- [x] SQLite Snapshot Test
+- [x] 稼働中DB単純Copyを使用しないことを確認する
+- [x] Database Integrity Test
+- [x] Artifact Copy Test
+- [x] Artifact Size Test
+- [x] Artifact SHA-256 Test
+- [x] Missing Artifact Test
+- [x] Snapshot Consistency Test
+- [x] Backup Failure Cleanup Test
+- [x] Incomplete Backupを正常扱いしないTest
 
 ### Manifest
 
@@ -1312,7 +1323,7 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 ### Restore
 
 - [x] 正常Restore Test
-- [ ] Empty Environment Restore Test
+- [x] Empty Environment Restore Test
 - [x] Existing Data Restore Test
 - [x] Emergency Backup Test
 - [x] Emergency Backup Failure Test
@@ -1337,8 +1348,8 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 - [x] Duplicate Entry Test
 - [x] Archive Bomb / Expansion Limit Test
 - [x] File Count Limit Test
-- [ ] Runtime Secret非保存Test
-- [ ] Backup Root外Write拒否Test
+- [x] Runtime Secret非保存Test
+- [x] Backup Root外Write拒否Test
 - [x] Unauthorized Backup / Restore拒否Test
 - [x] Restore Double Submit拒否Test
 - [x] Concurrent Backup / Restore拒否Test
@@ -1352,7 +1363,7 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 - [x] MCP safeguards Regression
 - [x] Migration Regression
 - [x] Frontend Syntax Check
-- [ ] Browser E2E
+- [x] Browser E2E
 
 ---
 
@@ -1362,42 +1373,46 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 
 ## Backup
 
-- [ ] Full Backupを作成できる
-- [ ] SQLite Snapshotが整合している
-- [ ] DatabaseとArtifactのSnapshot整合性が保証される
+- [x] Full Backupを作成できる
+- [x] SQLite Snapshotが整合している
+- [x] DatabaseとArtifactのSnapshot整合性が保証される
 - [x] Backup Verificationが通る
-- [ ] 不完全Backupを正常Backupとして扱わない
+- [x] 不完全Backupを正常Backupとして扱わない
 
 ## Restore
 
-- [ ] 検証済みBackupを別の空環境へRestoreできる
-- [ ] Project Dataが一致する
-- [ ] Artifact Countが一致する
-- [ ] Artifact Hashが一致する
-- [ ] Restore後Database Integrityが正常である
-- [ ] Restore失敗時に元Current Dataを保持できる
-- [ ] Emergency Backupが機能する
+- [x] 検証済みBackupを別の空環境へRestoreできる
+- [x] Project Dataが一致する
+- [x] Artifact Countが一致する
+- [x] Artifact Hashが一致する
+- [x] Restore後Database Integrityが正常である
+- [x] Restore失敗時に元Current Dataを保持できる（Rollback不能時は保持情報を残して起動拒否）
+- [x] Emergency Backupが機能する
 
 ## Migration
 
-- [ ] Migration前Backupが機能する
-- [ ] Supported旧Schemaを安全に扱える
-- [ ] Unsupported Newer Schemaを拒否できる
+- [x] Restore Working DBのMigration前に検証済みEmergency Backupが機能する
+- [x] Supported旧Schemaを安全に扱える
+- [x] Unsupported Newer Schemaを拒否できる
+
+一般Launcher UpgradeのPre-Migration Backup統合は8.8の未完了項目として残す。
 
 ## Security
 
-- [ ] 悪意あるRestore入力からStorage / Working Root外へ書き込めない
-- [ ] Archive Resource Limitを迂回できない
-- [ ] Runtime SecretがBackup / Restoreされない
-- [ ] Unauthorized Restoreを実行できない
-- [ ] Phase 7 Security Boundaryが維持される
+- [x] 悪意あるRestore入力からStorage / Working Root外へ書き込めない
+- [x] Archive Resource Limitを迂回できない
+- [x] Runtime SecretがBackup / Restoreされない
+- [x] Unauthorized Restoreを実行できない
+- [x] Phase 7 Security Boundaryが維持される
 
 ## Verification
 
-- [ ] Backup / Restore Security Testが通る
-- [ ] Full Regressionが通る
-- [ ] Browser E2Eが通る
-- [ ] Documentationと実装が一致する
+- [x] Backup / Restore Security Testが通る
+- [x] Full Regressionが通る
+- [x] Browser E2Eが通る
+- [x] Documentationと実装が一致する
+- [x] 250 MiB ArtifactをStreamでBackup / Validate / Restoreできる
+- [x] Controlled Switch中の6地点でProcessを強制終了し、危険な再起動を拒否する
 
 ---
 

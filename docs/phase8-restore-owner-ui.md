@@ -56,4 +56,6 @@ pytestにも同じTestの実行を含める。
 
 MCP、Approval Domain、Migration 0007、NAS、Import、Retentionは変更しない。
 Application Log監査を維持し、Project Scopeを偽装したActivityは追加しない。
-実電源断、250 MiB実測、最終Browser Acceptance、Phase 8 Full GateはStep 6の未実施項目である。
+Step 6で250 MiB実測、6地点のProcess強制終了、実Launcher再起動を含む最終Browser Acceptanceを実施した。
+実電源断の耐久性までは保証しない。
+最終結果と再現手順は[Phase 8 Final Gate](phase8-backup-restore.md)を参照。

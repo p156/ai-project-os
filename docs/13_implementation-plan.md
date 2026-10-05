@@ -1068,14 +1068,15 @@ Database / ArtifactのSHA-256を検証する。
 
 ## Task 8.5 Pre-Migration Backup
 
-Migration処理へ統合する。
+Restoreでは検証済みEmergency Backupを作成してからWorking DBだけをMigrationする。
+一般Launcher UpgradeへのPre-Migration Backup統合は未実装としてUpgrade工程へ残す。
 
 ---
 
 ## Task 8.6 Restore Validation
 
 Step 3のApplication Service・Archive Security・Current Data非変更Testを実装。
-実装詳細は[Restore Validation](phase8-restore-validation.md)を参照。Restore実行は後続Step。
+実装詳細は[Restore Validation](phase8-restore-validation.md)を参照。Step 4 CoreとStep 5 Owner APIから利用する。
 
 - Format
 - Schema
@@ -1100,7 +1101,8 @@ Working Areaで検証後に切り替える。
 Step 4でCoreと失敗注入Testを実装。[Restore Core](phase8-restore-core.md)を参照。
 Step 5でRestore API、Review、Owner Confirmation、Restart / Recovery Blocking UIを追加。
 自動Restartは提供しない。
-実電源断、250 MiB実測、最終Browser AcceptanceとPhase 8 Full GateはStep 6へ残す。
+Step 6で250 MiB実測、6地点のProcess強制終了、実Launcher再起動を含むBrowser E2Eを確認した。
+実電源断耐久性の完全保証は対象外であり、証跡は[Final Gate](phase8-backup-restore.md)へ整理する。
 
 ---
 

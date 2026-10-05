@@ -777,6 +777,9 @@ Revision Graph互換性とArtifact三者整合の実装詳細は[Restore Validat
 Step 4は[Restore Core](phase8-restore-core.md)としてWorking DBだけをMigrationし、検証後にdata Directory全体をControlled Switchする。
 SQLAlchemy Current Connectionは跨Process LeaseとNullPoolで管理し、Markerのある間は新規接続を拒否する。
 新TableとMigration 0007は追加しない。
+Step 6でFresh DBから0006までのMigration、別の空DB環境へのRestore、全Domain TableとArtifact全Versionの復元を確認した。
+一般Launcher Upgrade時のPre-Migration Backupは未実装であり、RestoreのWorking DB限定Migrationと区別する。
+最終検証は[Phase 8 Final Gate](phase8-backup-restore.md)を参照。
 
 標準例：
 

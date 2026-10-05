@@ -651,10 +651,10 @@ Restore to Temporary Location
 Integrity Check
       │
       ▼
-Atomic / Controlled Switch
+Controlled / Recoverable Switch
       │
       ▼
-Restart / Reload
+Application Restart Required
 ```
 
 直接現在DBへ上書き開始しない。
@@ -664,6 +664,8 @@ Step 5のValidation APIとRestore APIは既存Local HTTP Securityを通す。
 認証済みOwnerはReview後の明示同意と期限付きの一回限りTokenで実行する。
 Tokenは検証済みPackageのHashに結び付き、Coreの専用コピーで再照合する。
 MCP Tool、任意Archive Path、Import入口は追加しない。
+Step 6のProcess強制終了試験と再起動後のSession検証は[Final Gate](phase8-backup-restore.md)を参照。
+DBとArtifactの切替は単一Atomic Operationではなく、電源断耐久性の完全保証でもない。
 
 ---
 

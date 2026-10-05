@@ -60,7 +60,7 @@ DBはSize / SHA-256、SQLite open、integrity_check、foreign_key_check、実Ale
 Manifest / Snapshot DB artifact_versions / Archiveの全VersionのID・Path・Version・Size・Hashを照合する。
 Artifact Count / Total Sizeを再算出し、current_versionの存在とArtifact親参照も確認する。
 
-## Result / Next Step
+## Result / Integration
 
 Resultは`ValidationResult`：status、backup_id、format_version、schema_version、
 requires_migration、database_valid、artifacts_valid、artifact_count、artifact_total_size、
@@ -68,9 +68,10 @@ total_size、validation_space_required、restore_space_required、errors。
 StatusはVALID / VALID_REQUIRES_MIGRATION / INVALID。errorsには固定Codeのみを返す。
 File Pathや例外文字列は返さない。不正Packageは保守的にINVALIDとする。
 必要容量はDBの検証コピーと将来Working AreaのDB + Artifact分。Emergency Backup容量は未算入。
-空き容量判定はRestoreの配置・Emergency Backupが確定するStep 4でGate化する。
+空き容量判定はStep 4 Coreの初期準備とCritical SectionでGate化している。
 
-今回はAPI / UI / MCPに新しい入口を追加しない。
+Step 3単体ではAPI / UIの入口を追加せず、Step 5のOwner API / UIが本Serviceを再利用する。
+MCPにはBackup / Restoreの入口を追加しない。
 Step 2のPASSED表示はBackup作成時のVerificationであり、本ServiceのRestore可否を意味しない。
 Step 4はEmergency Backup → Working Area → 検証 → 必要なMigration → Controlled Switch → restart。
 検証結果だけで後続の実行時検証を省略せず、切り替え直前にPackageを再検証する。

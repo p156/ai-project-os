@@ -124,6 +124,8 @@ Project Scopeに依存するRESTORE_COMPLETED Activityは追加しない。
 Validation、容量、Emergency、Working書込み、Migration、Final Verification、四つのrename、Post-Switch、Rollbackの失敗を注入する。
 各rename直後のCrash相当では、次回起動が中途半端なCurrentを正常扱いしないことを確認する。
 別ProcessのConnection Lease、準備中の通常書込み、Critical SectionのHTTP拒否、旧Cached Engine拒否も検証する。
-実際のPower Lossや250 MiB Artifactの実測試験は実施していない。
+Step 6で250 MiB Artifactを実測し、6地点で外部からProcessを強制終了してLauncherの起動拒否を確認した。
+実際のPower LossとStorage Cacheの永続性は未検証であり、Process強制終了の証跡と区別する。
+最終結果は[Phase 8 Final Gate](phase8-backup-restore.md)を参照。
 File処理は1 MiBのStream CopyとStream Hashを用い、Artifact全体のMemory読込みは行わない。
 Testはautouse FixtureでApplication Rootを隔離し、HTTP Maintenance ProbeとMCP subprocessがOwnerの実Dataへアクセスしないようにする。
