@@ -36,6 +36,7 @@ class RestoreMaintenanceMiddleware:
                 },
             )
             return await response(scope, receive, send)
+        scope.setdefault("state", {})["restore_request_lease"] = lease
         try:
             await self.app(scope, receive, send)
         finally:

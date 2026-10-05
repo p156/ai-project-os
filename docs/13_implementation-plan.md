@@ -1098,7 +1098,9 @@ Step 4で準備前と切替直前のEmergency Packageを作成し、検証後も
 Working Areaで検証後に切り替える。
 
 Step 4でCoreと失敗注入Testを実装。[Restore Core](phase8-restore-core.md)を参照。
-Restore API、UI、Owner Confirmation、自動Restartは後続Step。Phase 8全体の完了条件は未達。
+Step 5でRestore API、Review、Owner Confirmation、Restart / Recovery Blocking UIを追加。
+自動Restartは提供しない。
+実電源断、250 MiB実測、最終Browser AcceptanceとPhase 8 Full GateはStep 6へ残す。
 
 ---
 

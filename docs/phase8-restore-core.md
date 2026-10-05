@@ -3,9 +3,12 @@
 `RestoreService(paths).restore(package)` が復元を統括する。
 返却値は `RestoreResult(status, code, restart_required, manual_recovery_required, emergency_backup_ids)`。
 失敗理由は固定コードだけを返し、例外本文、絶対パス、Secretを含めない。
-Restore API、Owner Confirmation、Restore UI、自動RestartはStep 5へ残す。
+Step 5でRestore API、Owner Confirmation、Restore UIを追加した。
+自動Restartは提供せず、完了後はアプリを終了して再起動する。
 MCPの入口とApplication DB Schemaは変更しない。
-既存Manifestの `recovery.restore_supported=false` はAPI / UI未提供のまま維持し、Coreの入力互換性判定をこのFlagへ依存させない。
+既存Manifestの `recovery.restore_supported=false` はFormat 1の歴史的Fieldとして維持する。
+実行可否はこのFieldではなく最新Validation Resultで判定する。
+既存Packageの互換性を保つため、Format変更は行わない。
 
 ## 準備と容量確認
 
@@ -53,7 +56,8 @@ Maintenance中の認証済み `/api/v1` は既存Error Contractの409 CONFLICT�
 SQLAlchemyはNullPoolを使用して、別プロセスのIdle ConnectionによるWindows File Handle残留を避ける。
 新規接続はMarkerとData Generationを確認するため、Cached Session Factoryも迂回できない。
 切替直前には登録済みCurrent Engineもdisposeする。
-将来のRestore APIは、自身のRequest LeaseをDrain待ちに含めない明示的な実行設計が必要であり、Step 4では入口を追加しない。
+Step 5のRestore APIでは認証、Confirmation、Review照合を通した当該Requestだけが自身のLeaseを解放する。
+他RequestとDB ConnectionのLeaseはDrainに含める。
 
 ## Emergency Backupの保持
 
@@ -111,7 +115,8 @@ Manual Recovery時はLauncherとMCP Processを停止し、Current、Working、Ro
 Markerや残存Lockだけを削除して正常起動させる手順は推奨しない。
 判定が不明ならデータを保持して起動拒否を継続し、検証済みEmergencyからの手動復旧へ進む。
 LogへRESTORE_STARTED、RESTORE_FAILED、RESTORE_COMPLETEDをOperation IDと固定Codeで記録する。
-Project Scopeに依存するRESTORE_COMPLETED Activityの追加はStep 5へ残す。
+Project Scopeに依存するRESTORE_COMPLETED Activityは追加しない。
+架空のProjectへ紐付けず、Application Logによる監査を維持する。
 
 ## 検証範囲
 

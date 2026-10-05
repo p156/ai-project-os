@@ -660,7 +660,10 @@ Restart / Reload
 直接現在DBへ上書き開始しない。
 
 Step 4のCore、共通Operation Lock、Maintenance Lease、RollbackとCrash時の起動拒否は[Restore Core](phase8-restore-core.md)を参照。
-Restore APIとOwner Confirmationは未実装であり、既存Local HTTP Securityの入口やMCP Toolを追加しない。
+Step 5のValidation APIとRestore APIは既存Local HTTP Securityを通す。
+認証済みOwnerはReview後の明示同意と期限付きの一回限りTokenで実行する。
+Tokenは検証済みPackageのHashに結び付き、Coreの専用コピーで再照合する。
+MCP Tool、任意Archive Path、Import入口は追加しない。
 
 ---
 

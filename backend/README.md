@@ -37,6 +37,15 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ## Test
 
+Frontend DOM Testもpytestで実行します。
+Node.jsを用意し、初回は次を実行してください。
+
+```powershell
+cd ../frontend
+npm ci
+cd ../backend
+```
+
 ```powershell
 pytest
 ```

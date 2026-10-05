@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
-from app.application.backup import _create_backup
+from app.application.backup import _create_backup, _sha256
 from app.application.restore_validation import RestoreValidationService
 from app.domain.common import ConflictError
 from app.infrastructure import restore_files as files
@@ -41,11 +41,13 @@ class RestoreService:
         self.validator = validator or RestoreValidationService(paths.temp / "validation")
         self.drain_timeout = drain_timeout
 
-    def restore(self, package: Path) -> RestoreResult:
+    def restore(
+        self, package: Path, *, expected_package_sha256: str | None = None
+    ) -> RestoreResult:
         try:
             with operation_lock(self.paths.backups):
                 require(not self.marker.exists(), "RESTART_OR_MANUAL_RECOVERY_REQUIRED")
-                return self._restore(package)
+                return self._restore(package, expected_package_sha256)
         except ConflictError:
             return RestoreResult("FAILED", "OPERATION_BUSY")
         except InvalidBackup as exc:
@@ -72,7 +74,7 @@ class RestoreService:
         )
         return result.backup_id
 
-    def _restore(self, package):
+    def _restore(self, package, expected_package_sha256=None):
         work, moved, backups = None, [], []
         critical = False
         operation_id = uuid4().hex
@@ -101,6 +103,9 @@ class RestoreService:
                 frozen,
                 self.validator.limits.total_size + self.validator.limits.central_directory_size,
             )
+            # Bind execution to the exact package reviewed by the owner, not its filename.
+            if expected_package_sha256 is not None:
+                require(_sha256(frozen) == expected_package_sha256, "BACKUP_CHANGED")
             checked = self.validator.validate(frozen)
             require(checked.status in {"VALID", "VALID_REQUIRES_MIGRATION"}, "VALIDATION_FAILED")
             files.disk_gate(self.paths, checked.restore_space_required, 0)

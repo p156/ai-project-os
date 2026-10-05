@@ -1041,7 +1041,7 @@ Backup Rootへ確定
 
 ## 8.5 Restore Validation
 
-Step 3: Application Serviceの入力検証を実装。Step 4でRestore CoreとWorking DB限定Migrationを追加。Restore API / UIは未着手。
+Step 3: Application Serviceの入力検証を実装。Step 4でRestore CoreとWorking DB限定Migrationを追加。Step 5でValidation / Restore APIとOwner Review UIを追加。
 専用Temporary Directoryへ固定名DBだけを書き出し、Artifactは展開せず照合する。
 必要容量は検証DBとWorking Area分を結果へ返す。Step 4ではEmergency分を含む空き容量Gateを実装済み。
 旧形式の追加Metadata欠落は実データから補うが、過去Artifact Version欠落は拒否する。
@@ -1124,7 +1124,7 @@ Phase 7のSession Security Boundaryを維持する。
 ## 8.7 Restore Workflow
 
 Step 4のCoreを実装。[Restore Core](phase8-restore-core.md)を参照。
-Rollback不能時はManual Recoveryとして起動を拒否する。Restore API / UIとPhase 8 Gateは未完了。
+Rollback不能時はManual Recoveryとして起動を拒否する。Step 5でRestore API / UIを追加。Phase 8 Gateは未完了。
 
 標準Restoreは現在状態を直接破壊せず、Working Areaで検証後にControlled Switchする。
 
@@ -1217,15 +1217,15 @@ Step 4のRestoreでは、Emergency Backup検証後にWorking DBだけを0005か�
 
 ## 8.10 Backup / Restore Security Boundary
 
-- [ ] Backup APIはPhase 7 Local HTTP Securityを通す
-- [ ] Restore APIはPhase 7 Local HTTP Securityを通す
-- [ ] Owner以外から破壊的Restoreを実行できないことを保証する
-- [ ] Restore前にOwner Confirmationを要求する
-- [ ] Backup / Restore用に認証迂回Endpointを作らない
-- [ ] AI / MCPへ任意File Path操作を公開しない
-- [ ] AI / MCPへ直接Restore Toolを推測で追加しない
-- [ ] Backup Root外への任意Writeを許可しない
-- [ ] Error ResponseへFilesystem Path / Secret / Stack Traceを露出しない
+- [x] Backup APIはPhase 7 Local HTTP Securityを通す
+- [x] Restore APIはPhase 7 Local HTTP Securityを通す
+- [x] Owner以外から破壊的Restoreを実行できないことを保証する
+- [x] Restore前にOwner Confirmationを要求する
+- [x] Backup / Restore用に認証迂回Endpointを作らない
+- [x] AI / MCPへ任意File Path操作を公開しない
+- [x] AI / MCPへ直接Restore Toolを推測で追加しない
+- [x] Backup Root外への任意Writeを許可しない
+- [x] Error ResponseへFilesystem Path / Secret / Stack Traceを露出しない
 
 Phase 7のApproval / MCP / Local HTTP Security Boundaryを維持する。
 
@@ -1233,19 +1233,28 @@ Phase 7のApproval / MCP / Local HTTP Security Boundaryを維持する。
 
 ## 8.11 Restore UI
 
-- [ ] Backup詳細を表示する
-- [ ] Verification Resultを表示する
-- [ ] Restore可能 / 不可能を明確に表示する
-- [ ] Restore対象Backup ID / Created Atを表示する
-- [ ] RestoreによってCurrent Dataが置き換わることを明示する
-- [ ] Restore前Owner Confirmationを実装する
-- [ ] Restore実行中の二重操作を防止する
-- [ ] Restore Statusを表示する
-- [ ] Validation Failureを表示する
-- [ ] Restore Failureを表示する
-- [ ] Restore Successを表示する
-- [ ] Emergency Backup失敗時にRestoreが中止されたことを表示する
-- [ ] 正確に算出不能な偽Progressを表示しない
+- [x] Backup詳細を表示する
+- [x] Verification Resultを表示する
+- [x] Restore可能 / 不可能を明確に表示する
+- [x] Restore対象Backup ID / Created Atを表示する
+- [x] RestoreによってCurrent Dataが置き換わることを明示する
+- [x] Restore前Owner Confirmationを実装する
+- [x] Restore実行中の二重操作を防止する
+- [x] Restore Statusを表示する
+- [x] Validation Failureを表示する
+- [x] Restore Failureを表示する
+- [x] Restore Successを表示する
+- [x] Emergency Backup失敗時にRestoreが中止されたことを表示する
+- [x] 正確に算出不能な偽Progressを表示しない
+
+Step 5は期限付き一回限りのReview、Package Hash照合、明示同意、Restart / Recovery Blockingを実装。
+API / CoreとFrontend DOM / Event Testで回帰を確認する。
+Step 5検証: pytest 197 passed（Backend checkpointの196件をすべて含む）、Frontend DOM / Event 22 passed、MCP safeguards 4 passed。
+Ruff check / format、diff check、JavaScript Syntaxを確認済み。
+隔離した実BrowserでINVALID拒否、Review、Keyboard同意、Restore、2つのEmergency ID、Restart待ちを確認済み。
+390pxの横OverflowがないこととFocus表示を確認し、Recovery応答の模擬表示は実Restore検証と区別して確認した。
+詳細は[Owner Restore](phase8-restore-owner-ui.md)を参照。
+実電源断、250 MiB実測、最終Browser Acceptance、Phase 8 Full GateはStep 6へ残す。
 
 ---
 
@@ -1330,19 +1339,19 @@ NAS自動世代管理・Remote Sync等についても、NAS環境構築後に別
 - [x] File Count Limit Test
 - [ ] Runtime Secret非保存Test
 - [ ] Backup Root外Write拒否Test
-- [ ] Unauthorized Backup / Restore拒否Test
+- [x] Unauthorized Backup / Restore拒否Test
 - [x] Restore Double Submit拒否Test
 - [x] Concurrent Backup / Restore拒否Test
-- [ ] Error Information Leakage Test
+- [x] Error Information Leakage Test
 
 ### Regression
 
-- [ ] Approval / Protected Write Regression
-- [ ] Local HTTP Security Regression
-- [ ] Artifact Regression
-- [ ] MCP safeguards Regression
-- [ ] Migration Regression
-- [ ] Frontend Syntax Check
+- [x] Approval / Protected Write Regression
+- [x] Local HTTP Security Regression
+- [x] Artifact Regression
+- [x] MCP safeguards Regression
+- [x] Migration Regression
+- [x] Frontend Syntax Check
 - [ ] Browser E2E
 
 ---

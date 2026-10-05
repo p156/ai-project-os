@@ -7,6 +7,7 @@ from app.application.backup import BackupService
 from app.application.phase3 import Phase3Service
 from app.application.phase5 import Phase5Service
 from app.application.projects import ProjectService
+from app.application.restore_api import RestoreAPIService
 from app.application.work import GoalService, TaskService
 from app.config import Settings
 from app.infrastructure.db import create_sqlite_engine, make_session_factory
@@ -72,3 +73,8 @@ def get_approval_service() -> ApprovalService:
 def get_backup_service() -> BackupService:
     settings = _settings()
     return BackupService(settings.paths.database, settings.paths.artifacts, settings.paths.backups)
+
+
+@lru_cache(maxsize=1)
+def get_restore_api_service() -> RestoreAPIService:
+    return RestoreAPIService(_settings().paths)

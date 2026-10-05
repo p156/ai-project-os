@@ -8,6 +8,72 @@ if (sessionToken) {
 const session = () => sessionStorage.getItem("ai-project-os.session") || "";
 const state = {projects: [], projectId: localStorage.getItem("ai-project-os.project") || "", view: "", items: [], selected: "", approvalSelected: "", approvalBusy: false, backupBusy: false, filter: "", goalFilter: "", priorityFilter: "", operationFilter: "", search: "", searchResults: []};
 const main = document.getElementById("main");
+state.restoreReview = null;
+state.restoreBusy = false;
+state.restoreBlock = null;
+state.validationBusy = false;
+let reviewTimer;
+const restoreMessages = {
+  CONFIRMATION_REQUIRED: "置換内容を確認し、チェックボックスで同意してください。",
+  REVIEW_EXPIRED: "Reviewの有効期限が切れたか、すでに使用されています。もう一度Validationしてください。",
+  INVALID_BACKUP: "このBackupはRestoreできません。Validation結果を確認してください。",
+  NOT_FOUND: "Backupが見つかりません。一覧から選び直してください。",
+  BACKUP_CHANGED: "BackupがReview後に変更されました。もう一度Validationしてください。",
+  RESTORE_BUSY: "別のBackup／Restoreが実行中です。完了後にもう一度Validationしてください。",
+  INSUFFICIENT_SPACE: "安全なRestoreに必要な空き容量が不足しています。",
+  EMERGENCY_BACKUP_FAILED: "Emergency Backupに失敗したため、Restoreを中止しました。",
+  MIGRATION_FAILED: "作業用DBのMigrationに失敗したため、Restoreを中止しました。",
+  FINAL_VERIFICATION_FAILED: "作業用データの最終検証に失敗したため、Restoreを中止しました。",
+  SWITCH_FAILED: "データの切替に失敗しました。再起動／Recoveryの表示を確認してください。",
+  RECOVERY_REQUIRED: "Recoveryが必要です。復旧が完了するまでアプリを使用しないでください。",
+  RESTART_REQUIRED: "利用を続ける前にアプリを終了して再起動してください。",
+  RESTORE_FAILED: "Restoreに失敗しました。新しいValidationからやり直してください。"
+};
+const restoreLocked = () => state.restoreBusy || state.restoreBlock !== null;
+function discardReview() {
+  clearTimeout(reviewTimer);
+  state.restoreReview = null;
+}
+function restoreFacts(rows) {
+  return `<dl class="facts">${rows.map(([label,value])=>`<dt>${esc(label)}</dt><dd>${esc(value ?? "—")}</dd>`).join("")}</dl>`;
+}
+function restoreNotice(error) {
+  // Restore never renders a raw backend message, SQL, path, or unknown code.
+  const code = Object.hasOwn(restoreMessages,error.code) ? error.code : "RESTORE_FAILED";
+  return `<div class="restore-warning" role="alert"><strong>${esc(code)}</strong><p>${esc(restoreMessages[code])}</p>${error.requestId?`<p class="request-id">Request ID: ${esc(error.requestId)}</p>`:""}</div>`;
+}
+function lockRestoreShell(locked) {
+  document.getElementById("sidebar").inert = locked;
+  document.querySelector(".topbar").inert = locked;
+  if (locked && dialog.open) dialog.close();
+}
+function restoreBlocking() {
+  if (!restoreLocked()) return;
+  lockRestoreShell(true);
+  const result = state.restoreBlock || {};
+  const recovery = result.manual_recovery_required === true;
+  const uncertain = result.uncertain === true;
+  const title = state.restoreBusy ? "Restoring…" : recovery ? "Recovery required" : uncertain ? "Restore結果を確認できません" : "Application restart required";
+  const description = state.restoreBusy ? "処理が完了するまで、アプリを終了せずお待ちください。" : recovery ? "Restoreは正常完了していません。復旧が完了するまで通常利用を続けないでください。" : uncertain ? "通信が途切れ、Restoreの結果が不明です。再実行せず、アプリを終了して再起動し、起動時のRecovery案内に従ってください。" : "アプリを終了して再起動してください。再起動時に開く新しい画面から利用を再開してください。この画面の再読み込みだけでは再起動できません。";
+  const ids = Array.isArray(result.emergency_backup_ids) ? result.emergency_backup_ids : [];
+  main.innerHTML = `<section class="panel restore-block" tabindex="-1" aria-labelledby="restore-block-title"><h1 id="restore-block-title">${esc(title)}</h1>${result.status==="COMPLETED"?"<h2>Restore completed successfully.</h2>":""}<p>${esc(description)}</p>${result.code?restoreNotice(result):""}${ids.length?`<h2>Emergency Backup ID</h2><ul class="restore-ids">${ids.map(id=>`<li>${esc(id)}</li>`).join("")}</ul>`:""}${result.request_id?`<p class="request-id">Request ID: ${esc(result.request_id)}</p>`:""}<p>Emergency Backupは保持されます。通常のBackup一覧には含まれません。</p></section>`;
+  main.querySelector(".restore-block").focus();
+}
+function handleRestoreFailure(error) {
+  const uncertain = !error.apiResponse || !Object.hasOwn(restoreMessages,error.code);
+  if (error.manual_recovery_required || error.code === "RECOVERY_REQUIRED" || error.restart_required || error.code === "RESTART_REQUIRED" || uncertain) {
+    state.restoreBlock = {...error, code:uncertain?undefined:error.code, uncertain};
+    restoreBlocking();
+    return;
+  }
+  lockRestoreShell(false);
+  main.innerHTML = heading("Backup", "Restoreを中止しました。再実行には新しいValidationが必要です。") + '<section class="panel" id="backup-detail"></section>';
+  const host = document.getElementById("backup-detail");
+  if (host) {
+    host.innerHTML = `<div class="detail" tabindex="-1"><h2>Restore stopped</h2>${restoreNotice(error)}${button("もう一度Validation", "restore-validate", "primary")}${button("Backup一覧", "retry")}</div>`;
+    host.firstElementChild.focus();
+  }
+}
 const dialog = document.getElementById("editor");
 const form = document.getElementById("editor-form");
 let routeRunning = false;
@@ -40,7 +106,15 @@ async function request(path, options = {}) {
     const message = response.status === 401 || response.status === 403
       ? "セッションが無効です。アプリを再起動して再試行してください。"
       : error.message || `操作に失敗しました (HTTP ${response.status})`;
-    throw new Error(message + (error.request_id ? `\nRequest ID: ${error.request_id}` : ""));
+    const failure = new Error(message + (error.request_id ? `\nRequest ID: ${error.request_id}` : ""));
+    Object.assign(failure, {code:error.code, requestId:error.request_id, apiResponse: true,
+      restart_required:error.restart_required === true, manual_recovery_required:error.manual_recovery_required === true,
+      emergency_backup_ids:error.emergency_backup_ids});
+    if (error.code === "CONFLICT" && error.message === "Restore maintenance or application restart required.") {
+      failure.code = "RECOVERY_REQUIRED";
+      failure.manual_recovery_required = true; // Marker state cannot be distinguished by this response.
+    }
+    throw failure;
   }
   if (response.status === 204) return null;
   return response.json();
@@ -50,6 +124,8 @@ function heading(title, description, actions = "") {
   return `<div class="page-head"><div><h1>${esc(title)}</h1><p>${esc(description)}</p></div><div class="page-actions">${actions}</div></div>`;
 }
 function errorPanel(error) {
+  if (restoreLocked()) { restoreBlocking(); return; }
+  if (error.manual_recovery_required || error.restart_required) { state.restoreBlock=error; restoreBlocking(); return; }
   const [message, requestId] = String(error.message || error).split("\nRequest ID: ");
   main.innerHTML = `<div class="error-panel"><strong>${esc(message)}</strong>${requestId ? `<code>Request ID: ${esc(requestId)}</code>` : ""}<p>再読み込みしても続く場合は、このRequest IDを確認してください。</p>${button("再試行", "retry")}</div>`;
 }
@@ -73,7 +149,7 @@ async function refreshApprovalBadge() {
 function viewName(view) {
   return ({dashboard:"概要",projects:"Project",goals:"Goal",tasks:"Task",decisions:"Decision",contexts:"Context",notes:"Inbox・Note",artifacts:"Artifact",activity:"Activity",preview:"Context Preview",search:"検索",approvals:"Approvals",backups:"Backup",settings:"設定・状態"})[view] || "概要";
 }
-function navigate(view) { location.hash = "#/" + view; }
+function navigate(view) { if (!restoreLocked() && !state.validationBusy) location.hash = "#/" + view; }
 async function route() {
   if (routeRunning) { routePending = true; return; }
   routeRunning = true;
@@ -85,6 +161,8 @@ async function route() {
   } finally { routeRunning = false; }
 }
 async function renderRoute() {
+  if (restoreLocked()) { restoreBlocking(); return; }
+  discardReview();
   state.view = location.hash.replace(/^#\//, "").split("?")[0] || "dashboard";
   state.selected = "";
   document.querySelectorAll("[data-view]").forEach(link => link.classList.toggle("active", link.dataset.view === state.view));
@@ -263,11 +341,13 @@ async function prepareRelations() {
   state.goals=goals; state.tasks=tasks.items;
 }
 function openDialog(title,kicker,fields,submitLabel,handler) {
+  if (restoreLocked() || state.validationBusy) return;
   document.getElementById("dialog-title").textContent=title;
   document.getElementById("dialog-kicker").textContent=kicker;
   document.getElementById("dialog-fields").innerHTML=fields;
   document.getElementById("dialog-submit").textContent=submitLabel;
   form.onsubmit=async event => {
+    if (restoreLocked() || state.validationBusy) { event.preventDefault(); return; }
     event.preventDefault();
     const submit=document.getElementById("dialog-submit");
     submit.disabled=true;
@@ -381,13 +461,79 @@ async function approvalsPage() {
 }
 async function backupsPage() {
   const result = await request("/backups");
+  if (restoreLocked()) return;
   const rows = result.length ? result.map(item => `<button type="button" class="record" data-action="backup-select" data-id="${esc(item.backup_id)}"><span class="record-title">${esc(item.backup_id)} ${badge(item.status)}</span><span class="record-sub">${date(item.created_at)}　${esc(item.verification_result)}　${esc(item.backup_size)} bytes</span></button>`).join("") : empty("Backupがありません","Create Backup Nowから作成できます。");
   main.innerHTML = heading("Backup","現在のデータを検証済みPackageとして保存します。",button("Create Backup Now","backup-create","primary")) + `<div class="grid"><section class="panel"><div class="panel-head"><h2>Backup一覧</h2><span>${result.length}件</span></div>${rows}</section><aside class="panel" id="backup-detail">${empty("Backupを選択","一覧から選ぶと詳細を表示します。")}</aside></div>`;
 }
 async function backupDetail(item) {
+  if (restoreLocked() || state.validationBusy) return;
+  discardReview();
+  state.backupSelected = item;
   const host = document.getElementById("backup-detail");
   if (!host) return;
-  host.innerHTML = `<div class="detail"><h2>Backup Detail</h2>${badge(item.status)}<dl class="facts">${[["Backup ID",item.backup_id],["Created At",date(item.created_at)],["Status",item.status],["Verification",item.verification_result],["Package Size",`${item.backup_size} bytes`],["Format Version",item.format_version],["Application Version",item.application_version],["Schema Version",item.schema_version],["Database Verification",item.database?.verification],["Artifact Count",item.artifact_count],["Artifact Total Size",`${item.artifact_total_size} bytes`]].filter(([,value])=>value!==null&&value!==undefined).map(([label,value])=>`<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("")}</dl><p>RestoreはPhase 8 Step 2では提供していません。</p></div>`;
+  host.innerHTML = `<div class="detail"><h2>Backup Detail</h2>${badge(item.status)}${restoreFacts([["Backup ID",item.backup_id],["Created At",date(item.created_at)],["Status",item.status],["Verification",item.verification_result],["Package Size",`${item.backup_size} bytes`],["Format Version",item.format_version],["Application Version",item.application_version],["Schema Version",item.schema_version],["Database Verification",item.database?.verification],["Artifact Count",item.artifact_count],["Artifact Total Size",`${item.artifact_total_size} bytes`]])}<div class="detail-actions">${item.status==="COMPLETED"?button("Validate for Restore","restore-validate","primary"):"<p>未完了のBackupはRestoreできません。</p>"}</div></div>`;
+}
+
+async function validateForRestore() {
+  if (state.validationBusy || restoreLocked() || !state.backupSelected) return;
+  if (state.backupBusy) { toast("Backup完了後にValidationしてください。",true); return; }
+  discardReview();
+  state.validationBusy = true;
+  lockRestoreShell(true);
+  const id = state.backupSelected.backup_id;
+  const host = document.getElementById("backup-detail");
+  host.innerHTML = '<div class="loading" role="status">Validating for Restore…</div>';
+  document.querySelectorAll('[data-action="backup-select"], [data-action="backup-create"]').forEach(node=>node.disabled=true);
+  const started = performance.now();
+  try {
+    const review = await request(`/backups/${encodeURIComponent(id)}/validate`,{method:"POST"});
+    if (restoreLocked() || state.view!=="backups" || state.backupSelected?.backup_id!==id) return;
+    const valid = ["VALID","VALID_REQUIRES_MIGRATION"].includes(review.status) && /^[0-9a-f]{64}$/.test(review.review_token || "") && review.backup_id===id && review.review_expires_in>0;
+    const warnings = `<div class="restore-warning"><strong>現在のProject DataとArtifactを置き換えます</strong><p>Restore開始前にEmergency Backupを作成します。処理中は通常操作を行えません。完了後はApplication Restartが必要です。</p></div>`;
+    host.innerHTML = `<section class="detail restore-review" tabindex="-1" aria-labelledby="restore-review-title"><h2 id="restore-review-title">Restore Review</h2>${badge(review.status)}${restoreFacts([["Backup ID",review.backup_id],["Created At",date(review.created_at)],["Backup Status",review.backup_status],["Backup Size",`${review.backup_size ?? 0} bytes`],["Format Version",review.format_version],["Application Version",review.application_version],["Schema Version",review.schema_version],["Validation Status",review.status],["Migration Required",review.requires_migration?"Yes":"No"],["Database Valid",review.database_valid],["Artifacts Valid",review.artifacts_valid],["Artifact Count",review.artifact_count],["Artifact Total Size",`${review.artifact_total_size} bytes`],["Restore Space Estimate",`${review.restore_space_required} bytes`]])}<p>容量はWorking Areaの概算です。実行時にはEmergency Backupと安全余裕も含めて空き容量を確認します。</p>${review.requires_migration?'<p class="approval-warning">このBackupはRestore中に現在のDatabase SchemaへMigrationされます。</p>':""}${valid?warnings:`<div class="restore-warning" role="alert"><strong>INVALID — Restoreできません</strong><p>Backupの構造・互換性・整合性の検証に失敗しました。</p><ul>${(review.errors||[]).map(code=>`<li>${esc(/^[A-Z_]{1,80}$/.test(code)?code:"INVALID_PACKAGE")}</li>`).join("")}</ul></div>`}${review.request_id?`<p class="request-id">Request ID: ${esc(review.request_id)}</p>`:""}${valid?'<p id="review-expiry" role="status">Reviewは最大10分間・1回限り有効です。</p><label class="restore-confirm"><input type="checkbox" id="restore-confirm">現在のデータがこのBackupの状態へ置き換えられることを理解しました</label><div class="detail-actions"><button type="button" class="button danger" data-action="restore-execute" disabled>Restore this Backup</button>': '<div class="detail-actions">'}${button("Cancel / Backup Detail","restore-cancel")}</div></section>`;
+    if (valid) {
+      state.restoreReview = {...review, expires:started+review.review_expires_in*1000};
+      reviewTimer = setTimeout(expireReview,Math.max(0,state.restoreReview.expires-performance.now()));
+    }
+    host.firstElementChild.focus();
+  } catch(error) {
+    if (!restoreLocked() && state.view==="backups") {
+      host.innerHTML = `<div class="detail" tabindex="-1"><h2>Validation failed</h2>${restoreNotice(error)}${button("もう一度Validation","restore-validate")}</div>`;
+      host.firstElementChild.focus();
+    }
+  } finally {
+    state.validationBusy = false;
+    lockRestoreShell(restoreLocked());
+    document.querySelectorAll('[data-action="backup-select"], [data-action="backup-create"]').forEach(node=>node.disabled=restoreLocked());
+  }
+}
+function expireReview() {
+  if (!state.restoreReview) return;
+  discardReview();
+  const box = document.getElementById("restore-confirm");
+  if (box) { box.checked=false; box.disabled=true; }
+  const button = main.querySelector('[data-action="restore-execute"]');
+  if (button) button.disabled=true;
+  const note = document.getElementById("review-expiry");
+  if (note) { note.textContent=restoreMessages.REVIEW_EXPIRED; note.insertAdjacentHTML("afterend",buttonMarkupForRevalidation()); }
+}
+function buttonMarkupForRevalidation() { return button("もう一度Validation","restore-validate","primary"); }
+async function executeRestore() {
+  const review = state.restoreReview;
+  if (restoreLocked() || state.validationBusy || state.backupBusy || !review || !document.getElementById("restore-confirm")?.checked) return;
+  if (performance.now()>=review.expires) { expireReview(); return; }
+  discardReview(); // One attempt only; never retain the nonce after submitting.
+  state.restoreBusy = true;
+  restoreBlocking();
+  try {
+    const result = await request(`/backups/${encodeURIComponent(review.backup_id)}/restore`,{method:"POST",body:JSON.stringify({confirmed:true,review_token:review.review_token})});
+    state.restoreBusy = false;
+    state.restoreBlock = result.status==="COMPLETED" && result.restart_required===true ? result : {uncertain:true};
+    restoreBlocking();
+  } catch(error) {
+    state.restoreBusy = false;
+    handleRestoreFailure(error);
+  }
 }
 
 function snapshotFields(decision) {
@@ -410,12 +556,17 @@ async function approvalDetail(approval) {
 }
 
 async function perform(action, element) {
+  if (restoreLocked() || state.validationBusy) return;
+  if(action==="restore-validate"){await validateForRestore();return;}
+  if(action==="restore-execute"){await executeRestore();return;}
+  if(action==="restore-cancel"){discardReview();await backupDetail(state.backupSelected);main.querySelector('[data-action="restore-validate"]')?.focus();return;}
   if(action==="retry"){await route();return;}
   if(action==="approval-select"){state.approvalSelected=element.dataset.id;await approvalDetail((await request("/approvals")).find(item=>item.id===state.approvalSelected));return;}
   if(action==="backup-select"){await backupDetail((await request(`/backups/${encodeURIComponent(element.dataset.id)}`)));return;}
   if(action==="backup-create"){
     if(state.backupBusy)return;
     state.backupBusy=true; element.disabled=true; element.textContent="Creating backup…";
+    if (state.restoreReview) await backupDetail(state.backupSelected);
     try{await request("/backups",{method:"POST"});toast("Backupを作成しました。");await backupsPage();}
     catch(error){toast(error.message,true);}
     finally{state.backupBusy=false;}
@@ -460,6 +611,12 @@ main.addEventListener("click",async event=>{
   try{await perform(target.dataset.action,target);}catch(error){toast(error.message,true);}
 });
 main.addEventListener("change",async event=>{
+  if (restoreLocked() || state.validationBusy) return;
+  if(event.target.id==="restore-confirm"){
+    if(state.restoreReview && performance.now()>=state.restoreReview.expires){expireReview();return;}
+    main.querySelector('[data-action="restore-execute"]').disabled=!event.target.checked || !state.restoreReview;
+    return;
+  }
   const stateKeys={"list-filter":"filter","goal-filter":"goalFilter","priority-filter":"priorityFilter","operation-filter":"operationFilter"};
   if(stateKeys[event.target.id]){state[stateKeys[event.target.id]]=event.target.value;state.selected="";try{await collection();}catch(error){errorPanel(error);}}
 });
@@ -475,6 +632,7 @@ main.addEventListener("input",event=>{
   if(counter)counter.textContent=count+"件";
 });
 main.addEventListener("submit",async event=>{
+  if (restoreLocked() || state.validationBusy) { event.preventDefault(); return; }
   if(event.target.id==="search-page-form"){
     event.preventDefault();
     state.search=document.getElementById("search-page-input").value.trim();
@@ -497,6 +655,7 @@ main.addEventListener("submit",async event=>{
   }
 });
 document.getElementById("project-select").addEventListener("change",event=>{
+  if (restoreLocked() || state.validationBusy) return;
   state.projectId=event.target.value;
   localStorage.setItem("ai-project-os.project",state.projectId);
   document.getElementById("breadcrumb-project").textContent=project()?.name||"Project未選択";
@@ -511,6 +670,7 @@ document.getElementById("menu-toggle").addEventListener("click",()=>{
 });
 document.getElementById("global-search").addEventListener("submit",event=>{
   event.preventDefault();
+  if (restoreLocked() || state.validationBusy) return;
   state.search=document.getElementById("search-input").value.trim();
   navigate("search");
   if(state.view==="search")searchPage().catch(error=>errorPanel(error));

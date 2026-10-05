@@ -4,6 +4,7 @@ from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.application.restore_api import RestoreAPIError
 from app.domain.common import AppError
 
 
@@ -17,6 +18,10 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
         "STORAGE_ERROR": 500,
         "INTERNAL_ERROR": 500,
     }.get(exc.code, 500)
+    metadata = {}
+    if isinstance(exc, RestoreAPIError):
+        status = exc.http_status
+        metadata = exc.metadata
     return JSONResponse(
         status_code=status,
         content={
@@ -24,6 +29,7 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
                 "code": exc.code,
                 "message": str(exc) or exc.code,
                 "request_id": request_id,
+                **metadata,
             }
         },
     )

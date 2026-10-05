@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "scripts": {"test": "node --test tests/restore.test.cjs"},
+  "devDependencies": {"jsdom": "^29.0.0"}
+}

@@ -871,7 +871,39 @@ Backup Metadata。
 
 ---
 
-Step 2ではRestore APIを提供しない。Restoreは後続Stepで、Emergency Backup・検証・Controlled Switchを含めて実装する。
+Step 5で以下を追加し、Backup DetailのRestore Review UIから利用する。
+
+## POST /api/v1/backups/{backup_id}/validate
+
+通常Backup Root内の固定IDだけを受け付け、専用コピーをStep 3 Serviceで検証する。
+ResponseはValidationResultにcreated_at、backup_size、backup_status、application_version、request_idを加える。
+VALIDまたはVALID_REQUIRES_MIGRATIONの場合だけ、review_tokenとreview_expires_in（600秒）を返す。
+INVALIDではreview_tokenはnullとなり、固定Codeのerrorsを返す。Unknown Backupは既存404 NOT_FOUND。
+Reviewは検証したコピーのSHA-256に結び付き、Process内の最大128件の一時状態として保持する。
+DB TableやBackup PackageへReview TokenやSession Tokenを保存しない。
+
+## POST /api/v1/backups/{backup_id}/restore
+
+Requestは次の二つのFieldだけを許可する。
+
+```json
+{"confirmed": true, "review_token": "64-character-lowercase-hex-token"}
+```
+
+confirmedは厳密なBooleanで、trueの場合だけ実行する。文字列や数値をtrueへ変換しない。
+Review TokenはBackup IDに結び付き、期限切れ、別Backupへの転用、再利用を拒否する。
+一回の実行試行で消費し、Busyや失敗後も新たなValidationを必要とする。
+任意Archive Path、Import、Approval Requestによる二重承認は提供しない。
+
+認証とConfirmationを通したRequestだけが自身のHTTP Data Leaseを解放し、Step 4 Coreを呼ぶ。
+他RequestやSQLAlchemy ConnectionのLease、Maintenance Marker、Generation、Operation Lockは維持する。
+Coreの再Validationを省略せず、Workingの専用コピーでReview時のHashを再照合する。
+成功Responseはbackup_id、status、restart_required、manual_recovery_required、emergency_backup_ids、request_id。
+失敗は既存error.code / message / request_id形式にBlocking FlagsとEmergency IDsを加え、内部例外やパスは返さない。
+主な固定CodeはCONFIRMATION_REQUIRED、REVIEW_EXPIRED、INVALID_BACKUP、BACKUP_CHANGED、RESTORE_BUSY、
+INSUFFICIENT_SPACE、EMERGENCY_BACKUP_FAILED、MIGRATION_FAILED、FINAL_VERIFICATION_FAILED、
+SWITCH_FAILED、RECOVERY_REQUIRED、RESTORE_FAILED。
+Bearer Token、Host、Origin、Request IDの既存/api/v1 Security Boundaryを通る。
 
 ---
 
