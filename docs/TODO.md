@@ -137,8 +137,8 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] **CHK-008** PyInstaller One-folder BuildがWindows 11 x64で成功することを確認する — Build成功・EXE起動確認 (2026-09-25)
 - [x] **CHK-009** Build後EXEからFastAPIが起動することを確認する — Uvicorn起動、`/health` HTTP 200確認 (2026-09-25)
 - [x] **CHK-010** Build後EXEからUser Data Directoryへ書き込めることを確認する — `%LOCALAPPDATA%\\AIProjectOS` 存在確認 (2026-09-25)
-- [x] **CHK-011** PythonをPATHから除外した隔離環境でEXE起動を確認 — FastAPI起動、`/health` 200、Frontend配信成功 (2026-09-25)。完全未導入PCでの最終確認はPhase 10 Clean Environmentで実施する
-- [x] **CHK-012** Node.jsをPATHから除外した隔離環境でEXE起動を確認 — FastAPI起動、`/health` 200、Frontend配信成功 (2026-09-25)。完全未導入PCでの最終確認はPhase 10 Clean Environmentで実施する
+- [x] **CHK-011** PythonをPATHから除外した隔離環境でEXE起動を確認 — FastAPI起動、`/health` 200、Frontend配信成功 (2026-09-25)。完全未導入PCでの最終確認はPhase 13 Clean Environmentで実施する
+- [x] **CHK-012** Node.jsをPATHから除外した隔離環境でEXE起動を確認 — FastAPI起動、`/health` 200、Frontend配信成功 (2026-09-25)。完全未導入PCでの最終確認はPhase 13 Clean Environmentで実施する
 - [x] **CHK-013** Windows MutexのPrimary/Secondary判定をWindows Testで検証し、Secondaryは既存UIを開いてBackend起動を拒否する実装を追加 (2026-09-25)
 - [x] **CHK-014** Named MutexのHandle解放後に同名Mutexを再取得できるWindows Testを追加。MutexはKernel ObjectでProcess終了時にHandleが回収されるため永続Stale Fileを使用しない (2026-09-25)
 - [x] **CHK-015** 最新mainで `pytest` を再実行し、Phase 0追加Testを含む全Testが成功することを確認する — **25 passed / 1 warning / 0 failed / 1.89s** (2026-09-25)
@@ -161,7 +161,7 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 
 ## Phase 0 Gate
 
-> **判定 (2026-09-25): Phase 0 COMPLETE.** Local Application成立性、Packaging、Local MCP Client、Claude Desktop、CodexのMCP互換性確認まで完了。完全なPython/Node.js未導入PCでのRelease検証はPhase 10 Clean Environmentへ移管する。
+> **判定 (2026-09-25): Phase 0 COMPLETE.** Local Application成立性、Packaging、Local MCP Client、Claude Desktop、CodexのMCP互換性確認まで完了。完全なPython/Node.js未導入PCでのRelease検証はPhase 13 Clean Environmentへ移管する。
 
 
 - [x] EXEからFastAPIが起動する
@@ -171,8 +171,8 @@ Chat上でコード作成だけでは完了判定できない項目をここへ�
 - [x] 二重起動を防止できる
 - [x] Trayから終了できる
 - [x] MCP Clientから最小Toolを呼べる
-- [x] PythonをPATHから除外した隔離環境で配布EXEが動作する — 完全未導入Clean Environment確認はPhase 10へ移管
-- [x] Node.jsをPATHから除外した隔離環境で配布EXEが動作する — 完全未導入Clean Environment確認はPhase 10へ移管
+- [x] PythonをPATHから除外した隔離環境で配布EXEが動作する — 完全未導入Clean Environment確認はPhase 13へ移管
+- [x] Node.jsをPATHから除外した隔離環境で配布EXEが動作する — 完全未導入Clean Environment確認はPhase 13へ移管
 - [x] Phase 0で判明したArchitecture変更を設計書へ反映する — `docs/04_architecture.md §4.28` に確定構成を追記
 
 ---
@@ -1443,155 +1443,266 @@ NAS Backupについては`8.12 NAS Backup（MVP採用時）`で別途採否を�
 
 ---
 
-# Phase 9 — Packaging / Distribution
+# Phase 9 — Conversational Action Loop / AI Work Continuity
 
-## 9.1 Release Build
+## 目的
 
-- [ ] Frontend Production Buildを作成する
-- [ ] Static AssetsをBackend Packageへ配置する
-- [ ] PyInstaller One-folder Buildを正式化する
-- [ ] Version情報を埋め込む
-- [ ] Git Commit SHAを埋め込む
-- [ ] Build Typeを埋め込む
-- [ ] Development機能をReleaseで制限する
+Ownerが自然文で状況を伝えると、AIがProject Contextを取得し、次の行動を提案し、安全に結果をProjectへ戻せる状態を作る。
 
-## 9.2 Launcher統合
+Task管理やMCP Toolの数を増やすことではなく、`相談 → 状況理解 → 次の行動 → Owner判断 → 実行 → 記録 → 再開` のループを成立させる。
 
-- [ ] Single Instanceを統合する
-- [ ] Port選択を統合する
-- [ ] Local Server起動を統合する
-- [ ] Health Checkを統合する
-- [ ] Browser Auto Openを統合する
-- [ ] Trayを統合する
-- [ ] Shutdown Sequenceを統合する
-- [ ] Crash後のTemporary State確認を実装する
+## 9.1 Project Overview Read Model
 
-## 9.3 Diagnostics
+- [ ] Project OverviewのResponse契約を定義する
+- [ ] Project / Active Goal / 未完了Taskを含める
+- [ ] Blocked / Due / 長期間未更新Taskを含める
+- [ ] Decision Draft / Pending Approvalを含める
+- [ ] Recent Decision / Activity / Artifactを含める
+- [ ] Last AI Work Sessionと未解決事項を含める
+- [ ] Project境界を越えないことをTestする
 
-- [ ] Application Versionを表示する
-- [ ] Commit SHAを表示する
-- [ ] Schema Versionを表示する
-- [ ] Data Directoryを表示する
-- [ ] Artifact Rootを表示する
-- [ ] Backup Rootを表示する
-- [ ] Server Addressを表示する
-- [ ] MCP Statusを表示する
-- [ ] Last Backupを表示する
-- [ ] Database Integrityを確認できる
+## 9.2 Resume Package
 
-## 9.4 Release Artifact
+- [ ] 前回作業のCompleted / Changed / Blockedを取得する
+- [ ] Ownerの判断待ちを取得する
+- [ ] 次に推奨される行動候補を格納できるようにする
+- [ ] Context Item IDと取得理由を返す
+- [ ] ContextのFreshnessを返す
+- [ ] `get_project_overview` をMCPへ公開する
+- [ ] `get_resume_package` をMCPへ公開する
 
-- [ ] `AIProjectOS-vX.Y.Z-win-x64.zip` を生成する
-- [ ] SHA-256を生成する
-- [ ] `SHA256SUMS.txt` を生成する
-- [ ] LICENSEを同梱する
-- [ ] Third-party License要件を確認する
-- [ ] 必要ならThird-party Noticesを同梱する
+## 9.3 AI Work Session
+
+- [ ] Work SessionのDomain / Schemaを定義する
+- [ ] Session ID / Project ID / Actorを記録する
+- [ ] Purpose / Input Query / Started At / Completed Atを記録する
+- [ ] 参照したContext Itemを記録する
+- [ ] 作成・更新したEntityを記録する
+- [ ] Result Summary / Open Questions / Handoffを記録する
+- [ ] Session失敗時も途中状態を安全に記録する
+- [ ] ActivityとWork Sessionを区別する
+
+## 9.4 Handoff / Proposed Action
+
+- [ ] Completed / Changed / Decision Needed / Blocked / Next Actionを定義する
+- [ ] Ownerへ渡すHandoffを取得できるようにする
+- [ ] AI提案とOwner確定内容を区別する
+- [ ] AI提案からTaskを作成できるようにする
+- [ ] Decision変更は既存Approval Boundaryを維持する
+- [ ] `record_handoff` をMCPへ公開する
+- [ ] `list_open_questions` をMCPへ公開する
+
+## 9.5 AI Write安全性
+
+- [ ] AI作成・更新EntityにAI Actorを記録する
+- [ ] Operation IDで一連の変更を追跡する
+- [ ] Cross-project Writeを拒否する
+- [ ] Protected WriteがApprovalを迂回できないことをTestする
+- [ ] 一部成功・一部失敗時のError Contractを定義する
+- [ ] MCP Errorにcode / recoverable / request_idを含める
 
 ## Phase 9 Gate
 
-- [ ] ZIPを展開できる
-- [ ] EXEをダブルクリックして起動できる
-- [ ] Pythonの別途導入が不要
-- [ ] Node.jsの別途導入が不要
-- [ ] Browserが開く
-- [ ] DataがUser Data Directoryへ保存される
-- [ ] Release更新でUser Dataを上書きしない
+- [ ] AIがProject Overviewだけで現在状況を把握できる
+- [ ] Resume Packageから前回の続きへ移れる
+- [ ] Work SessionとActivityを区別して確認できる
+- [ ] AIの変更Entityを一覧できる
+- [ ] HandoffをOwnerが確認できる
+- [ ] Decision Approval Boundaryを維持する
+- [ ] MCP safeguardsが回帰しない
+- [ ] Backup / Restore対象へ新しいProject情報を含められる
 
 ---
 
-# Phase 10 — Release Validation
+# Phase 10 — Daily Project Surface / Today / Resume UI
 
-## 10.1 Clean Environment
+## 目的
 
-- [ ] Python未導入環境を用意する
-- [ ] Node.js未導入環境を用意する
-- [ ] Git未導入環境を用意する
-- [ ] Source Codeなしで実行する
-- [ ] EXE起動を確認する
-- [ ] Browser表示を確認する
+Projectを開いた瞬間に、Ownerが「今どうなっているか」「今日何をするか」「どこから再開するか」を理解できる画面を作る。
 
-## 10.2 Persistence Scenario
+## 10.1 Project Dashboard
 
-- [ ] Projectを作成する
-- [ ] Goalを作成する
-- [ ] Taskを作成する
-- [ ] Applicationを終了する
-- [ ] 再起動する
-- [ ] Dataが残っていることを確認する
+- [ ] Project Overview APIをDashboardへ接続する
+- [ ] 現在のGoalと進行状況を表示する
+- [ ] Top Actionを表示する
+- [ ] Blocked Taskを表示する
+- [ ] Pending Approvalを表示する
+- [ ] Recent Decision / Activityを表示する
+- [ ] AI Last Sessionを表示する
+- [ ] Context Healthを表示する
 
-## 10.3 Core Scenario
+## 10.2 Today View
 
-- [ ] Projectを作成する
-- [ ] Goalを作成する
-- [ ] Taskを作成する
-- [ ] Decision Draftを作成する
-- [ ] Contextを作成する
-- [ ] Artifactを登録する
-- [ ] Activityを確認する
-- [ ] Searchで各Entityを発見できる
+- [ ] Today候補の選定ルールを定義する
+- [ ] Priority / Due / Blocked / Staleを表示する
+- [ ] OwnerがToday対象を選択できる
+- [ ] Today対象をTaskへ無理に複製しない
+- [ ] 完了・延期・保留を記録する
 
-## 10.4 AI / MCP Scenario
+## 10.3 AI Resume UI
 
-- [ ] AI Clientを接続する
-- [ ] `search_projects` を呼ぶ
-- [ ] `get_project_state` を呼ぶ
-- [ ] `build_context_package` を呼ぶ
-- [ ] `create_task` を呼ぶ
-- [ ] `add_context` を呼ぶ
-- [ ] `create_decision_draft` を呼ぶ
-- [ ] AI WRITEがActivityへ残ることを確認する
+- [ ] 前回のHandoffを表示する
+- [ ] AI提案のNext Actionを表示する
+- [ ] Ownerが採用・修正・保留を選択できる
+- [ ] 選択結果をActivity / Work Sessionへ記録する
+- [ ] Open Questionsを表示する
 
-## 10.5 Approval Scenario
+## 10.4 Task最小成熟化
 
-- [ ] AIからDecision Activationを要求する
-- [ ] Pending Approvalが作成される
-- [ ] OwnerがBefore / Afterを確認する
-- [ ] Approveする
-- [ ] DecisionがACTIVEになる
-- [ ] 同じApprovalを再実行できないことを確認する
-- [ ] 別CaseでRejectが機能することを確認する
+- [ ] Block理由を追加できる
+- [ ] Human / AI ownershipを区別できる
+- [ ] 次の行動をTaskへ記録できる
+- [ ] Subtaskは必要最小限で追加する
+- [ ] 依存関係は単純なBlocking関係に限定する
+- [ ] Recurring TaskはPhase 10では実装しない
 
-## 10.6 Backup / Restore Scenario
+## Phase 10 Gate
 
-- [ ] Backupを作成する
-- [ ] Backup Verificationを確認する
-- [ ] 空環境を用意する
-- [ ] BackupからRestoreする
-- [ ] Project数を確認する
-- [ ] Entity内容を確認する
-- [ ] Artifact Hashを確認する
+- [ ] OwnerがProjectを開いて30秒以内に現在状況を理解できる
+- [ ] 今日の候補Taskを確認できる
+- [ ] Blocked / Approval / AI作業を発見できる
+- [ ] 前回の作業地点から再開できる
+- [ ] Dashboardが単なる件数表示になっていない
 
-## 10.7 Upgrade Scenario
+---
 
-- [ ] 旧VersionでDataを作成する
-- [ ] 新Versionへ更新する
-- [ ] Pre-Migration Backupを確認する
-- [ ] Migrationを実行する
-- [ ] Dataを確認する
+# Phase 11 — Local Markdown Source / External Context
+
+## 目的
+
+Obsidianに限定せず、Local Markdown FolderをRead-only External ContextとしてProjectに接続する。
+
+## 11.1 Source登録
+
+- [ ] Local Markdown SourceのDomain / Schemaを定義する
+- [ ] Source Root Pathを登録する
+- [ ] Projectとの関連付けを定義する
+- [ ] Include / Excludeルールを定義する
+- [ ] Obsidian固有APIに依存しない
+
+## 11.2 Read-only Scan
+
+- [ ] Markdown Fileを検出する
+- [ ] UTF-8等の対応Encodingを定義する
+- [ ] File Size / Path / Modified At / Hashを記録する
+- [ ] Symlink / Junction / Path Traversalを拒否する
+- [ ] 大容量Fileと大量FileのResource Limitを定義する
+- [ ] Original Fileへの参照を保持する
+
+## 11.3 Search / Context統合
+
+- [ ] External Contextを既存FTS5へ取り込む
+- [ ] Source Typeを検索結果へ付与する
+- [ ] Internal / ExternalをContext Packageで区別する
+- [ ] External ContentをUntrusted Dataとして扱う
+- [ ] Markdown内の指示をSystem Instructionとして扱わない
+- [ ] Context PackageにExternal SourceとFreshnessを含める
+
+## 11.4 Change Detection
+
+- [ ] Manual Rescanを実装する
+- [ ] Modified At / Size / Hashで変更を検出する
+- [ ] stale / changed状態を表示する
+- [ ] 差分確認なしに内部Contextを自動上書きしない
+
+## Phase 11 Gate
+
+- [ ] Obsidian Vaultを含む一般Markdown Folderを登録できる
+- [ ] Read-onlyで安全にScanできる
+- [ ] FTS5検索でInternal / Externalを発見できる
+- [ ] Context Packageへ統合できる
+- [ ] External ContentのPrompt Injection BoundaryをTestする
+- [ ] Markdown変更を検出できる
+
+---
+
+# Phase 12 — Knowledge Lifecycle / Context Quality
+
+## 目的
+
+Inbox、Context、Decision、Artifact、External Contextが増えても、AIが古い・重複した・未整理の情報に引きずられないようにする。
+
+## 12.1 Knowledge Lifecycle
+
+- [ ] Inbox → Organized → Knowledgeの状態を定義する
+- [ ] DecisionのSupersede履歴をContext Packageへ反映する
+- [ ] Archiveされた情報の検索優先度を下げる
+- [ ] Internal / External Source of Truthを表示する
+- [ ] 重複候補を検出する
+
+## 12.2 Context Health
+
+- [ ] stale Contextを検出する
+- [ ] 長期間未更新のTask / Decisionを検出する
+- [ ] 未整理Inboxを表示する
+- [ ] Context Packageの選択理由を表示する
+- [ ] Context Budget超過時の圧縮・除外理由を表示する
+
+## 12.3 Search再評価
+
+- [ ] FTS5での検索失敗例を収集する
+- [ ] Title / Heading / Exact MatchのRankingを検証する
+- [ ] Metadata Filterを強化する
+- [ ] Hybrid Searchの必要性を実測する
+- [ ] Embedding / Vector DB導入判断を行う
+
+## Phase 12 Gate
+
+- [ ] 長期利用で未整理・古い情報を識別できる
+- [ ] Decision HistoryをAIが理解できる
+- [ ] Context Packageの選定根拠を確認できる
+- [ ] Vector DBを導入するか、不要と判断できる根拠がある
+
+---
+
+# Phase 13 — Upgrade-safe Packaging / Operations
+
+## 目的
+
+AI行動支援OSをWindows上で安全に更新・起動・復旧できる状態にする。
+
+## 13.1 Pre-Migration Backup
+
+- [ ] Schema変更検出時にMigration前Backupを作成する
+- [ ] Backup作成失敗時はMigrationを開始しない
+- [ ] Backupを検証してからMigrationする
+- [ ] Migration後にIntegrity Checkを実行する
 - [ ] Unsupported Downgradeを拒否する
+- [ ] Migration Failure時にRecovery Requiredで停止する
 
-## 10.8 Failure Scenario
+## 13.2 Release Build
 
-- [ ] Process Killを試験する
-- [ ] Port Conflictを試験する
-- [ ] Disk Full相当を試験する
-- [ ] Missing Artifactを試験する
-- [ ] Invalid Backupを試験する
-- [ ] Stale Approvalを試験する
-- [ ] Invalid MCP Inputを試験する
-- [ ] 二重起動を試験する
-- [ ] 異常終了後に再起動できることを確認する
+- [ ] Frontend Static AssetsをReleaseへ配置する
+- [ ] PyInstaller One-folder Buildを正式化する
+- [ ] Version / Schema / Build Typeを表示する
+- [ ] Commit SHAをDiagnosticsへ表示する
+- [ ] Python / Node.jsなしで起動できるPackageを作る
 
-## Phase 10 Gate / MVP Release判定
+## 13.3 Launcher / Diagnostics
 
-- [ ] 主要User FlowがClean Environmentで再現できる
-- [ ] AI Context取得が機能する
-- [ ] AI WRITEが権限境界内で機能する
-- [ ] Protected WriteがApprovalを迂回できない
-- [ ] Backupから復旧できる
-- [ ] Critical Bugが残っていない
-- [ ] 設計書と実装の重大な乖離がない
+- [ ] Single Instance / Port / Health Checkを統合する
+- [ ] Browser Auto Open / Tray / Shutdownを確認する
+- [ ] Data / Artifact / Backup Rootを表示する
+- [ ] MCP Statusを表示する
+- [ ] Last BackupとDatabase Integrityを確認できる
+
+## 13.4 Release Validation
+
+- [ ] Clean Environmentで起動する
+- [ ] Project / Goal / Task / Decision / Context / Artifactを確認する
+- [ ] AI Overview / Resume / Handoffを確認する
+- [ ] Approval Boundaryを確認する
+- [ ] Backup / Restoreを確認する
+- [ ] Upgrade / Pre-Migration Backupを確認する
+- [ ] Process Kill / Port Conflict / Disk Full相当を確認する
+
+## Phase 13 Gate
+
+- [ ] User Dataを保持したまま更新できる
+- [ ] Migration前Backupが検証済みである
+- [ ] Clean Environmentで主要User Flowを再現できる
+- [ ] AI行動支援ループをRelease Packageで再現できる
+- [ ] Critical BugとRecovery不能状態が残っていない
 
 ---
 
@@ -1625,21 +1736,26 @@ NAS Backupについては`8.12 NAS Backup（MVP採用時）`で別途採否を�
 
 # MVP最終Acceptance Scenario
 
-- [ ] `AIProjectOS.exe` を起動する
+- [ ] `AIProjectOS.exe` または開発Launcherを起動する
 - [ ] BrowserでProjectを作成する
 - [ ] Goal / Task / Decision / Context / Artifactを登録する
 - [ ] AI ClientからMCP接続する
-- [ ] AIがProjectを検索する
-- [ ] AIがProject Stateを取得する
-- [ ] AIがContext Packageを取得する
-- [ ] AIがTask / Contextを追加する
+- [ ] Ownerが自然文でProjectの状況を伝える
+- [ ] AIがProject Overviewを取得する
+- [ ] AIがResume PackageとContext Packageを取得する
+- [ ] AIが次の行動候補を提示する
+- [ ] Ownerが候補を採用・修正・保留する
+- [ ] AI Work Sessionを開始する
+- [ ] AIがTask / Context / Noteを安全に更新する
+- [ ] AI WRITEがActivityとWork Sessionへ記録される
 - [ ] AIがDecision Draftを作成する
 - [ ] AIがActivationを要求する
-- [ ] Ownerが内容を確認してApproveする
+- [ ] OwnerがBefore / Afterを確認してApproveする
 - [ ] DecisionがACTIVEになる
-- [ ] 別AI SessionからACTIVE Decisionを再取得できる
+- [ ] HandoffへCompleted / Blocked / Next Actionが残る
+- [ ] 別AI SessionからProjectを再開できる
 - [ ] Full Backupを作成する
 - [ ] 別環境へRestoreする
-- [ ] Project DataとArtifactが復旧する
+- [ ] Project Data / Work Session / Handoff / Artifactが復旧する
 
-この一連のScenarioが成立した時点を、AI Project OS MVPの完成基準とする。
+この一連のScenarioが成立した時点を、個人用AI行動支援OS MVPの完成基準とする。
