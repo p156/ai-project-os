@@ -1514,6 +1514,8 @@ Task管理やMCP Toolの数を増やすことではなく、`相談 → 状況�
 
 ### Phase 9 Design Contract decisions
 
+- Step 3Aで[Read Model Contracts](phase9-read-model-contracts.md)を確定。運用20件 / Recent10件 / Question20件、Active Goals複数、Due <= now、Stale <= now - 7日、Status同順位の最新AI_AGENT Session、構造化Resume Pointと旧文字列互換を採用する。Step 3 Read Model本体は未実装。
+
 - Work Session Statusは`ACTIVE` / `COMPLETED` / `FAILED` / `ABANDONED`とする。状態遷移は`ACTIVE`から終端Statusへの一方向遷移に限定する。
 - `Next Action`は推奨行動、`Resume Point`は実際の中断地点として分離する。Resume PointはEntityを伴わない作業も許可し、構造化された位置情報を必須とする。
 - Handoff / Proposed Action / Open QuestionsはPhase 9 MVPでは専用Tableを作らず、Work SessionのVersion付きJSONへ保存する。

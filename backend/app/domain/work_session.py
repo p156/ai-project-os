@@ -15,6 +15,21 @@ MAX_RESULT_SUMMARY = 4000
 MAX_HANDOFF_BYTES = 64 * 1024
 MAX_HANDOFF_ITEMS = 20
 MAX_ITEM_TEXT = 1000
+MAX_RESUME_POINT_BYTES = 4096
+
+
+def _resume_section(value: Any, name: str, optional: set[str]) -> dict[str, str]:
+    # Step 2 stored strings before the structured contract was finalized.
+    if isinstance(value, str):
+        value = {"summary": value}
+    if not isinstance(value, dict) or "summary" not in value:
+        raise ValidationError(f"{name} must be an object containing summary.")
+    if set(value) - {"summary", *optional}:
+        raise ValidationError(f"{name} has unsupported keys.")
+    result = {"summary": _text(value["summary"], f"{name}.summary", 1000, required=True)}
+    for key in sorted(optional & value.keys()):
+        result[key] = _text(value[key], f"{name}.{key}", 100, required=True)
+    return result
 
 
 class WorkSessionStatus(StrEnum):
@@ -87,14 +102,17 @@ def validate_resume_point(value: Any) -> dict[str, Any] | None:
         "entity_id": _text(entity_id, "resume_point.entity_id", 64)
         if entity_id is not None
         else None,
-        "position": _text(value["position"], "resume_point.position", MAX_ITEM_TEXT, required=True),
-        "state": _text(value["state"], "resume_point.state", MAX_ITEM_TEXT, required=True),
+        "position": _resume_section(value["position"], "resume_point.position", {"kind", "target"}),
+        "state": _resume_section(value["state"], "resume_point.state", {"stage", "detail"}),
     }
     captured_at = value.get("captured_at")
     if captured_at is not None:
         result["captured_at"] = _timestamp(captured_at, "resume_point.captured_at")
     else:
         result["captured_at"] = utc_now().isoformat()
+    encoded = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if len(encoded) > MAX_RESUME_POINT_BYTES:
+        raise ValidationError("resume_point exceeds its maximum size.")
     return result
 
 

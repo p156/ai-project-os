@@ -1226,6 +1226,8 @@ FastAPIのOpenAPI生成を利用可能とする。
 
 # 6.34 Phase 9 Overview / Resume / Work Session API
 
+Overview / Resumeの正確なPredicate、Collection Limit、順序、時刻、Error契約は[Phase 9 Read Model Contracts](phase9-read-model-contracts.md)を正とする。Active Goalは複数を許す`active_goals`として返す。
+
 Phase 9 APIは既存の`/api/v1`、共通Error Format、Local API Authentication、Request ID、Application Service共有方針に従う。
 
 ## GET /projects/{project_id}/overview

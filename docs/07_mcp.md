@@ -1152,6 +1152,8 @@ MCP Serverを汎用PC操作Agentにしない。
 
 # 7.44 Phase 9 AI Work Continuity Tools
 
+Read出力の上限・選択・Resume Point型は[Read Model Contracts](phase9-read-model-contracts.md)に従う。Boundary違反・保存JSON破損は生成全体のErrorとして扱い、Partial Failureで隠さない。Step 3AではTool公開を変更しない。
+
 Phase 9ではTool数を増やしすぎず、以下の3 Toolを正式契約とする。
 
 ## get_project_overview

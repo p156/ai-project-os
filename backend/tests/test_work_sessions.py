@@ -137,6 +137,19 @@ def test_work_session_persistence_and_project_boundary(tmp_path) -> None:
     session = service.start_session(
         project_a, actor_type="AI_AGENT", actor_name="test", purpose="Work"
     )
+    service.record_handoff(
+        session.id,
+        {
+            "schema_version": 1,
+            "resume_point": {
+                "position": {"summary": "Review", "target": "migration"},
+                "state": {"summary": "Waiting", "stage": "testing"},
+            },
+        },
+    )
+    restored = service._domain(service.get_session(session.id))
+    assert restored.resume_point["position"]["target"] == "migration"
+    assert restored.handoff["resume_point"]["state"]["stage"] == "testing"
     context_id = factory
     with factory() as db:
         context_id = db.scalar(

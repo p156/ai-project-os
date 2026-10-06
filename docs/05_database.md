@@ -931,6 +931,8 @@ Indexは`(project_id,status)`、`(project_id,updated_at)`、`(project_id,last_se
 
 ## 5.29.3 JSON limits
 
+Resume Pointは[Phase 9 Read Model Contracts](phase9-read-model-contracts.md)のOption C（position / stateの必須summaryと固定任意キー）に従う。全体4096 bytes、最大object depth 2。Step 2文字列はsummary objectへ正規化する。TEXT列の互換変更でありMigrationは0007のまま。
+
 HandoffはSchema Version `1`を持ち、Completed / Changed / Decision Needed / Blocked / Owner Judgement Needed / Open Questionsは各20件、各項目最大1000文字とする。JSON全体は64 KiB以下とする。Proposed ActionはAction IDを持つ配列要素として保存し、Owner Decisionの履歴を保持する。Resume PointはEntity IDを必須とせず、Entityなしの場合は`entity_type`と`entity_id`をNULLにし、`position`と`state`を構造化して保存する。Entity Referenceが存在しない・Archive済み・別Projectの場合、保存を拒否せず「再開不能な参照」として返す。ただし別Project参照はBoundary違反として拒否する。
 
 07 MCP設計でも同じApplication Serviceを利用し、HTTP APIとMCPでBusiness Ruleを二重実装しない。

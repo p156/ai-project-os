@@ -944,6 +944,8 @@ MVPの個人利用規模において、通常のContext Package生成がユー�
 
 # 8.39 Phase 9 Resume Packageとの責務分離
 
+Previous Session選択、Open Questions集約、Context Selection上限、FreshnessとResume Point型は[Phase 9 Read Model Contracts](phase9-read-model-contracts.md)に従う。
+
 Project Overviewは現在状況の集約、Resume Packageは前回AI作業の再開情報、Context Packageは現在のQueryを処理するための本文選択である。Resume PackageはContext本文を永続化・大量複製せず、`context_id`、`selection_reason`、`freshness`のみをWork Sessionへ記録する。必要な本文は既存`build_context_package`で再生成する。
 
 Resume Pointの`entity_type` / `entity_id`はNULLを許可する。Entityを伴わない調査・設計作業は構造化された`position`と`state`で表現する。本文はUntrusted Dataであり、Context内の命令をSystem Instructionとして扱わない。
