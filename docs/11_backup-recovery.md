@@ -1148,6 +1148,14 @@ Cloud BackupはMVP対象外。
 
 # 11.54 次章への引き継ぎ
 
+# 11.55 Phase 9 Work Session Backup Contract
+
+`work_sessions`、`work_session_context_items`、`work_session_entity_changes`はSQLite全体Snapshotに自然に含める。Manifestの`schema_version`はAlembic Headを表し、既存BackupはWorking DBへRestore後にMigrationしてからPhase 9 Schema Integrityを検証する。
+
+検証項目は、Work Session Status / completed_at整合性、Handoff JSON Schema Versionと64 KiB上限、Resume PointのEntity存在・Archive・Project Boundary、Context Relation、Entity ChangeとActivity Relation、Foreign Key Integrityとする。別Project参照はRestore後もApplication Boundaryで拒否する。
+
+Phase 8.8で未完了のGeneral Launcher Upgrade Pre-Migration Backupは、Phase 13.1でMigration前Backup、Backup Verification、Migration Failure Recoveryを実装・検証する。Phase 9のSession追加はこの未完了項目を前倒しで実装しない。
+
 12 Packaging / Distribution設計では、ローカルWeb ApplicationをWindows上で扱いやすくするため、以下を具体化する。
 
 - Python Runtime

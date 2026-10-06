@@ -1232,8 +1232,11 @@ Phase 5  Web UI
 Phase 6  MCP
 Phase 7  Approval / Security
 Phase 8  Backup / Recovery
-Phase 9  Packaging
-Phase 10 Release Validation
+Phase 9  Conversational Action Loop / AI Work Continuity
+Phase 10 Daily Project Surface / Today / Resume UI
+Phase 11 Local Markdown Source / External Context
+Phase 12 Knowledge Lifecycle / Context Quality
+Phase 13 Upgrade-safe Packaging / Operations
 ```
 
 各Phaseで「何を実装すれば完了か」を定義し、実装順序と依存関係を確定する。

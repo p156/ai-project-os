@@ -1150,6 +1150,24 @@ MCP Serverを汎用PC操作Agentにしない。
 
 # 7.43 次章への引き継ぎ
 
+# 7.44 Phase 9 AI Work Continuity Tools
+
+Phase 9ではTool数を増やしすぎず、以下の3 Toolを正式契約とする。
+
+## get_project_overview
+
+READ / UNPROTECTED。Inputは`project_id`のみ。Project Boundary内で固定上限付きOverviewを返す。Actor、Request ID、Operation IDはRead ActivityまたはTool監査へ関連付け可能な形で保持する。Partial Failure時は取得できたSectionとError情報を返す。
+
+## get_resume_package
+
+READ / UNPROTECTED。Inputは`project_id`と任意の`session_id`。Previous Work Session、Handoff、Resume Point、Open Questions、Context Item ID、Selection Reason、Freshnessを返す。Context本文の大量複製は行わない。対象Sessionがない場合は空のResume Packageを返す。
+
+## record_work_session
+
+WRITE / UNPROTECTED。ただし内部でProtected Writeを実行しない。InputはProject ID、任意のSession ID、Session操作、Handoff、Proposed Action、Entity Changes。AI Actor、Request ID、Operation ID、Work Session IDを記録し、Task等の通常AI Writeは既存Application Serviceを通す。Decision Activation / SupersedeはApproval Request作成までに限定し、Decisionを直接変更しない。
+
+3 Toolとも既存MCP Error Contractの`code`、`message`、`request_id`、`recoverable`、`details`、`partial_failure`を使用する。`record_handoff`と`list_open_questions`は独立Toolとして追加せず、それぞれSession記録とResume Packageへ統合する。
+
 08 AI Context Engine設計では、特に以下を具体化する。
 
 - Query Interpretation

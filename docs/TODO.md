@@ -1489,8 +1489,8 @@ Task管理やMCP Toolの数を増やすことではなく、`相談 → 状況�
 - [ ] AI提案とOwner確定内容を区別する
 - [ ] AI提案からTaskを作成できるようにする
 - [ ] Decision変更は既存Approval Boundaryを維持する
-- [ ] `record_handoff` をMCPへ公開する
-- [ ] `list_open_questions` をMCPへ公開する
+- [ ] HandoffはWork Session内に保持し、`record_work_session`へ統合する
+- [ ] Open QuestionsはResume Packageへ含め、専用MCP ToolをPhase 9では追加しない
 
 ## 9.5 AI Write安全性
 
@@ -1511,6 +1511,14 @@ Task管理やMCP Toolの数を増やすことではなく、`相談 → 状況�
 - [ ] Decision Approval Boundaryを維持する
 - [ ] MCP safeguardsが回帰しない
 - [ ] Backup / Restore対象へ新しいProject情報を含められる
+
+### Phase 9 Design Contract decisions
+
+- Work Session Statusは`ACTIVE` / `COMPLETED` / `FAILED` / `ABANDONED`とする。状態遷移は`ACTIVE`から終端Statusへの一方向遷移に限定する。
+- `Next Action`は推奨行動、`Resume Point`は実際の中断地点として分離する。Resume PointはEntityを伴わない作業も許可し、構造化された位置情報を必須とする。
+- Handoff / Proposed Action / Open QuestionsはPhase 9 MVPでは専用Tableを作らず、Work SessionのVersion付きJSONへ保存する。
+- MCPは`get_project_overview`、`get_resume_package`、`record_work_session`の3 Toolを基本とする。
+- General Launcher UpgradeのPre-Migration BackupはPhase 8.8の未完了項目として保持し、Phase 13.1で回収する。
 
 ---
 

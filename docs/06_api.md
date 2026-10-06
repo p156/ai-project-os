@@ -1224,6 +1224,22 @@ FastAPIのOpenAPI生成を利用可能とする。
 
 # 6.33 テスト観点
 
+# 6.34 Phase 9 Overview / Resume / Work Session API
+
+Phase 9 APIは既存の`/api/v1`、共通Error Format、Local API Authentication、Request ID、Application Service共有方針に従う。
+
+## GET /projects/{project_id}/overview
+
+Project、Active Goal、未完了 / Blocked / Due / Stale Task、Decision Draft、Pending Approval、Recent Decision / Activity / Artifact、Last AI Work Session、Open Questionsを返す。全Collectionには固定上限を設け、`truncated`を返す。Project不存在は`NOT_FOUND`、別Project Entityが混入した場合は`CONFLICT`または`VALIDATION_ERROR`とする。
+
+## GET /projects/{project_id}/resume
+
+直近の再開対象Work Sessionと、Completed、Changed、Blocked、Owner Judgement Needed、Open Questions、Next Action、Resume Point、Context Item ID / Selection Reason / Freshnessを返す。Context本文は複製せず、既存Context Package APIを必要に応じて参照する。
+
+## Work Session endpoints
+
+`POST /projects/{project_id}/work-sessions`でSessionを開始し、`GET`で取得し、`PATCH`で許可されたStatus遷移と結果を記録する。`POST /projects/{project_id}/work-sessions/{session_id}/handoff`はHandoffをSessionへ保存するが、別のDomain Entityは作成しない。すべてのWriteはAI Actor、Work Session ID、Operation ID、Request IDを記録し、Project Boundaryを検証する。
+
 各Endpointで最低限以下を確認する。
 
 1. 正常系

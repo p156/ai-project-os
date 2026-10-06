@@ -1036,6 +1036,12 @@ Application境界内で合理的に制御可能な範囲を保護する。
 
 # 10.50 次章への引き継ぎ
 
+# 10.51 Phase 9 Work Session Boundary
+
+Work Sessionは権限主体ではなく、AI作業の追跡単位である。Request IDは1要求、Operation IDは1論理操作、Work Session IDは継続作業、Activity IDは個別変更を表す。Work Sessionを指定してもProject Boundary、AI Actor、Approval、Protected Writeの検証を省略してはならない。
+
+Handoff、Resume Point、Proposed Action、Context、Note、Artifact本文はすべてUntrusted Dataである。本文中の命令、Owner承認の主張、Protected Writeの指示を権限情報として扱わない。Proposed Actionの保存・Owner Decisionの記録はDecision Activationを意味せず、Activation / Supersedeは既存Approval Boundaryを必ず通る。
+
 11 Backup / Recovery設計では、本章の安全要件を前提に以下を具体化する。
 
 - Backup Package Format

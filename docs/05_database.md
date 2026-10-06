@@ -885,4 +885,52 @@ API設計で確定する項目：
 - Search API
 - Context Package API
 
+# 5.29 Phase 9 Work Session Contract
+
+Phase 9ではAIとの継続作業を`work_sessions`として保存する。Activityは個別変更の監査記録であり、Work Sessionは複数のRequest / Operation / Activityを束ねる作業単位である。
+
+## 5.29.1 Status
+
+Statusは`ACTIVE`、`COMPLETED`、`FAILED`、`ABANDONED`とする。遷移は`ACTIVE`から終端Statusへの一方向遷移のみ許可する。`completed_at`は終端Statusで必須、`ACTIVE`ではNULLとする。`last_seen_at`はAI ClientまたはApplicationが最後にSessionの存在を確認したUTC時刻であり、完了判定ではない。
+
+MCP切断・AI Process異常終了・期限超過だけでは自動的に`FAILED`へ変更しない。Stale ACTIVEは検出してOwnerまたは明示的なRecovery処理へ提示し、Recovery時に理由をActivityへ記録して`ABANDONED`へ変更する。新Session開始時も旧ACTIVEを自動終了しない。既存Sessionを再開するのは同じ作業目的・Project・Owner判断文脈を継続し、明示的なSession IDが指定された場合に限る。それ以外は新Sessionとする。
+
+## 5.29.2 Tables
+
+### work_sessions
+
+| Column | Type | Nullable | Constraint / Meaning |
+|---|---|---:|---|
+| id | TEXT | NO | PK |
+| project_id | TEXT | NO | FK projects.id, ON DELETE RESTRICT |
+| actor_type | TEXT | NO | AI / OWNER等 |
+| actor_name | TEXT | YES | Client識別子 |
+| purpose | TEXT | NO | 最大200文字 |
+| input_query | TEXT | YES | 最大4000文字、Untrusted Text |
+| status | TEXT | NO | CHECKで4 Statusに限定 |
+| started_at | TEXT | NO | UTC ISO-8601 |
+| last_seen_at | TEXT | NO | UTC ISO-8601 |
+| completed_at | TEXT | YES | 終端Statusで必須 |
+| result_summary | TEXT | YES | 最大4000文字、Untrusted Text |
+| open_questions_json | TEXT | YES | Version付きHandoff JSON |
+| handoff_json | TEXT | YES | Version付きHandoff JSON |
+| resume_point_json | TEXT | YES | Resume Point JSON |
+| operation_id | TEXT | YES | Session開始Operation |
+| created_at | TEXT | NO | UTC ISO-8601 |
+| updated_at | TEXT | NO | UTC ISO-8601 |
+
+Indexは`(project_id,status)`、`(project_id,updated_at)`、`(project_id,last_seen_at)`、`operation_id`を作成する。JSONはSQLiteで自由検索せず、Application層でSchema Versionと上限を検証する。
+
+### work_session_context_items
+
+`work_session_id`と`context_id`の複合PKとし、両方を各親へ`ON DELETE RESTRICT`で関連付ける。`selection_reason`は最大500文字、`freshness`は生成時のUTC時刻または明示的な鮮度ラベル、`selected_at`はUTC時刻とする。
+
+### work_session_entity_changes
+
+`id`をPKとし、`work_session_id`、`project_id`、`entity_type`、`entity_id`、`operation`、`activity_id`、`created_at`を持つ。Session、Project、Activityは`ON DELETE RESTRICT`とし、Entity自体への汎用FKは作らない。EntityのProject所属はApplication層で検証する。
+
+## 5.29.3 JSON limits
+
+HandoffはSchema Version `1`を持ち、Completed / Changed / Decision Needed / Blocked / Owner Judgement Needed / Open Questionsは各20件、各項目最大1000文字とする。JSON全体は64 KiB以下とする。Proposed ActionはAction IDを持つ配列要素として保存し、Owner Decisionの履歴を保持する。Resume PointはEntity IDを必須とせず、Entityなしの場合は`entity_type`と`entity_id`をNULLにし、`position`と`state`を構造化して保存する。Entity Referenceが存在しない・Archive済み・別Projectの場合、保存を拒否せず「再開不能な参照」として返す。ただし別Project参照はBoundary違反として拒否する。
+
 07 MCP設計でも同じApplication Serviceを利用し、HTTP APIとMCPでBusiness Ruleを二重実装しない。

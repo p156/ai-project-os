@@ -29,8 +29,11 @@ Phase 5   Web UI
 Phase 6   MCP
 Phase 7   Approval / Security
 Phase 8   Backup / Recovery
-Phase 9   Packaging
-Phase 10  Release Validation
+Phase 9   Conversational Action Loop / AI Work Continuity
+Phase 10  Daily Project Surface / Today / Resume UI
+Phase 11  Local Markdown Source / External Context
+Phase 12  Knowledge Lifecycle / Context Quality
+Phase 13  Upgrade-safe Packaging / Operations
 ```
 
 UIを先に完成させてBackendを後付けする方式は採用しない。
@@ -1125,21 +1128,46 @@ Backup Packageを作成し、別の空環境へRestoreして同一Project Data�
 
 ---
 
-# 13.14 Phase 9 — Packaging
+# 13.14 Phase 9 — Conversational Action Loop / AI Work Continuity
 
-## Task 9.1 Release Frontend Build
+Phase 9では、Project Overview、Resume Package、Work Session、Handoff、Proposed Actionを既存のApplication / Activity / Approval / MCP境界へ追加する。Work Session Status、Resume Point、JSON上限、3 MCP Tool、Project Boundary、Backup / Restore契約は各設計章を正とする。
+
+## Phase 9 完了条件
+
+- Project OverviewとResume Packageの固定上限付きRead Modelがある
+- Work SessionのStatus遷移と異常終了時のRecovery Policyが検証されている
+- Handoff / Proposed ActionがOwner確定事実と分離されている
+- Activity / Request ID / Operation ID / Work Session IDを追跡できる
+- Approval BoundaryとMCP safeguardsが回帰していない
+- Phase 8 Backup / Restoreで新Schemaを検証できる
+
+# Phase 10 — Daily Project Surface / Today / Resume UI
+
+Phase 10はPhase 9のOverview、Resume Package、Handoff APIを利用するDashboard、Today、Resume UIを実装する。Work SessionのDomain契約やMCP ToolをPhase 10で再定義しない。
+
+# Phase 11 — Local Markdown Source / External Context
+
+Phase 11はRead-onlyのLocal Markdown SourceとExternal Contextを追加する。External ContentはUntrusted Dataとして既存Context Engineへ統合する。
+
+# Phase 12 — Knowledge Lifecycle / Context Quality
+
+Phase 12はContextのLifecycle、Freshness、品質評価を追加する。Embedding / Vector DBは実測に基づく後続判断とし、Phase 9では導入しない。
+
+# Phase 13 — Upgrade-safe Packaging / Operations
+
+## Task 13.2 Release Frontend Build
 
 Static Assetを生成する。
 
 ---
 
-## Task 9.2 PyInstaller
+## Task 13.3 PyInstaller
 
 One-folder Packageを生成する。
 
 ---
 
-## Task 9.3 Launcher
+## Task 13.4 Launcher
 
 - Single Instance
 - Port
@@ -1152,13 +1180,13 @@ One-folder Packageを生成する。
 
 ---
 
-## Task 9.4 User Data
+## Task 13.5 User Data
 
 %LOCALAPPDATA%相当へDataを保存する。
 
 ---
 
-## Task 9.5 Diagnostics
+## Task 13.6 Diagnostics
 
 - Version
 - Commit
@@ -1169,7 +1197,7 @@ One-folder Packageを生成する。
 
 ---
 
-## Task 9.6 ZIP Release
+## Task 13.7 ZIP Release
 
 例：
 
@@ -1181,27 +1209,25 @@ AIProjectOS-v0.1.0-win-x64.zip
 
 ---
 
-## Task 9.7 SHA-256
+## Task 13.8 SHA-256
 
 Release Package Hashを生成する。
 
 ---
 
-## Phase 9 完了条件
+## Phase 13 完了条件
 
 Clean Windows EnvironmentでZIP展開後、EXEを起動するだけで利用できる。
 
 ---
 
-# 13.15 Phase 10 — Release Validation
-
-## Task 10.1 Fresh Install
+## Task 13.9 Fresh Install
 
 Python / Node.jsなし環境で確認する。
 
 ---
 
-## Task 10.2 Persistence
+## Task 13.10 Persistence
 
 - Project作成
 - Exit
@@ -1210,7 +1236,7 @@ Python / Node.jsなし環境で確認する。
 
 ---
 
-## Task 10.3 Core Workflow
+## Task 13.11 Core Workflow
 
 実際に：
 
@@ -1227,7 +1253,7 @@ Project
 
 ---
 
-## Task 10.4 AI Workflow
+## Task 13.12 AI Workflow
 
 AI Clientから：
 
@@ -1243,7 +1269,7 @@ search_projects
 
 ---
 
-## Task 10.5 Approval Workflow
+## Task 13.13 Approval Workflow
 
 ```text
 AI request
@@ -1257,19 +1283,19 @@ AI request
 
 ---
 
-## Task 10.6 Backup / Restore
+## Task 13.14 Backup / Restore
 
 作成したProjectをBackupし、空環境へRestoreする。
 
 ---
 
-## Task 10.7 Upgrade
+## Task 13.15 Upgrade
 
 旧Version Dataから新VersionへMigrationする。
 
 ---
 
-## Task 10.8 Failure Tests
+## Task 13.16 Failure Tests
 
 最低限：
 
@@ -1283,7 +1309,7 @@ AI request
 
 ---
 
-## Phase 10 完了条件
+## Phase 13 Release Validation 完了条件
 
 主要User FlowとRecovery FlowがClean Environmentで再現可能であり、Critical Bugが残っていないこと。
 
