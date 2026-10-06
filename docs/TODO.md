@@ -1453,21 +1453,21 @@ Task管理やMCP Toolの数を増やすことではなく、`相談 → 状況�
 
 ## 9.1 Project Overview Read Model
 
-- [ ] Project OverviewのResponse契約を定義する
-- [ ] Project / Active Goal / 未完了Taskを含める
-- [ ] Blocked / Due / 長期間未更新Taskを含める
-- [ ] Decision Draft / Pending Approvalを含める
-- [ ] Recent Decision / Activity / Artifactを含める
-- [ ] Last AI Work Sessionと未解決事項を含める
-- [ ] Project境界を越えないことをTestする
+- [x] Project OverviewのResponse契約を定義する
+- [x] Project / Active Goals / 未完了Taskを含める — Step 3 Application Read Model
+- [x] Blocked / Due / 長期間未更新Taskを含める
+- [x] Decision Draft / Pending Approvalを含める
+- [x] Recent Decision / Activity / Artifactを含める
+- [x] Last AI Work Sessionと未解決事項を含める
+- [x] Project境界を越えないことをTestする
 
 ## 9.2 Resume Package
 
-- [ ] 前回作業のCompleted / Changed / Blockedを取得する
-- [ ] Ownerの判断待ちを取得する
-- [ ] 次に推奨される行動候補を格納できるようにする
-- [ ] Context Item IDと取得理由を返す
-- [ ] ContextのFreshnessを返す
+- [x] 前回作業のCompleted / Changed / Blockedを取得する
+- [x] Ownerの判断待ちを取得する — reason_kind別Collection、承認操作は実行しない
+- [x] 次に推奨される行動候補を格納できるようにする — 既存HandoffのNext ActionをRead、Resume Pointと分離
+- [x] Context Item IDと取得理由を返す
+- [x] ContextのFreshnessを返す
 - [ ] `get_project_overview` をMCPへ公開する
 - [ ] `get_resume_package` をMCPへ公開する
 

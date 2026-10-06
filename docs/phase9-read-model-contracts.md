@@ -19,9 +19,9 @@
 | blocked_tasks | 20 | Openかつstatus=BLOCKED。Openと同じ順序 |
 | due_tasks | 20 | Openかつdue_at IS NOT NULLかつdue_at <= now。due_at ASC、id ASC |
 | stale_tasks | 20 | Openかつupdated_at <= now - 7日。updated_at ASC、id ASC |
-| decision_drafts | 20 | 同Project、archived_at IS NULL、status=DRAFT。updated_at DESC、id ASC |
+| decision_drafts | 20 | 同Project、status=DRAFT。updated_at DESC、id ASC |
 | pending_approvals | 20 | 同Project、status=PENDING。created_at DESC、id ASC |
-| recent_decisions | 10 | 同Project、archived_at IS NULL。updated_at DESC、id ASC。DRAFTも含む |
+| recent_decisions | 10 | 同Project、全Status。updated_at DESC、id ASC。DRAFTも含む |
 | recent_activities | 10 | 同Project。created_at DESC、id DESC。監査記録は除外しない |
 | recent_artifacts | 10 | 同Project、archived_at IS NULL。updated_at DESC、id ASC。本文・ファイルを取得しない |
 | open_questions | 20 | 下記のQuestion集約契約 |
@@ -74,6 +74,8 @@ Handoff Schema Version 1の既存Validatorを再利用する。省略可能Field
 
 Session / Context / Entity Change / Activity / Handoff Entity ReferenceのProject一致を検証する。別ProjectはVALIDATION_ERRORで拒否。Resume PointのEntity不存在はreference_status=MISSING、Archive済みはARCHIVED、通常はAVAILABLE、EntityなしはNONE。未知entity_typeはVALIDATION_ERROR。別Entityへ置換しない。Resume情報のreference_statusはRead metadataであり保存JSONのキーを増やさない。
 
+Decisionにはarchived_atがない。DecisionのRead PredicateにArchive条件を使用しない。Resume PointからDecisionを参照する際は存在とProject一致のみ確認し、SUPERSEDED / REJECTEDもAVAILABLEとする。ARCHIVEDへ読み替えない。全PredicateのColumn / Status / RelationをSQLAlchemy Modelと0007までの実Migration Schemaに再照合済みであり、Schema変更は不要。
+
 ## Resume Point — Option C
 
 Option Aは単純だが位置種別を区別しづらい。Option Bの自由JSONはValidation範囲を増やすため採用しない。Option Cの必須summaryと固定された任意キーを採用する。
@@ -101,5 +103,7 @@ Option Aは単純だが位置種別を区別しづらい。Option Bの自由JSON
 ## Scope / Security / 次Step
 
 Step 3は専用の軽量Read QueryをApplication / Repositoryに追加し、SQL Predicate、N+1回避、Clock、LIMIT N+1、Project Boundaryをテストする。Frameworkや新Schemaは不要。既存Approval Boundary、Decision Activation / Supersede、HTTP security、MCP公開集合を変更しない。
+
+Step 3のApplication entry pointは`ProjectOverviewService.get_project_overview(project_id)`と`ResumePackageService.get_resume_package(project_id, session_id=None)`。両Serviceはfactoryと任意clockを受け取る。時刻Predicate / Orderは接続内のSQLite functionでUTC整数マイクロ秒へ変換し、offset表現・境界を正確に比較する。Timestamp不正値は件数制限前にSQLのLIMIT 1検査で拒否する。結果QueryはLIMIT N+1、Entity Referenceは種別ごとのbounded IN Queryで検証する。SQLite legacy transaction modeでも最初のSELECT前にBEGINし、単一snapshotを保証する。DB、Context本文、Artifactファイル、Activity before/afterを変更・複製しない。
 
 Phase 10へDashboard / Today / Resume UIを残す。BackupはSQLite snapshotに既存JSON列を含める。Phase 8.8のGeneral Launcher Pre-Migration Backupは引き続きPhase 13.1で回収する。
