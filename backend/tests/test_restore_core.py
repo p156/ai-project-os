@@ -35,7 +35,9 @@ def fail(*args, **kwargs):
 def rows(database):
     with closing(sqlite3.connect(database)) as connection:
         return {
-            table.name: connection.execute(f'SELECT * FROM "{table.name}" ORDER BY id').fetchall()
+            table.name: connection.execute(
+                f'SELECT * FROM "{table.name}" ORDER BY rowid'
+            ).fetchall()
             for table in Base.metadata.sorted_tables
             if connection.execute(
                 "SELECT 1 FROM sqlite_master WHERE name=?", (table.name,)
@@ -63,6 +65,7 @@ def restore_case(recovery):
         "decisions": "DRAFT",
         "notes": "INBOX",
         "approval_requests": "PENDING",
+        "work_sessions": "ACTIVE",
     }
     with closing(sqlite3.connect(paths.database)) as connection:
         for table in Base.metadata.sorted_tables:
@@ -79,6 +82,12 @@ def restore_case(recovery):
                     value = "p1"
                 elif column.name == "decision_id":
                     value = "decisions"
+                elif column.name == "work_session_id":
+                    value = "work_sessions"
+                elif column.name == "context_id":
+                    value = "contexts"
+                elif column.name == "activity_id":
+                    value = "activities"
                 elif column.name == "status":
                     value = statuses[table.name]
                 values[column.name] = value
@@ -343,7 +352,7 @@ def test_supported_older_schema_only_migrates_working(restore_case, monkeypatch,
         assert result.status == "COMPLETED", result
         with closing(sqlite3.connect(paths.database)) as connection:
             assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-                "0006",
+                "0007",
             )
             assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
         assert paths.artifacts.joinpath("a1/2/hello.txt").read_bytes() == b"hello 2"

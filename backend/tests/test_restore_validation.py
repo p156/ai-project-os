@@ -202,7 +202,6 @@ def test_compression(recovery, tmp_path):
         ("database_sha256", "0" * 64, "DATABASE_HASH_MISMATCH"),
         ("artifact_count", 99, "ARTIFACT_COUNT_MISMATCH"),
         ("artifact_total_size", 99, "ARTIFACT_TOTAL_MISMATCH"),
-        ("schema_version", "0007", "UNKNOWN_SCHEMA"),
         ("schema_version", "head", "UNKNOWN_SCHEMA"),
         ("schema_version", "0004", "UNSUPPORTED_OLDER_SCHEMA"),
     ],

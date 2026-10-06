@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -243,4 +245,77 @@ class ArtifactVersionRow(Base):
     size_bytes: Mapped[int] = mapped_column(Integer)
     sha256: Mapped[str] = mapped_column(Text)
     created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(Text)
+
+
+class WorkSessionRow(Base):
+    __tablename__ = "work_sessions"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('ACTIVE','COMPLETED','FAILED','ABANDONED')",
+            name="ck_work_sessions_status",
+        ),
+        CheckConstraint(
+            "(status = 'ACTIVE' AND completed_at IS NULL) OR "
+            "(status IN ('COMPLETED','FAILED','ABANDONED') AND completed_at IS NOT NULL)",
+            name="ck_work_sessions_completed_at",
+        ),
+        Index("idx_work_sessions_project_status", "project_id", "status"),
+        Index("idx_work_sessions_project_updated_at", "project_id", "updated_at"),
+        Index("idx_work_sessions_project_last_seen_at", "project_id", "last_seen_at"),
+        Index("idx_work_sessions_operation_id", "operation_id"),
+    )
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
+    actor_type: Mapped[str] = mapped_column(Text)
+    actor_name: Mapped[str | None] = mapped_column(Text)
+    purpose: Mapped[str] = mapped_column(Text)
+    input_query: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    started_at: Mapped[str] = mapped_column(Text)
+    last_seen_at: Mapped[str] = mapped_column(Text)
+    completed_at: Mapped[str | None] = mapped_column(Text)
+    result_summary: Mapped[str | None] = mapped_column(Text)
+    open_questions_json: Mapped[str | None] = mapped_column(Text)
+    handoff_json: Mapped[str | None] = mapped_column(Text)
+    resume_point_json: Mapped[str | None] = mapped_column(Text)
+    operation_id: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[str] = mapped_column(Text)
+
+
+class WorkSessionContextItemRow(Base):
+    __tablename__ = "work_session_context_items"
+    __table_args__ = (
+        Index("idx_work_session_context_items_context_id", "context_id"),
+        Index("idx_work_session_context_items_selected_at", "selected_at"),
+    )
+    work_session_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("work_sessions.id", ondelete="RESTRICT"), primary_key=True
+    )
+    context_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("contexts.id", ondelete="RESTRICT"), primary_key=True
+    )
+    selection_reason: Mapped[str] = mapped_column(Text)
+    freshness: Mapped[str] = mapped_column(Text)
+    selected_at: Mapped[str] = mapped_column(Text)
+
+
+class WorkSessionEntityChangeRow(Base):
+    __tablename__ = "work_session_entity_changes"
+    __table_args__ = (
+        Index("idx_work_session_entity_changes_session_id", "work_session_id"),
+        Index("idx_work_session_entity_changes_project_id", "project_id"),
+        Index("idx_work_session_entity_changes_entity", "entity_type", "entity_id"),
+        Index("idx_work_session_entity_changes_activity_id", "activity_id"),
+    )
+    id: Mapped[str] = mapped_column(Text, primary_key=True, default=lambda: str(uuid4()))
+    work_session_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("work_sessions.id", ondelete="RESTRICT")
+    )
+    project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
+    entity_type: Mapped[str] = mapped_column(Text)
+    entity_id: Mapped[str] = mapped_column(Text)
+    operation: Mapped[str] = mapped_column(Text)
+    activity_id: Mapped[str] = mapped_column(Text, ForeignKey("activities.id", ondelete="RESTRICT"))
     created_at: Mapped[str] = mapped_column(Text)
