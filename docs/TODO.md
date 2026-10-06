@@ -1463,6 +1463,8 @@ Task管理やMCP Toolの数を増やすことではなく、`相談 → 状況�
 
 ## 9.2 Resume Package
 
+Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapterとして公開。任意Session指定は`session_id` UUID Query。Work Session Write APIとPhase 9 MCP Tool公開は後続Stepへ残す。
+
 - [x] 前回作業のCompleted / Changed / Blockedを取得する
 - [x] Ownerの判断待ちを取得する — reason_kind別Collection、承認操作は実行しない
 - [x] 次に推奨される行動候補を格納できるようにする — 既存HandoffのNext ActionをRead、Resume Pointと分離

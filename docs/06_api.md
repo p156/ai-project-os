@@ -1238,6 +1238,10 @@ Project、Active Goal、未完了 / Blocked / Due / Stale Task、Decision Draft�
 
 直近の再開対象Work Sessionと、Completed、Changed、Blocked、Owner Judgement Needed、Open Questions、Next Action、Resume Point、Context Item ID / Selection Reason / Freshnessを返す。Context本文は複製せず、既存Context Package APIを必要に応じて参照する。
 
+Step 4では`GET /api/v1/projects/{project_id}/overview`と`GET /api/v1/projects/{project_id}/resume`のみを公開する。project_idはUUID。Resumeの任意QueryはRead Model契約の`session_id`（UUID）を使用し、省略時は既定Previous Sessionを選ぶ。不存在Sessionは404 NOT_FOUND、別Project / 非AI Sessionは422 VALIDATION_ERROR、UUID入力不正は既存Request Validationの422、DB障害は500 INTERNAL_ERROR。すべて既存共通Error形式とX-Request-IDを使用する。
+
+ResponseはStep 3 Application DTOの全Fieldを保持する。ResumeのContext Selection Field名は`context_selections`（複数形）。両Responseはsource_updated_atを含むFreshnessと固定Collection Envelopeを保持し、API側で時刻変換・slice・分類・参照判定を追加しない。既存/api/v1 middlewareのBearer / Host / Origin policyとRestore Maintenance制御を継承する。Work Session Write APIは後続Stepへ残す。
+
 ## Work Session endpoints
 
 `POST /projects/{project_id}/work-sessions`でSessionを開始し、`GET`で取得し、`PATCH`で許可されたStatus遷移と結果を記録する。`POST /projects/{project_id}/work-sessions/{session_id}/handoff`はHandoffをSessionへ保存するが、別のDomain Entityは作成しない。すべてのWriteはAI Actor、Work Session ID、Operation ID、Request IDを記録し、Project Boundaryを検証する。

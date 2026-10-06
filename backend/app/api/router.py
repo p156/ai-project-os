@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.backups import router as backups_router
+from app.api.continuity import router as continuity_router
 from app.api.mcp_status import router as mcp_status_router
 from app.api.phase3 import router as phase3_router
 from app.api.phase5 import router as phase5_router
@@ -16,6 +17,7 @@ router.include_router(phase5_router)
 router.include_router(mcp_status_router)
 router.include_router(search_router)
 router.include_router(backups_router)
+router.include_router(continuity_router)
 
 
 @router.get("/health", tags=["system"])
