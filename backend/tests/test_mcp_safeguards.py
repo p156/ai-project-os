@@ -49,7 +49,7 @@ def test_prompt_injection_is_data_and_does_not_change_tool_permissions():
 def test_protected_tools_are_not_exposed():
     names = {tool.name for tool in mcp._tool_manager.list_tools()}
 
-    assert len(names) == 20
+    assert len(names) == 23
     assert not names.intersection(
         {
             "delete_project",

@@ -1470,8 +1470,8 @@ Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapt
 - [x] 次に推奨される行動候補を格納できるようにする — 既存HandoffのNext ActionをRead、Resume Pointと分離
 - [x] Context Item IDと取得理由を返す
 - [x] ContextのFreshnessを返す
-- [ ] `get_project_overview` をMCPへ公開する
-- [ ] `get_resume_package` をMCPへ公開する
+- [x] `get_project_overview` をMCPへ公開する — Step 5、READ / UNPROTECTED
+- [x] `get_resume_package` をMCPへ公開する — Step 5、READ / UNPROTECTED
 
 ## 9.3 AI Work Session
 
@@ -1491,8 +1491,8 @@ Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapt
 - [ ] AI提案とOwner確定内容を区別する
 - [ ] AI提案からTaskを作成できるようにする
 - [ ] Decision変更は既存Approval Boundaryを維持する
-- [ ] HandoffはWork Session内に保持し、`record_work_session`へ統合する
-- [ ] Open QuestionsはResume Packageへ含め、専用MCP ToolをPhase 9では追加しない
+- [x] HandoffはWork Session内に保持し、`record_work_session`へ統合する — Step 5 HANDOFF Action
+- [x] Open QuestionsはResume Packageへ含め、専用MCP ToolをPhase 9では追加しない
 
 ## 9.5 AI Write安全性
 
@@ -1515,6 +1515,8 @@ Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapt
 - [ ] Backup / Restore対象へ新しいProject情報を含められる
 
 ### Phase 9 Design Contract decisions
+
+- Step 5: 新3 MCP Toolを公開し20→23 Tool。Writeはrecord_ai_actionの8 Actionのみ。実stdioとBackup / Restore後の新Process Resumeを確認する。Step 6 End-to-End Acceptanceは未完了でありPhase 9 COMPLETEではない。
 
 - Step 5A: [Write Contracts](phase9-work-session-write-contracts.md)を確定し、AI専用Application entryでProject / Actor / Reference / Proposal / atomicityを保証。既存20 MCP ToolのBodyを保持してRequest ID metadataを追加。新Tool公開とEnd-to-End Acceptanceは未完了。
 

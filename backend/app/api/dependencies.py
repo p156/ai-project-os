@@ -11,6 +11,7 @@ from app.application.projects import ProjectService
 from app.application.restore_api import RestoreAPIService
 from app.application.resume import ResumePackageService
 from app.application.work import GoalService, TaskService
+from app.application.work_sessions import WorkSessionService
 from app.config import Settings
 from app.infrastructure.db import create_sqlite_engine, make_session_factory
 from app.infrastructure.projects import SqlAlchemyProjectUnitOfWork
@@ -90,3 +91,8 @@ def get_project_overview_service() -> ProjectOverviewService:
 @lru_cache(maxsize=1)
 def get_resume_package_service() -> ResumePackageService:
     return ResumePackageService(get_session_factory())
+
+
+@lru_cache(maxsize=1)
+def get_work_session_service() -> WorkSessionService:
+    return WorkSessionService(get_session_factory())

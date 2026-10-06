@@ -24,7 +24,7 @@ async def _exercise_stdio_server() -> None:
 
             tools = await session.list_tools()
             names = {tool.name for tool in tools.tools}
-            assert len(names) == 20
+            assert len(names) == 23
             assert {
                 "search_projects",
                 "get_project",

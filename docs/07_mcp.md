@@ -1156,6 +1156,8 @@ Read出力の上限・選択・Resume Point型は[Read Model Contracts](phase9-r
 
 Phase 9ではTool数を増やしすぎず、以下の3 Toolを正式契約とする。
 
+Step 5で3 Toolを公開し、既存20 Toolを保持して合計23 Toolとする。Overview / ResumeはUUID InputのREAD、record_work_sessionはStrict discriminated payload（8 Action）のWRITE。すべてUNPROTECTED、Application Serviceを直接呼び、HTTPを経由しない。記録はrecord_ai_actionのみを使用し、Agent識別がない場合はUNKNOWN、Request IDは既存Correlation Contextから渡す。新Action・任意Actor / Operation ID / Statusを受け入れない。record_handoff / list_open_questionsは追加しない。Phase 9全体のAcceptanceはStep 6へ残す。
+
 ## get_project_overview
 
 READ / UNPROTECTED。Inputは`project_id`のみ。Project Boundary内で固定上限付きOverviewを返す。Actor、Request ID、Operation IDはRead ActivityまたはTool監査へ関連付け可能な形で保持する。Partial Failure時は取得できたSectionとError情報を返す。
