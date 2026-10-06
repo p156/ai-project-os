@@ -4,9 +4,8 @@ import base64
 import math
 from functools import wraps
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
@@ -36,8 +35,9 @@ from app.infrastructure.models import (
     ProjectRow,
     TaskRow,
 )
+from app.mcp.correlation import CorrelatedFastMCP, current_request_id, request_scope
 
-mcp = FastMCP("AI Project OS")
+mcp = CorrelatedFastMCP("AI Project OS")
 
 
 def _error_code(exc: Exception) -> str:
@@ -64,9 +64,16 @@ def _error_code(exc: Exception) -> str:
 
 def _mcp_error(exc: Exception) -> dict[str, Any]:
     code = _error_code(exc)
-    message = str(exc) if isinstance(exc, AppError) else "Invalid MCP input."
+    message = (
+        "MCP operation failed."
+        if code == "INTERNAL_ERROR"
+        else str(exc)
+        if isinstance(exc, AppError)
+        else "Invalid MCP input."
+    )
     return {
         "ok": False,
+        "request_id": current_request_id() or str(uuid4()),
         "error": {
             "code": code,
             "message": message,
@@ -81,10 +88,11 @@ def safe_tool():
     def decorator(function):
         @wraps(function)
         def wrapped(*args, **kwargs):
-            try:
-                return function(*args, **kwargs)
-            except Exception as exc:  # MCP must not expose internal details.
-                return _mcp_error(exc)
+            with request_scope():
+                try:
+                    return function(*args, **kwargs)
+                except Exception as exc:  # MCP must not expose internal details.
+                    return _mcp_error(exc)
 
         return mcp.tool()(wrapped)
 

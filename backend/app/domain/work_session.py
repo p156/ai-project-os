@@ -76,7 +76,11 @@ def _text(value: Any, name: str, maximum: int, *, required: bool = False) -> str
 
 
 def _entity_reference(value: Any, name: str) -> dict[str, str]:
-    if not isinstance(value, dict) or set(value) != {"entity_type", "entity_id"}:
+    if (
+        not isinstance(value, dict)
+        or not {"entity_type", "entity_id"} <= set(value)
+        or set(value) - {"entity_type", "entity_id", "text"}
+    ):
         raise ValidationError(f"{name} must contain entity_type and entity_id.")
     entity_type = _text(value["entity_type"], f"{name}.entity_type", 50, required=True)
     entity_id = _text(value["entity_id"], f"{name}.entity_id", 64, required=True)
@@ -134,12 +138,27 @@ def validate_proposed_actions(value: Any) -> list[dict[str, Any]]:
     if not isinstance(value, list) or len(value) > MAX_HANDOFF_ITEMS:
         raise ValidationError("proposed_actions exceeds its item limit.")
     result = []
+    ids = set()
     for item in value:
         if not isinstance(item, dict) or "action_id" not in item or "proposal" not in item:
             raise ValidationError("Each proposed action requires action_id and proposal.")
+        if set(item) - {
+            "action_id",
+            "proposal",
+            "owner_decision",
+            "owner_modified_value",
+            "decision_history",
+        }:
+            raise ValidationError("Proposed action has unsupported fields.")
+        action_id = _text(item["action_id"], "proposed_action.action_id", 64, required=True)
+        if action_id in ids:
+            raise ValidationError("Proposed action IDs must be unique.")
+        ids.add(action_id)
         proposal = _text(item["proposal"], "proposed_action.proposal", MAX_ITEM_TEXT, required=True)
         decision = item.get("owner_decision", OwnerDecision.PENDING.value)
-        if decision not in {status.value for status in OwnerDecision}:
+        if not isinstance(decision, str) or decision not in {
+            status.value for status in OwnerDecision
+        }:
             raise ValidationError("Invalid proposed action owner decision.")
         modified = item.get("owner_modified_value")
         if modified is not None:
@@ -149,6 +168,23 @@ def validate_proposed_actions(value: Any) -> list[dict[str, Any]]:
         history = item.get("decision_history", [])
         if not isinstance(history, list) or len(history) > MAX_HANDOFF_ITEMS:
             raise ValidationError("Proposed action decision history exceeds its item limit.")
+        checked_history = []
+        for entry in history:
+            if (
+                not isinstance(entry, dict)
+                or set(entry) - {"status", "decided_at"}
+                or not isinstance(entry.get("status"), str)
+                or entry.get("status") not in {status.value for status in OwnerDecision}
+            ):
+                raise ValidationError("Invalid proposed action decision history.")
+            checked = {"status": entry["status"]}
+            if "decided_at" in entry:
+                checked["decided_at"] = _timestamp(
+                    entry["decided_at"], "decision_history.decided_at"
+                )
+            checked_history.append(checked)
+        if decision == OwnerDecision.MODIFIED and modified is None:
+            raise ValidationError("MODIFIED requires an Owner modified value.")
         result.append(
             {
                 "action_id": _text(
@@ -157,7 +193,7 @@ def validate_proposed_actions(value: Any) -> list[dict[str, Any]]:
                 "proposal": proposal,
                 "owner_decision": decision,
                 "owner_modified_value": modified,
-                "decision_history": history,
+                "decision_history": checked_history,
             }
         )
     return result
@@ -166,7 +202,7 @@ def validate_proposed_actions(value: Any) -> list[dict[str, Any]]:
 def validate_handoff(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValidationError("handoff must be an object.")
-    if value.get("schema_version") != 1:
+    if type(value.get("schema_version")) is not int or value.get("schema_version") != 1:
         raise ValidationError("Unsupported handoff schema version.")
     if set(value) - {"schema_version", *HANDOFF_FIELDS}:
         raise ValidationError("handoff has an invalid shape.")

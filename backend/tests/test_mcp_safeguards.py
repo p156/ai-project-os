@@ -1,9 +1,12 @@
+from uuid import UUID
+
 from app.domain.common import NotFoundError, ValidationError
 from app.mcp.server import _mcp_error, mcp, search_projects
 
 
 def test_mcp_error_has_common_shape_and_safe_recovery_metadata():
     result = _mcp_error(NotFoundError("Project was not found."))
+    assert UUID(result.pop("request_id"))
 
     assert result == {
         "ok": False,
@@ -18,6 +21,7 @@ def test_mcp_error_has_common_shape_and_safe_recovery_metadata():
 
 def test_validation_error_is_converted_at_adapter_boundary():
     result = _mcp_error(ValueError("invalid UUID"))
+    assert UUID(result.pop("request_id"))
 
     assert result == {
         "ok": False,

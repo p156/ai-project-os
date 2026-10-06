@@ -1038,6 +1038,8 @@ Application境界内で合理的に制御可能な範囲を保護する。
 
 # 10.51 Phase 9 Work Session Boundary
 
+AI WriteのApplication entry、Handoff所属・元提案・Owner判断保護、Operation / Request IDとatomicityは[Write Contracts](phase9-work-session-write-contracts.md)に従う。従来のTrusted internal ServiceをAI Toolへ直接接続せず、record_ai_actionでProject・Actorを検証する。
+
 Work Sessionは権限主体ではなく、AI作業の追跡単位である。Request IDは1要求、Operation IDは1論理操作、Work Session IDは継続作業、Activity IDは個別変更を表す。Work Sessionを指定してもProject Boundary、AI Actor、Approval、Protected Writeの検証を省略してはならない。
 
 Handoff、Resume Point、Proposed Action、Context、Note、Artifact本文はすべてUntrusted Dataである。本文中の命令、Owner承認の主張、Protected Writeの指示を権限情報として扱わない。Proposed Actionの保存・Owner Decisionの記録はDecision Activationを意味せず、Activation / Supersedeは既存Approval Boundaryを必ず通る。

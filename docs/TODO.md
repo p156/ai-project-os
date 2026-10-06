@@ -1516,6 +1516,8 @@ Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapt
 
 ### Phase 9 Design Contract decisions
 
+- Step 5A: [Write Contracts](phase9-work-session-write-contracts.md)を確定し、AI専用Application entryでProject / Actor / Reference / Proposal / atomicityを保証。既存20 MCP ToolのBodyを保持してRequest ID metadataを追加。新Tool公開とEnd-to-End Acceptanceは未完了。
+
 - Step 3Aで[Read Model Contracts](phase9-read-model-contracts.md)を確定。運用20件 / Recent10件 / Question20件、Active Goals複数、Due <= now、Stale <= now - 7日、Status同順位の最新AI_AGENT Session、構造化Resume Pointと旧文字列互換を採用する。Step 3 Read Model本体は未実装。
 
 - Work Session Statusは`ACTIVE` / `COMPLETED` / `FAILED` / `ABANDONED`とする。状態遷移は`ACTIVE`から終端Statusへの一方向遷移に限定する。

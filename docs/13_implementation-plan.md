@@ -1130,6 +1130,8 @@ Backup Packageを作成し、別の空環境へRestoreして同一Project Data�
 
 # 13.14 Phase 9 — Conversational Action Loop / AI Work Continuity
 
+Step 5Aは[Write Contracts](phase9-work-session-write-contracts.md)とApplication Boundary補強、既存MCPのRequest ID整合を行う。新3 Toolの公開はStep 5、Phase 9のEnd-to-End Acceptanceはその後に残す。
+
 Phase 9 Step 3Aの[Read Model Contracts](phase9-read-model-contracts.md)をPhase 9 Read Model実装の正とする。Step 3Aは契約補完とResume Point Validator修正のみであり、Read Model / API / MCP / UI完成を意味しない。
 
 Phase 9では、Project Overview、Resume Package、Work Session、Handoff、Proposed Actionを既存のApplication / Activity / Approval / MCP境界へ追加する。Work Session Status、Resume Point、JSON上限、3 MCP Tool、Project Boundary、Backup / Restore契約は各設計章を正とする。

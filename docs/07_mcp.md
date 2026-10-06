@@ -1166,7 +1166,9 @@ READ / UNPROTECTED。Inputは`project_id`と任意の`session_id`。Previous Wor
 
 ## record_work_session
 
-WRITE / UNPROTECTED。ただし内部でProtected Writeを実行しない。InputはProject ID、任意のSession ID、Session操作、Handoff、Proposed Action、Entity Changes。AI Actor、Request ID、Operation ID、Work Session IDを記録し、Task等の通常AI Writeは既存Application Serviceを通す。Decision Activation / SupersedeはApproval Request作成までに限定し、Decisionを直接変更しない。
+正式Action / Input / Transaction / Actor / Request ID契約は[Work Session Write Contracts](phase9-work-session-write-contracts.md)を正とする。8 Actionを単一Action Callとして扱い、Step 5AではTool公開しない。
+
+WRITE / UNPROTECTED。ただし内部でProtected Writeを実行しない。InputはProject ID、ActionごとのSession IDと正式Fieldに限定する。AI Actor、Request ID、Operation ID、Work Session IDを記録する。Task / Context / Note / Artifactの変更は既存の個別MCP Write Toolが担当し、record_work_sessionでは実行しない。Decision Activation / Supersedeの依頼は既存request_decision_activation / request_decision_supersedeを使用し、Work Session Action自体はApproval Requestも作成・承認・実行しない。
 
 3 Toolとも既存MCP Error Contractの`code`、`message`、`request_id`、`recoverable`、`details`、`partial_failure`を使用する。`record_handoff`と`list_open_questions`は独立Toolとして追加せず、それぞれSession記録とResume Packageへ統合する。
 

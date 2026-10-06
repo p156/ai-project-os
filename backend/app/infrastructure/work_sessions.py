@@ -31,6 +31,32 @@ class WorkSessionRepository:
     def get(self, session_id: UUID) -> WorkSessionRow | None:
         return self.session.get(WorkSessionRow, str(session_id))
 
+    def validate_references(self, project_id, references):
+        models = {
+            "PROJECT": ProjectRow,
+            "GOAL": GoalRow,
+            "TASK": TaskRow,
+            "DECISION": DecisionRow,
+            "CONTEXT": ContextRow,
+            "NOTE": NoteRow,
+            "ARTIFACT": ArtifactRow,
+        }
+        grouped = {}
+        for kind, entity_id in references:
+            model = models.get(kind.upper())
+            if model is None:
+                raise ValidationError("Unknown Handoff Entity Reference type.")
+            grouped.setdefault(model, set()).add(entity_id)
+        for model, ids in grouped.items():
+            project = model.id if model is ProjectRow else model.project_id
+            rows = self.session.execute(
+                select(model.id, project.label("project_id")).where(model.id.in_(ids))
+            ).all()
+            if len(rows) != len(ids):
+                raise ValidationError("Handoff Entity Reference was not found.")
+            if any(row.project_id != str(project_id) for row in rows):
+                raise ValidationError("Handoff Entity Reference must belong to the same project.")
+
     def list(self, project_id: UUID, limit: int = 50) -> list[WorkSessionRow]:
         return list(
             self.session.scalars(
