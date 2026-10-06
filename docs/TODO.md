@@ -1445,6 +1445,10 @@ NAS Backupについては`8.12 NAS Backup（MVP採用時）`で別途採否を�
 
 # Phase 9 — Conversational Action Loop / AI Work Continuity
 
+2026-10-06: **Phase 9 COMPLETE**。実stdio / Owner Approval / Process Restart / 別環境Backup・Restore / 既存BrowserのFinal Gateを通過。
+Backend 451 passed（Acceptance 7件追加）、Frontend Unit 22 passed、実Edge Browser PASS、Migration Head0007、MCP23 Tool。
+検証範囲・最小Bug修正・未公開HTTP Write契約は[Phase 9 Final Gate](phase9-final-gate.md)を参照。次工程はPhase 10。
+
 ## 目的
 
 Ownerが自然文で状況を伝えると、AIがProject Contextを取得し、次の行動を提案し、安全に結果をProjectへ戻せる状態を作る。
@@ -1463,7 +1467,7 @@ Task管理やMCP Toolの数を増やすことではなく、`相談 → 状況�
 
 ## 9.2 Resume Package
 
-Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapterとして公開。任意Session指定は`session_id` UUID Query。Work Session Write APIとPhase 9 MCP Tool公開は後続Stepへ残す。
+Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapterとして公開。任意Session指定は`session_id` UUID Query。Step 5でPhase 9 MCP Toolを公開済み。Work Session Write HTTP APIは契約のみで、今回のGate対象外。
 
 - [x] 前回作業のCompleted / Changed / Blockedを取得する
 - [x] Ownerの判断待ちを取得する — reason_kind別Collection、承認操作は実行しない
@@ -1475,52 +1479,52 @@ Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapt
 
 ## 9.3 AI Work Session
 
-- [ ] Work SessionのDomain / Schemaを定義する
-- [ ] Session ID / Project ID / Actorを記録する
-- [ ] Purpose / Input Query / Started At / Completed Atを記録する
-- [ ] 参照したContext Itemを記録する
-- [ ] 作成・更新したEntityを記録する
-- [ ] Result Summary / Open Questions / Handoffを記録する
-- [ ] Session失敗時も途中状態を安全に記録する
-- [ ] ActivityとWork Sessionを区別する
+- [x] Work SessionのDomain / Schemaを定義する
+- [x] Session ID / Project ID / Actorを記録する
+- [x] Purpose / Input Query / Started At / Completed Atを記録する
+- [x] 参照したContext Itemを記録する
+- [x] 作成・更新したEntityを記録する
+- [x] Result Summary / Open Questions / Handoffを記録する
+- [x] Session失敗時も途中状態を安全に記録する
+- [x] ActivityとWork Sessionを区別する
 
 ## 9.4 Handoff / Proposed Action
 
-- [ ] Completed / Changed / Decision Needed / Blocked / Next Actionを定義する
-- [ ] Ownerへ渡すHandoffを取得できるようにする
-- [ ] AI提案とOwner確定内容を区別する
-- [ ] AI提案からTaskを作成できるようにする
-- [ ] Decision変更は既存Approval Boundaryを維持する
+- [x] Completed / Changed / Decision Needed / Blocked / Next Actionを定義する
+- [x] Ownerへ渡すHandoffを取得できるようにする
+- [x] AI提案とOwner確定内容を区別する
+- [x] AI提案からTaskを作成できるようにする — Owner判断後に既存create_taskで明示実行する。Proposalの自動実行はしない
+- [x] Decision変更は既存Approval Boundaryを維持する
 - [x] HandoffはWork Session内に保持し、`record_work_session`へ統合する — Step 5 HANDOFF Action
 - [x] Open QuestionsはResume Packageへ含め、専用MCP ToolをPhase 9では追加しない
 
 ## 9.5 AI Write安全性
 
-- [ ] AI作成・更新EntityにAI Actorを記録する
-- [ ] Operation IDで一連の変更を追跡する
-- [ ] Cross-project Writeを拒否する
-- [ ] Protected WriteがApprovalを迂回できないことをTestする
-- [ ] 一部成功・一部失敗時のError Contractを定義する
-- [ ] MCP Errorにcode / recoverable / request_idを含める
+- [x] AI作成・更新EntityにAI Actorを記録する
+- [x] Operation IDで一連の変更を追跡する — 1論理操作ごと、SessionのEntity ChangeからActivityへ辿る
+- [x] Cross-project Writeを拒否する
+- [x] Protected WriteがApprovalを迂回できないことをTestする
+- [x] 一部成功・一部失敗時のError Contractを定義する — 1 Action / 1 Transaction、失敗時rollback
+- [x] MCP Errorにcode / recoverable / request_idを含める
 
 ## Phase 9 Gate
 
-- [ ] AIがProject Overviewだけで現在状況を把握できる
-- [ ] Resume Packageから前回の続きへ移れる
-- [ ] Work SessionとActivityを区別して確認できる
-- [ ] AIの変更Entityを一覧できる
-- [ ] HandoffをOwnerが確認できる
-- [ ] Decision Approval Boundaryを維持する
-- [ ] MCP safeguardsが回帰しない
-- [ ] Backup / Restore対象へ新しいProject情報を含められる
+- [x] AIがProject Overviewだけで現在状況を把握できる
+- [x] Resume Packageから前回の続きへ移れる
+- [x] Work SessionとActivityを区別して確認できる
+- [x] AIの変更Entityを一覧できる
+- [x] HandoffをOwnerが確認できる
+- [x] Decision Approval Boundaryを維持する
+- [x] MCP safeguardsが回帰しない
+- [x] Backup / Restore対象へ新しいProject情報を含められる
 
 ### Phase 9 Design Contract decisions
 
-- Step 5: 新3 MCP Toolを公開し20→23 Tool。Writeはrecord_ai_actionの8 Actionのみ。実stdioとBackup / Restore後の新Process Resumeを確認する。Step 6 End-to-End Acceptanceは未完了でありPhase 9 COMPLETEではない。
+- Step 5: 新3 MCP Toolを公開し20→23 Tool。Writeはrecord_ai_actionの8 Actionのみ。Step 6で実stdioとBackup / Restore後の新Process Resumeを含むEnd-to-End Acceptanceを完了。
 
-- Step 5A: [Write Contracts](phase9-work-session-write-contracts.md)を確定し、AI専用Application entryでProject / Actor / Reference / Proposal / atomicityを保証。既存20 MCP ToolのBodyを保持してRequest ID metadataを追加。新Tool公開とEnd-to-End Acceptanceは未完了。
+- Step 5A: [Write Contracts](phase9-work-session-write-contracts.md)を確定し、AI専用Application entryでProject / Actor / Reference / Proposal / atomicityを保証。既存20 MCP ToolのBodyを保持してRequest ID metadataを追加。新Tool公開はStep 5、End-to-End AcceptanceはStep 6で完了。
 
-- Step 3Aで[Read Model Contracts](phase9-read-model-contracts.md)を確定。運用20件 / Recent10件 / Question20件、Active Goals複数、Due <= now、Stale <= now - 7日、Status同順位の最新AI_AGENT Session、構造化Resume Pointと旧文字列互換を採用する。Step 3 Read Model本体は未実装。
+- Step 3Aで[Read Model Contracts](phase9-read-model-contracts.md)を確定。運用20件 / Recent10件 / Question20件、Active Goals複数、Due <= now、Stale <= now - 7日、Status同順位の最新AI_AGENT Session、構造化Resume Pointと旧文字列互換を採用する。Step 3でRead Model本体を実装済み。
 
 - Work Session Statusは`ACTIVE` / `COMPLETED` / `FAILED` / `ABANDONED`とする。状態遷移は`ACTIVE`から終端Statusへの一方向遷移に限定する。
 - `Next Action`は推奨行動、`Resume Point`は実際の中断地点として分離する。Resume PointはEntityを伴わない作業も許可し、構造化された位置情報を必須とする。

@@ -241,6 +241,7 @@ class TaskService:
         due_at: datetime | None,
         sort_order: int = 0,
         request_id: str | None = None,
+        actor_type: ActorType = ActorType.OWNER,
     ) -> Task:
         with self.uow_factory() as uow:
             if not uow.tasks.project_exists(project_id):
@@ -257,7 +258,7 @@ class TaskService:
             )
             uow.tasks.add(task)
             uow.activity(
-                actor_type=ActorType.OWNER,
+                actor_type=actor_type,
                 operation="TASK_CREATE",
                 project_id=project_id,
                 target_type="TASK",
@@ -293,6 +294,7 @@ class TaskService:
         goal_id: UUID | None,
         fields: set[str],
         request_id: str | None = None,
+        actor_type: ActorType = ActorType.OWNER,
     ) -> Task:
         with self.uow_factory() as uow:
             current = uow.tasks.get(task_id)
@@ -311,7 +313,7 @@ class TaskService:
             )
             uow.tasks.save(updated)
             uow.activity(
-                actor_type=ActorType.OWNER,
+                actor_type=actor_type,
                 operation="TASK_UPDATE",
                 project_id=updated.project_id,
                 target_type="TASK",

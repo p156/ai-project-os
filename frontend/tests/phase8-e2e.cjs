@@ -91,6 +91,17 @@ function audit(action, id) {
     const contextRow=await api('POST',p+'/contexts',{type:'REFERENCE',title:'Gate Context',content:'body',goal_id:goal.id,task_id:task.id});
     const note=await api('POST',p+'/notes',{title:'Gate Note',content:'Inbox'});
     const approval=await api('POST','/decisions/'+decision.id+'/approval-requests',{operation:'ACTIVATE',reason:'Gate Review'});
+    stage='approval-ui';
+    await page.reload(); await page.locator('#main h1').waitFor();
+    await navigate('approvals');
+    await page.locator('[data-action="approval-select"][data-id="'+approval.id+'"]').click();
+    await page.getByRole('heading',{name:'Approval Review',exact:true}).waitFor();
+    const approvedResponse=page.waitForResponse(r=>r.url().endsWith('/approve') && r.request().method()==='POST');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('[data-action="approval-approve"][data-id="'+approval.id+'"]').click();
+    assert.equal((await (await approvedResponse).json()).status,'EXECUTED');
+    assert.equal((await api('GET','/decisions/'+decision.id)).status,'ACTIVE');
+    report.owner_approval_ui_review_and_execute=true;
     const uploaded=await upload(p+'/artifacts','past.bin','past-version');
     const artifact=uploaded.artifact || uploaded;
     await upload('/artifacts/'+artifact.id+'/versions','current.bin','current-version');
