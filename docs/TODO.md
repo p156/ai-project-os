@@ -1540,15 +1540,29 @@ Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapt
 
 Projectを開いた瞬間に、Ownerが「今どうなっているか」「今日何をするか」「どこから再開するか」を理解できる画面を作る。
 
+## Step 2 実証結果（2026-10-14）
+
+**Step 2 COMPLETE、Phase 10全体は未完了。**
+既存Overviewに接続するDashboardとRead-only Resumeを実装し、S2-01〜12を確認した。
+Backend451（再起動後の既存検証）、Frontend42（P1修正後の最終再実行）、実Edge100%/200%、390pxと既存Browser回帰はPASS。
+Owner本人の修正後30秒評価もPASS。
+P1の旧Context遅延応答を共通画面世代で拒否し、S2-05・S2-10を再検証してPASS。
+Focus Raceの旧FAILは1440pxで非表示のメニューボタンへのfocusを前提にした試験誤りだった。表示中のProject選択欄にfocusが成立したことをassertし、旧成功・失敗後の保持を確認した。
+実Edge100%/200%、390px、Keyboard/Focus/ARIA、既存Backup/RestoreのEdge回帰も最終コードでPASS。
+Backendは今回再実行していない。Backend/API/Domain/Schema/Migration/MCPの差分なし。
+範囲と証拠は[Step 2 Gate](phase10-step2-read-ui-gate.md)を参照。
+Today、Owner判断の保存、Task成熟化、Context HealthとPhase 10全体Gateは後工程に残す。
+Commit、Merge、Push、Deployは未実施。
+
 ## 10.1 Project Dashboard
 
-- [ ] Project Overview APIをDashboardへ接続する
-- [ ] 現在のGoalと進行状況を表示する
+- [x] Project Overview APIをDashboardへ接続する
+- [x] 現在のGoalと状態を表示する（完了率や全件数は追加しない）
 - [ ] Top Actionを表示する
-- [ ] Blocked Taskを表示する
-- [ ] Pending Approvalを表示する
-- [ ] Recent Decision / Activityを表示する
-- [ ] AI Last Sessionを表示する
+- [x] Blocked Taskを表示する
+- [x] Pending Approvalを表示する
+- [x] Recent Decision / Activityを表示する
+- [x] AI Last Sessionを表示する
 - [ ] Context Healthを表示する
 
 ## 10.2 Today View
@@ -1561,11 +1575,11 @@ Projectを開いた瞬間に、Ownerが「今どうなっているか」「今�
 
 ## 10.3 AI Resume UI
 
-- [ ] 前回のHandoffを表示する
-- [ ] AI提案のNext Actionを表示する
+- [x] 前回のHandoffを表示する
+- [x] AI提案のNext Actionを表示する
 - [ ] Ownerが採用・修正・保留を選択できる
 - [ ] 選択結果をActivity / Work Sessionへ記録する
-- [ ] Open Questionsを表示する
+- [x] Open Questionsを表示する
 
 ## 10.4 Task最小成熟化
 

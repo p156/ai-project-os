@@ -76,8 +76,23 @@ function handleRestoreFailure(error) {
 }
 const dialog = document.getElementById("editor");
 const form = document.getElementById("editor-form");
-let routeRunning = false;
-let routePending = false;
+let viewGeneration = 0;
+const obsoleteRead = () => Object.assign(new Error("Obsolete view response"), {obsoleteView:true});
+function viewReadCurrent() {
+  const generation = viewGeneration, hash = location.hash, projectId = state.projectId;
+  return () => generation === viewGeneration && hash === location.hash && projectId === state.projectId && !restoreLocked();
+}
+function beginViewRead() { viewGeneration++; return viewReadCurrent(); }
+async function viewRequest(current, path, options) {
+  try {
+    const result = await request(path, options);
+    if (!current()) throw obsoleteRead();
+    return result;
+  } catch (error) {
+    if (!current()) throw obsoleteRead();
+    throw error;
+  }
+}
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]));
 const date = value => value ? new Date(value).toLocaleString("ja-JP") : "—";
 const badge = value => value ? `<span class="badge ${esc(String(value).toLowerCase())}">${esc(value)}</span>` : "";
@@ -107,7 +122,7 @@ async function request(path, options = {}) {
       ? "セッションが無効です。アプリを再起動して再試行してください。"
       : error.message || `操作に失敗しました (HTTP ${response.status})`;
     const failure = new Error(message + (error.request_id ? `\nRequest ID: ${error.request_id}` : ""));
-    Object.assign(failure, {code:error.code, requestId:error.request_id, apiResponse: true,
+    Object.assign(failure, {code:error.code, requestId:error.request_id, apiResponse: true, httpStatus:response.status,
       restart_required:error.restart_required === true, manual_recovery_required:error.manual_recovery_required === true,
       emergency_backup_ids:error.emergency_backup_ids});
     if (error.code === "CONFLICT" && error.message === "Restore maintenance or application restart required.") {
@@ -124,6 +139,7 @@ function heading(title, description, actions = "") {
   return `<div class="page-head"><div><h1>${esc(title)}</h1><p>${esc(description)}</p></div><div class="page-actions">${actions}</div></div>`;
 }
 function errorPanel(error) {
+  if (error.obsoleteView) return;
   if (restoreLocked()) { restoreBlocking(); return; }
   if (error.manual_recovery_required || error.restart_required) { state.restoreBlock=error; restoreBlocking(); return; }
   const [message, requestId] = String(error.message || error).split("\nRequest ID: ");
@@ -147,21 +163,13 @@ async function refreshApprovalBadge() {
   return approvals;
 }
 function viewName(view) {
-  return ({dashboard:"概要",projects:"Project",goals:"Goal",tasks:"Task",decisions:"Decision",contexts:"Context",notes:"Inbox・Note",artifacts:"Artifact",activity:"Activity",preview:"Context Preview",search:"検索",approvals:"Approvals",backups:"Backup",settings:"設定・状態"})[view] || "概要";
+  return ({dashboard:"概要",resume:"Resume",projects:"Project",goals:"Goal",tasks:"Task",decisions:"Decision",contexts:"Context",notes:"Inbox・Note",artifacts:"Artifact",activity:"Activity",preview:"Context Preview",search:"検索",approvals:"Approvals",backups:"Backup",settings:"設定・状態"})[view] || "概要";
 }
 function navigate(view) { if (!restoreLocked() && !state.validationBusy) location.hash = "#/" + view; }
-async function route() {
-  if (routeRunning) { routePending = true; return; }
-  routeRunning = true;
-  try {
-    do {
-      routePending = false;
-      await renderRoute();
-    } while (routePending);
-  } finally { routeRunning = false; }
-}
+async function route() { return renderRoute(); }
 async function renderRoute() {
   if (restoreLocked()) { restoreBlocking(); return; }
+  const current = beginViewRead();
   discardReview();
   state.view = location.hash.replace(/^#\//, "").split("?")[0] || "dashboard";
   state.selected = "";
@@ -171,15 +179,16 @@ async function renderRoute() {
   document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
   main.innerHTML = '<div class="loading">読み込み中…</div>';
   try {
-    if (state.view === "dashboard") await dashboard();
-    else if (state.view === "settings") await settings();
-    else if (state.view === "approvals") await approvalsPage();
-    else if (state.view === "backups") await backupsPage();
-    else if (state.view === "search") await searchPage();
-    else if (state.view === "preview") await previewPage();
-    else await collection();
-  } catch (error) { errorPanel(error); }
-  main.focus({preventScroll:true});
+    if (state.view === "dashboard") await dashboard(current);
+    else if (state.view === "resume") await resumePage(current);
+    else if (state.view === "settings") await settings(current);
+    else if (state.view === "approvals") await approvalsPage(current);
+    else if (state.view === "backups") await backupsPage(current);
+    else if (state.view === "search") await searchPage(current);
+    else if (state.view === "preview") await previewPage(current);
+    else await collection(current);
+  } catch (error) { if (current()) errorPanel(error); }
+  if (current()) main.focus({preventScroll:true});
 }
 function needProject() {
   if (state.projectId) return false;
@@ -188,29 +197,64 @@ function needProject() {
   return true;
 }
 
-async function dashboard() {
-  if (needProject()) return;
-  const id = state.projectId;
-  const [goals, tasksResult, decisions, activity] = await Promise.all([
-    request(`/projects/${id}/goals`), request(`/projects/${id}/tasks?limit=200`),
-    request(`/projects/${id}/decisions`), request(`/projects/${id}/activities?limit=6`)
-  ]);
-  const tasks = tasksResult.items;
-  const inProgress = tasks.filter(item => item.status === "IN_PROGRESS");
-  const blocked = tasks.filter(item => item.status === "BLOCKED");
-  const drafts = decisions.filter(item => item.status === "DRAFT");
-  const recent = (rows, view, text) => rows.length
-    ? `<ul class="mini-list">${rows.slice(0,6).map(item => `<li><a href="#/${view}">${esc(item.title || item.operation)}</a><small>${esc(item.status || item.target_type || "")}　${date(item.updated_at || item.created_at)}</small></li>`).join("")}</ul>`
-    : empty("まだありません", text);
-  main.innerHTML = heading(project()?.name || "概要", "このProjectで動いている作業と、確認待ちの判断をまとめます。", button("Taskを追加", "new-task", "primary")) +
-    `<div class="stats"><div class="stat"><strong>${goals.length}</strong><span>Goal</span></div><div class="stat"><strong>${inProgress.length}</strong><span>進行中のTask</span></div><div class="stat"><strong>${blocked.length}</strong><span>Blocked Task</span></div><div class="stat"><strong>${drafts.length}</strong><span>確認待ちDecision</span></div></div>
-    <div class="dashboard-grid"><section class="panel"><div class="panel-head"><h2>Recent Projects</h2><a href="#/projects">一覧を見る</a></div>${recent([...state.projects].sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at))),"projects","Projectを作成してください。")}</section>
-    <section class="panel"><div class="panel-head"><h2>進行中のTask</h2><a href="#/tasks">一覧を見る</a></div>${recent(inProgress,"tasks","進行中のTaskはありません。")}</section>
-    <section class="panel"><div class="panel-head"><h2>Blocked Task</h2><a href="#/tasks">一覧を見る</a></div>${recent(blocked,"tasks","Blocked Taskはありません。")}</section>
-    <section class="panel"><div class="panel-head"><h2>Decision Draft</h2><a href="#/decisions">一覧を見る</a></div>${recent(drafts,"decisions","確認待ちのDecisionはありません。")}</section></div>
-    <section class="panel" style="margin-top:18px"><div class="panel-head"><h2>最近のActivity</h2><a href="#/activity">すべて見る</a></div>${recent(activity,"activity","履歴はまだありません。")}</section>`;
+let readGeneration = 0;
+const validSessionId = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+function resumeLink(id) {
+  return validSessionId(id) ? `<a href="#/resume?session_id=${encodeURIComponent(id)}">このSessionのResume</a>` : '';
 }
-
+function structuredValue(value) {
+  return value == null ? '—' : typeof value === 'object' ? JSON.stringify(value,null,2) : String(value);
+}
+function readValue(value) {
+  if (value === null || typeof value !== 'object') return `<p class="continuity-value">${esc(structuredValue(value))}</p>`;
+  const labels = {id:'ID',name:'名前',title:'タイトル',status:'状態',purpose:'目的',priority:'優先度',due_at:'期限',created_at:'作成時刻',updated_at:'更新時刻',started_at:'開始時刻',completed_at:'終了時刻',last_seen_at:'最終確認時刻',result_summary:'結果の要約',input_query:'依頼内容',actor_type:'実行者',project_id:'Project ID',text:'内容',entity_type:'参照種別',entity_id:'参照ID',operation:'操作',activity_id:'Activity ID',source_session_id:'質問のSession ID',source_field:'質問の記録元',context_id:'Context ID',selection_reason:'選択理由',selected_at:'選択時刻',freshness:'参照の更新時刻',reference_status:'参照状態',position:'中断位置',state:'中断状態',captured_at:'記録時刻',owner_decision:'Ownerの判断',reason:'理由',action_id:'提案ID',kind:'種別',parent_goal_id:'親Goal ID',goal_id:'Goal ID',task_id:'Task ID',decision_id:'Decision ID',supersedes_decision_id:'置換元Decision ID',sort_order:'表示順',actor_name:'実行者名',target_type:'対象種別',target_id:'対象ID',request_id:'Request ID',operation_id:'操作ID',ended_at:'終了時刻'};
+  return `<dl class="facts continuity-value">${Object.entries(value).sort(([a],[b])=>{const priority=['title','name','purpose','text','result_summary','status'];const rank=key=>priority.includes(key)?priority.indexOf(key):priority.length;return rank(a)-rank(b);}).map(([key,item])=>`<dt>${esc(labels[key] || key)}</dt><dd${['title','name','purpose','text','result_summary'].includes(key)?' class="continuity-primary"':''}>${item!==null&&typeof item==='object'?`<pre class="continuity-value">${esc(structuredValue(item))}</pre>`:esc(structuredValue(item))}</dd>`).join('')}</dl>`;
+}
+function readSnapshot(data) {
+  return `<section class="panel panel-pad"><h2>Snapshot</h2>${restoreFacts([["取得時刻",date(data.generated_at)],["表示対象の更新時刻",date(data.source_updated_at)],["Freshness",structuredValue(data.freshness)]])}<p>表示対象由来の時刻です。Project全体の最終更新時刻ではありません。</p></section>`;
+}
+function readCollection(title, data, view, description = '') {
+  const rows = data?.items || [];
+  return `<section class="panel panel-pad"><div class="panel-head"><h2>${esc(title)}</h2>${view?`<a href="#/${view}">一覧へ</a>`:''}</div>${description?`<p>${esc(description)}</p>`:''}<p>表示 ${rows.length}件 / 上限 ${esc(data?.limit ?? '—')}件</p>${data?.truncated?'<p class="approval-warning">表示上限に達しています。ほかにも項目があります。</p>':''}${data?.source_session_limit!=null?`<p>質問の探索対象: 最大 ${esc(data.source_session_limit)} Session${data.source_scope_truncated?'。探索範囲外にもSessionがあります。':''}</p>`:''}${rows.length?`<ul class="continuity-list">${rows.map(item=>`<li>${readValue(item)}${item?.source_session_id?resumeLink(item.source_session_id):''}</li>`).join('')}</ul>`:empty('項目がありません','この表示対象に項目はありません。')}</section>`;
+}
+async function continuityRead(kind, viewCurrent = beginViewRead()) {
+  if (needProject()) return;
+  const generation = ++readGeneration;
+  const projectId = state.projectId;
+  const hash = location.hash;
+  const current = () => generation === readGeneration && projectId === state.projectId && hash === location.hash && viewCurrent() && !restoreLocked();
+  const sessionId = new URLSearchParams(hash.split('?')[1] || '').get('session_id');
+  main.innerHTML = '<div class="continuity-surface">' + heading(kind === 'overview'?'概要':'Resume','読み取り専用') + '<div class="loading" role="status">読み込み中…</div></div>';
+  try {
+    if (kind === 'resume' && sessionId !== null && !validSessionId(sessionId)) throw new Error('Session IDが不正です。UUIDを確認してください。');
+    const data = await request(`/projects/${encodeURIComponent(projectId)}/${kind}${kind==='resume'&&sessionId!==null?'?session_id='+encodeURIComponent(sessionId):''}`);
+    if (!current()) return;
+    if (kind === 'overview') {
+      const groups = [['active_goals','現在のGoal','goals'],['open_tasks','未完了Task','tasks'],['blocked_tasks','Blocked Task','tasks'],['due_tasks','期限に達したTask','tasks'],['stale_tasks','長期間未更新Task','tasks'],['pending_approvals','Pending Approval','approvals'],['decision_drafts','Decision Draft','decisions'],['recent_decisions','最近のDecision','decisions'],['recent_activities','最近のActivity','activity'],['recent_artifacts','最近のArtifact','artifacts'],['open_questions','複数Sessionの未解決事項',null]];
+      main.innerHTML = heading(data.project.name,'Backendの分類・順序を保ったProjectのSnapshot',button('再取得','read-refresh')+'<a class="button secondary" href="#/tasks">Task管理へ</a>') + readValue(data.project) + `<div class="dashboard-grid">${groups.map(([key,title,view])=>readCollection(title,data[key],view)).join('')}<section class="panel panel-pad"><h2>直近AI Work Session</h2>${data.last_ai_work_session?readValue(data.last_ai_work_session)+resumeLink(data.last_ai_work_session.id):empty('Sessionがありません','AI Work Sessionはまだありません。')}<p><a href="#/resume">最新Resumeへ</a></p></section></div>`+readSnapshot(data);
+    } else {
+      const judgement=data.owner_judgement_needed;
+      const previous=data.previous_work_session;
+      main.innerHTML = heading('Resume','AIの申告と記録を読み取り専用で確認します。',button(sessionId?'このSessionを再取得':'最新を再取得','read-refresh')+(sessionId?'<a class="button secondary" href="#/resume">最新へ戻る</a>':'')) + `<section class="panel panel-pad"><h2>AI Work Session</h2>${previous?readValue(previous)+(data.has_resume_information?'':'<p>Sessionはありますが、継続情報はありません。</p>'):empty('Sessionがありません','Projectの判断待ちはDashboardで確認してください。')}<a href="#/dashboard">Dashboardへ</a></section><div class="dashboard-grid">` +
+        [['completed','Completed'],['blocked','Blocked'],['decision_needed','Decision needed']].map(([key,title])=>readCollection(title,data[key],null,'AIのHandoff申告です。Task完了や確定Decisionの証明ではありません。')).join('')+
+        readCollection('AIが申告した変更',data.changed.handoff,null)+readCollection('Activityに関連付く変更記録',data.changed.entity_changes,'activity')+
+        readCollection('Ownerへの確認事項',judgement.handoff,null)+readCollection('未判断のAI提案',judgement.proposed_actions,null,'PENDING提案のみ。全判断履歴ではありません。')+
+        readCollection('Project全体の現在のPending Approval',judgement.pending_approvals,'approvals','選択Sessionへの帰属や因果を示しません。承認は既存Approval Reviewで確認してください。')+
+        readCollection('Project全体の現在のDecision Draft',judgement.decision_drafts,'decisions','選択Sessionへの帰属や因果を示しません。')+
+        readCollection('選択Sessionの未解決事項',data.open_questions,null)+readCollection('選択したContext',data.context_selections,'contexts','Context本文は取得していません。参照の利用可能性を保証する表示ではありません。')+
+        `<section class="panel panel-pad"><h2>Next Action</h2><p>AI推奨の参照情報です。Ownerの確定判断・実行指示ではありません。</p>${data.next_action==null?'<p>推奨行動はありません。</p>':readValue(data.next_action)}</section><section class="panel panel-pad"><h2>Resume Point</h2><p>中断地点。reference_statusはこのResume Pointの参照状態です。</p>${data.resume_point==null?'<p>再開地点はありません。</p>':readValue(data.resume_point)}</section></div>`+readSnapshot(data);
+    }
+    main.innerHTML = `<div class="continuity-surface">${main.innerHTML}</div>`;
+    main.focus({preventScroll:true});
+  } catch (error) {
+    if (!current()) return;
+    if (error.manual_recovery_required || error.restart_required) { errorPanel(error); return; }
+    const message = /Session IDが不正/.test(error.message) ? error.message : '取得に失敗しました。認証、ProjectとSessionの組合せ、または保存情報を確認してください。';
+    main.innerHTML = heading(kind==='overview'?'概要':'Resume','取得失敗')+`<div class="error-panel" role="alert"><p>${esc(message)}</p>${error.httpStatus?`<p>HTTP ${esc(error.httpStatus)}</p>`:''}${error.requestId?`<p>Request ID: ${esc(error.requestId)}</p>`:''}${button('再試行','read-refresh')}<a href="#/resume">最新Resumeへ</a></div>`;
+  }
+}
+async function dashboard(current) { return continuityRead('overview', current); }
+async function resumePage(current) { return continuityRead('resume', current); }
 const configurations = {
   projects:{title:"Project",description:"作業の単位を管理します。",endpoint:()=>"/projects?limit=200",unwrap:data=>data.items,name:item=>item.name,body:item=>item.description},
   goals:{title:"Goal",description:"達成目標と階層を確認します。",endpoint:()=>`/projects/${state.projectId}/goals`,name:item=>item.title,body:item=>item.description},
@@ -251,13 +295,13 @@ function decisionList(items) {
   const config=configurations.decisions;
   return sections.map(([title,description,rows])=>`<section class="decision-section decision-${title.toLowerCase()}"><div class="decision-section-head"><div><h3>${title}</h3><p>${description}</p></div><strong>${rows.length}件</strong></div>${rows.length?rows.map(item=>`<button type="button" class="record ${item.id===state.selected?"selected":""}" data-action="select" data-id="${esc(item.id)}"><span class="record-title">${esc(config.name(item))} ${badge(item.status)}</span><span class="record-sub">${date(item.updated_at||item.created_at)}</span>${config.body(item)?`<span class="record-body">${esc(config.body(item))}</span>`:""}</button>`).join(""):empty(`${title}はありません`,description)}</section>`).join("");
 }
-async function collection() {
+async function collection(current = beginViewRead()) {
   const view = state.view;
   const config = configurations[view];
   if (!config) { navigate("dashboard"); return; }
   if (view !== "projects" && needProject()) return;
-  if (view === "tasks") state.goals=await request(`/projects/${state.projectId}/goals`);
-  let items = config.unwrap ? config.unwrap(await request(config.endpoint())) : await request(config.endpoint());
+  if (view === "tasks") state.goals=await viewRequest(current, `/projects/${state.projectId}/goals`);
+  let items = config.unwrap ? config.unwrap(await viewRequest(current, config.endpoint())) : await viewRequest(current, config.endpoint());
   if (state.view !== view) return;
   state.items = items;
   if (state.filter && state.filter !== "ALL") items = items.filter(item => (state.view==="activity" ? item.actor_type : item.status || item.type) === state.filter);
@@ -273,14 +317,14 @@ async function collection() {
     <div class="grid"><section class="panel"><div class="panel-head"><h2>一覧</h2><span>${items.length}件</span></div>
     ${state.view==="decisions"?decisionList(items):(items.length ? items.map(item => `<button type="button" class="record ${item.id===state.selected?"selected":""}" data-action="select" data-id="${esc(item.id)}"><span class="record-title">${esc(config.name(item))} ${badge(item.status || (state.view==="contexts" ? item.type : ""))}</span><span class="record-sub">${date(item.updated_at || item.created_at)}</span>${config.body(item) ? `<span class="record-body">${esc(config.body(item))}</span>` : ""}</button>`).join("") : empty("まだありません","新規作成から追加できます。"))}</section>
     <aside class="panel" id="detail">${empty("項目を選択","一覧から選ぶと詳細を表示します。")}</aside></div>`;
-  if (state.selected && items.some(item => item.id === state.selected)) await detail();
+  if (state.selected && items.some(item => item.id === state.selected)) await detail(current);
   if (state.view==="goals") {
-    const tree=await request(`/projects/${state.projectId}/goals/tree`);
+    const tree=await viewRequest(current, `/projects/${state.projectId}/goals/tree`);
     const node=item=>`<li><strong>${esc(item.title)}</strong> ${badge(item.status)}${item.children?.length?`<ul class="tree">${item.children.map(node).join("")}</ul>`:""}</li>`;
     document.getElementById("goal-tree").innerHTML=tree.length?`<ul class="tree">${tree.map(node).join("")}</ul>`:empty("Goalがありません","最初のGoalを作成してください。");
   }
 }
-async function detail() {
+async function detail(current = viewReadCurrent()) {
   const item = state.items.find(row => row.id === state.selected);
   const host = document.getElementById("detail");
   if (!item || !host) return;
@@ -309,13 +353,13 @@ async function detail() {
     </div>`;
   if (state.view==="artifacts") {
     try {
-      const versions = await request(`/artifacts/${item.id}/versions`);
+      const versions = await viewRequest(current, `/artifacts/${item.id}/versions`);
       state.versions=versions;
       document.getElementById("versions").innerHTML = `<h3>Version履歴</h3>${versions.map(v => `<div class="version-row"><strong>v${v.version}</strong>　${esc(v.file_name)}<br><small>${date(v.created_at)} / ${v.size_bytes} bytes</small><br><button type="button" class="text-button" data-action="download-version" data-version="${v.version}">Download</button></div>`).join("")}`;
-    } catch(error) { document.getElementById("versions").textContent = error.message; }
+    } catch(error) { if (current()) document.getElementById("versions").textContent = error.message; }
   }
   if (state.view==="goals") {
-    const [tasksResult,decisions]=await Promise.all([request(`/projects/${state.projectId}/tasks?limit=200`),request(`/projects/${state.projectId}/decisions`)]);
+    const [tasksResult,decisions]=await Promise.all([viewRequest(current, `/projects/${state.projectId}/tasks?limit=200`),viewRequest(current, `/projects/${state.projectId}/decisions`)]);
     const related=(title,rows,view)=>`<section><h3>${title}</h3>${rows.length?`<ul class="mini-list">${rows.map(row=>`<li><a href="#/${view}">${esc(row.title)}</a><small>${esc(row.status)}</small></li>`).join("")}</ul>`:empty("関連項目はありません",`${title}はまだ関連付けられていません。`)}</section>`;
     document.getElementById("goal-relations").innerHTML=related("Related Tasks",tasksResult.items.filter(row=>row.goal_id===item.id),"tasks")+related("Related Decisions",decisions.filter(row=>row.goal_id===item.id),"decisions");
   }
@@ -432,35 +476,36 @@ async function download(artifact,version=null) {
   link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-async function searchPage() {
+async function searchPage(current = beginViewRead()) {
   const query=state.search||"";
   main.innerHTML=heading("検索","Project内の情報を横断して探します。")+
     `<form id="search-page-form" class="toolbar"><input id="search-page-input" type="search" value="${esc(query)}" placeholder="検索語を入力" aria-label="検索語"><button class="button primary">検索</button></form><div id="search-result" class="panel">${empty("検索語を入力","Decision、Context、Taskなどを探せます。")}</div>`;
   if(!query)return;
-  const result=await request(`/search?q=${encodeURIComponent(query)}&project_id=${encodeURIComponent(state.projectId)}`);
+  const result=await viewRequest(current, `/search?q=${encodeURIComponent(query)}&project_id=${encodeURIComponent(state.projectId)}`);
   document.getElementById("search-result").innerHTML=result.items.length?result.items.map(item=>`<div class="record search-results"><span class="record-title">${esc(item.title)} ${badge(item.status)}</span><span class="record-sub">${esc(item.entity_type)} / ${date(item.updated_at)}</span><span class="record-body">${esc(item.content)}</span></div>`).join(""):empty("結果がありません","別の語で検索してください。");
 }
-async function previewPage() {
+async function previewPage(current = beginViewRead()) {
   if(needProject())return;
   main.innerHTML=heading("Context Preview","AIに渡す情報の選択結果とBudgetを確認します。")+
     `<form id="preview-form" class="panel panel-pad"><div class="field"><label for="preview-query">調べたいこと</label><input id="preview-query" name="query" required placeholder="例：現在のProject方針"></div><div class="split"><div class="field"><label for="preview-items">最大件数</label><input id="preview-items" name="max_context_items" type="number" min="1" max="200" value="10"></div><div class="field"><label for="preview-chars">最大文字数</label><input id="preview-chars" name="max_characters" type="number" min="1" max="200000" value="10000"></div></div><button class="button primary">Previewを作成</button></form><div id="preview-result" style="margin-top:18px"></div>`;
 }
-async function settings() {
+async function settings(current = beginViewRead()) {
   let online=false;
   try{const response=await fetch("/health",{cache:"no-store"});online=response.ok;}catch{}
+  if (!current()) return;
   main.innerHTML=heading("設定・状態","この端末の接続状態を確認します。")+
     `<section class="panel panel-pad"><h2>接続</h2><p><span class="status-pill ${online?"":"offline"}"></span>Backend: ${online?"Online":"Offline"}</p><p>MCP: 状態はBackendから取得します（stdio）。</p><p>保存場所やBackupの設定は、現在のアプリ設定を使用します。</p></section>`;
 }
-async function approvalsPage() {
-  const approvals = await request("/approvals");
+async function approvalsPage(current = beginViewRead()) {
+  const approvals = await viewRequest(current, "/approvals");
   const pending = approvals.filter(item => item.status === "PENDING");
   document.getElementById("approval-count").textContent = pending.length;
   const list = approvals.length ? approvals.map(item => `<button type="button" class="record ${item.id===state.approvalSelected?"selected":""}" data-action="approval-select" data-id="${esc(item.id)}"><span class="record-title">${esc(item.operation)} ${badge(item.status)}</span><span class="record-sub">${esc(item.requested_by)}　${date(item.created_at)}</span>${item.reason ? `<span class="record-body">${esc(item.reason)}</span>` : ""}</button>`).join("") : empty("No pending approvals","承認待ちのProtected Write Requestはありません。");
   main.innerHTML = heading("Approvals","AIから届いたProtected Write Requestを確認し、Ownerとして判断します。") + `<div class="grid"><section class="panel"><div class="panel-head"><h2>Approval一覧</h2><span>${pending.length}件 pending / ${approvals.length}件 total</span></div>${list}</section><aside class="panel" id="approval-detail">${empty("Approvalを選択","一覧から選ぶとReviewを表示します。")}</aside></div>`;
-  if (state.approvalSelected && approvals.some(item => item.id === state.approvalSelected)) await approvalDetail(approvals.find(item => item.id === state.approvalSelected));
+  if (state.approvalSelected && approvals.some(item => item.id === state.approvalSelected)) await approvalDetail(approvals.find(item => item.id === state.approvalSelected), current);
 }
-async function backupsPage() {
-  const result = await request("/backups");
+async function backupsPage(current = beginViewRead()) {
+  const result = await viewRequest(current, "/backups");
   if (restoreLocked()) return;
   const rows = result.length ? result.map(item => `<button type="button" class="record" data-action="backup-select" data-id="${esc(item.backup_id)}"><span class="record-title">${esc(item.backup_id)} ${badge(item.status)}</span><span class="record-sub">${date(item.created_at)}　${esc(item.verification_result)}　${esc(item.backup_size)} bytes</span></button>`).join("") : empty("Backupがありません","Create Backup Nowから作成できます。");
   main.innerHTML = heading("Backup","現在のデータを検証済みPackageとして保存します。",button("Create Backup Now","backup-create","primary")) + `<div class="grid"><section class="panel"><div class="panel-head"><h2>Backup一覧</h2><span>${result.length}件</span></div>${rows}</section><aside class="panel" id="backup-detail">${empty("Backupを選択","一覧から選ぶと詳細を表示します。")}</aside></div>`;
@@ -539,13 +584,13 @@ async function executeRestore() {
 function snapshotFields(decision) {
   return [["Title", decision.title], ["Decision", decision.decision], ["Reason", decision.reason], ["Status", decision.status], ["Related Goal", decision.goal_id], ["Supersedes", decision.supersedes_decision_id]].filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("");
 }
-async function approvalDetail(approval) {
+async function approvalDetail(approval, current = viewReadCurrent()) {
   const host = document.getElementById("approval-detail");
   if (!host || !approval) return;
   document.querySelectorAll(".record[data-action='approval-select']").forEach(node => node.classList.toggle("selected", node.dataset.id === approval.id));
-  const decision = await request(`/decisions/${approval.decision_id}`);
+  const decision = await viewRequest(current, `/decisions/${approval.decision_id}`);
   const previous = approval.operation === "SUPERSEDE" && decision.supersedes_decision_id
-    ? await request(`/decisions/${decision.supersedes_decision_id}`) : null;
+    ? await viewRequest(current, `/decisions/${decision.supersedes_decision_id}`) : null;
   const fields = [["Operation", approval.operation], ["Target Type", "DECISION"], ["Target ID", approval.decision_id], ["Requested By", approval.requested_by], ["Requested At", date(approval.created_at)], ["Reason", approval.reason], ["Status", approval.status]];
   const fieldRows = fields.filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("");
   const beforeView = previous ? `<h3>旧Decision Before</h3><div class="approval-snapshot"><strong>${esc(previous.status)}</strong><dl class="facts">${snapshotFields(previous)}</dl></div><h3>旧Decision After</h3><div class="approval-snapshot"><strong>SUPERSEDED</strong><dl class="facts">${snapshotFields({...previous, status: "SUPERSEDED"})}</dl></div><h3>新Decision Before</h3>` : "<h3>Before</h3>";
@@ -568,7 +613,7 @@ async function perform(action, element) {
     state.backupBusy=true; element.disabled=true; element.textContent="Creating backup…";
     if (state.restoreReview) await backupDetail(state.backupSelected);
     try{await request("/backups",{method:"POST"});toast("Backupを作成しました。");await backupsPage();}
-    catch(error){toast(error.message,true);}
+    catch(error){if (!error.obsoleteView) toast(error.message,true);}
     finally{state.backupBusy=false;}
     return;
   }
@@ -579,6 +624,7 @@ async function perform(action, element) {
     try{await request(`/approval-requests/${element.dataset.id}/${action==="approval-approve"?"approve":"reject"}`,{method:"POST"});toast(action==="approval-approve"?"Approvalを実行しました。":"ApprovalをRejectしました。");await refreshApprovalBadge();await approvalsPage();}finally{state.approvalBusy=false;}
     return;
   }
+  if(action==="read-refresh"){await renderRoute();return;}
   if(action==="new-project"){await editor("projects");return;}
   if(action==="new-task"){if(!needProject())await editor("tasks");return;}
   if(action==="new"){await editor(state.view);return;}
@@ -608,7 +654,7 @@ async function perform(action, element) {
 main.addEventListener("click",async event=>{
   const target=event.target.closest("[data-action]");
   if(!target)return;
-  try{await perform(target.dataset.action,target);}catch(error){toast(error.message,true);}
+  try{await perform(target.dataset.action,target);}catch(error){if (!error.obsoleteView) toast(error.message,true);}
 });
 main.addEventListener("change",async event=>{
   if (restoreLocked() || state.validationBusy) return;
@@ -656,6 +702,8 @@ main.addEventListener("submit",async event=>{
 });
 document.getElementById("project-select").addEventListener("change",event=>{
   if (restoreLocked() || state.validationBusy) return;
+  readGeneration++;
+  if (location.hash.startsWith('#/resume?')) history.replaceState(null,'','#/resume');
   state.projectId=event.target.value;
   localStorage.setItem("ai-project-os.project",state.projectId);
   document.getElementById("breadcrumb-project").textContent=project()?.name||"Project未選択";

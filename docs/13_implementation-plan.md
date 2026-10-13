@@ -1155,6 +1155,22 @@ Phase 9では、Project Overview、Resume Package、Work Session、Handoff、Pro
 
 Phase 10はPhase 9のOverview、Resume Package、Handoff APIを利用するDashboard、Today、Resume UIを実装する。Work SessionのDomain契約やMCP ToolをPhase 10で再定義しない。
 
+## Phase 10 Step 2 の部分完了（2026-10-14）
+
+Step 2は既存Overviewを用いたDashboardとRead-only Resume UIを先行実装する工程とする。
+S2-01〜12はPASS、Backend451（再起動後の既存検証）、Frontend42（P1修正後の最終再実行）、実Edge200%と390px、既存Browser回帰、Owner30秒評価を確認した。
+Frontend以外の実装変更はなく、Migration0007とMCP23を維持する。
+P1の旧Context遅延応答を共通画面世代で拒否し、S2-05・S2-10を再検証してPASS。
+Focus Raceの旧FAILは1440pxで非表示のメニューボタンへのfocusを前提にした試験誤りだった。表示中のProject選択欄にfocusが成立したことをassertし、旧成功・失敗後の保持を確認した。
+実Edge100%/200%、390px、Keyboard/Focus/ARIA、既存Backup/RestoreのEdge回帰も最終コードでPASS。
+Backendは今回再実行していない。Backend/API/Domain/Schema/Migration/MCPの差分なし。
+証拠と残る範囲は[Step 2 Gate](phase10-step2-read-ui-gate.md)に記録した。
+Phase 10全体COMPLETEではなく、実装は未Commitの作業ブランチに保持している。
+
+後工程はToday/Task/Owner判断の契約確定、必要なSchema、Service、HTTP、Write UI、Phase 10全体Gateの順に進める。
+Schema先行の旧Step 2案は後工程へ移す。
+Step 2にTodayの選択や実行、判断保存、新API、Session一覧を含めない。
+
 # Phase 11 — Local Markdown Source / External Context
 
 Phase 11はRead-onlyのLocal Markdown SourceとExternal Contextを追加する。External ContentはUntrusted Dataとして既存Context Engineへ統合する。
