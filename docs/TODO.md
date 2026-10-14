@@ -1540,6 +1540,57 @@ Step 4: Overview / ResumeのRead HTTP APIをApplication Serviceへの薄いAdapt
 
 Projectを開いた瞬間に、Ownerが「今どうなっているか」「今日何をするか」「どこから再開するか」を理解できる画面を作る。
 
+## Step 3 Design Contract確定（2026-10-14）
+
+D1〜D13と補完案1〜5はOwner承認済み。
+Design Contractは既存ファイルへ文書反映済み。
+正本ファイル：docs/phase10-step3-design-contract.md。
+Design Contractの正本はGitリポジトリ内で管理する。リポジトリ外の既存ファイルは控えとして保持する。
+Step 3実装は未着手、Migration 0008は未作成、S3-01〜16は全件NOT TESTED。
+Step 3 COMPLETE、Phase 10 COMPLETEは未達。
+今回の文書承認は実装開始承認ではない。
+
+### Todayの実装予定
+
+- [ ] 専用bounded query、単一now、4優先区分、全tie-break、SQL LIMIT 21/最大20件/truncated
+- [ ] Owner-local日付とtimezone（初期Asia/Tokyo）、DST、日跨ぎ保存拒否、自動繰越なし
+- [ ] Task参照表1つ、Migration 0008、uniqueとFK/RESTRICT、Taskデータ非複製
+- [ ] SELECTED/DEFERRED/HELD/REMOVEDの状態遷移と保存
+- [ ] Project/date/timezoneごとにREMOVEDを含む20行、枠非回復、並行21行目拒否
+- [ ] 保存対象を候補上限とは独立表示、BLOCKED/Stale注意表示
+- [ ] 延期/保留/解除の監査、Task期限/優先度/状態不変
+- [ ] 既存Task管理画面への対象遷移、実完了状態と時刻の再取得
+- [ ] revision/Task更新時刻、no-op、競合/rollback、再起動/Backup/Restore検証
+
+### Owner Reviewの実装予定
+
+- [ ] 同Project AI_AGENTの全4 Session状態の全Proposed Action Review
+- [ ] Bodyのaction_id、採用/修正/却下/保留、DEFERRED再判断、確定3状態保護
+- [ ] 元提案/対象外Handoff/Resume Point不変、Owner fieldsのみ更新
+- [ ] Session.updated_at/last_seen_at/completed_at/status/operation_id/resume_point_json不変
+- [ ] history更新後20件、保存UTF-8 65,536 bytesまで許容、超過拒否と既存データ保持
+- [ ] handoff_revision、古いrevision409、現行revision同値no-op、専用判断時刻
+- [ ] 判断とActivity同一Transaction、user_approved=NULL、副作用ゼロ
+- [ ] GET専用Dashboard/Resume、既存Security/Approval/Decision、MCP23/AI8集合維持
+- [ ] Keyboard/ARIA/Screen reader/390px/実200%、全S3 Acceptanceと既存回帰
+
+### 後続Stepの未完了
+
+- [ ] Next Actionの直接判断（Step 3では参照専用）
+- [ ] Top Action（10.1の既存未完了項目）
+- [ ] Task成熟化（10.4の既存未完了項目）
+- [ ] Context Health（10.1および後続品質工程）
+
+後続Step番号は未固定。
+10.3の採用/修正/保留と結果保存は、Step 3ではProposed Action専用Owner Reviewとして扱う。
+Next Action直接判断を完了扱いにしない。
+
+### Step 2統合後の注記
+
+main基準SHAは037e9cf04ba71fb1c2b72504d732d6f35f16ec49。
+下記Step 2実証結果の「Commit、Merge、Push、Deployは未実施」は検証当時の履歴である。
+Step 2はこのSHAでmainへ統合済み。今回もCommit/Push/Merge/Deployは行わない。
+
 ## Step 2 実証結果（2026-10-14）
 
 **Step 2 COMPLETE、Phase 10全体は未完了。**
