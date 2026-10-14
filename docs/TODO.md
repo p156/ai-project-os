@@ -1546,9 +1546,51 @@ D1〜D13と補完案1〜5はOwner承認済み。
 Design Contractは既存ファイルへ文書反映済み。
 正本ファイル：docs/phase10-step3-design-contract.md。
 Design Contractの正本はGitリポジトリ内で管理する。リポジトリ外の既存ファイルは控えとして保持する。
-Step 3実装は未着手、Migration 0008は未作成、S3-01〜16は全件NOT TESTED。
+Step 3のProduction実装は未着手、Migration 0008は未作成、S3-01〜16は全件NOT TESTED。
 Step 3 COMPLETE、Phase 10 COMPLETEは未達。
 今回の文書承認は実装開始承認ではない。
+
+### Step 3Bの準備記録（2026-10-15）
+
+Ownerの別途明示承認に基づき、[3B検証計画](phase10-step3b-test-plan.md)、
+`backend/tests/test_phase10_contract_baseline.py`、本TODOの3ファイルだけを編集した。
+基準はGitHub main `061a2aac09f37b0827f3d60b91e7d21fdccff086`。
+元チェックアウトのmainは変更せず、隔離cloneの `phase10-step3b-preparation` に未コミット差分を保持する。
+
+- [x] Schema列/型/NULL/制約、DTOの入力と応答、Today/Owner状態遷移表、fixture、S3-01〜16対応、3C〜3Gの検証計画を文書化
+- [x] 既存Validatorのみの回帰テストを追加し隔離実行：25 PASS（初回0.14s、最終再確認は検証計画参照）
+- [x] 関連既存テストを隔離実行：181 PASS、4 warnings、32.54s（今回の実測）
+- [x] backend全体のRuff：All checks passed（今回の実測）
+- [ ] 0008、Today repository、Owner/Today Service、HTTP、UIの実装と機能検証（3C以降、別承認）
+- [ ] CAS、保存後JSONサイズ、部分更新、no-op、競合、時刻不変、実UI/Accessibility、0008 Backup/Restoreの実証
+
+Validator正規化後の65,536 bytes境界は確認済みだが、保存文字列サイズの保証は未実装。
+既存ValidatorのPASSを未実装ServiceのPASSに置き換えない。
+S3-01〜16の機能Acceptance、Step 3 COMPLETE、Phase 10 COMPLETEは未達のまま。
+Migration 0008の作成/実行、Production Code変更、commit/push、Merge、Deployは未実施。
+
+### Step 3Bレビュー指摘修正（2026-10-15）
+
+Owner承認の範囲で検証計画と本TODOを補完。既存Validator回帰テストは修正不要のため変更しない。
+Owner HTTPとAI/MCPの経路分離、本人識別の保証限界、拒否後のDB/Activity不変、認証/Host/Origin、Restore/旧Token、Project分離、Approval/Decision、GET-onlyをSEC01〜20として具体化した。
+Today整数revision（未作成0）とHandoff不透明文字列revisionを分離し、型混同/bool/不正値/欠落の拒否を明記した。
+追加ケースは3D〜3Gの計画であり、全件NOT TESTED。S3-01〜16も全件NOT TESTEDを維持する。
+今回の検証結果と成果物一致は検証計画の「指摘修正後の検証記録」に記録する。
+指摘修正時の再実行：Validator25 PASS（0.11s）、関連既存181 PASS（31.97s、既存警告4件）、Ruff check/format PASS。
+最終差分と再生成パッチ/ZIP/計画コピーの一致を提出時に確認する。新権限ケースの実行は未実施。
+Step 3B再レビュー候補：GO。Step 3B最終完了とGitHub反映はOwnerの別承認が必要。
+Production Code/0008/3C以降/commit/push/Merge/Deployは未実施。
+
+### Step 3B最終レビュー・完了（2026-10-15）
+
+Step 3B：COMPLETE。Ownerの「判断OKであれば反映まで行きましょう」という明示承認に基づく最終判定はPASS。
+上記の別承認待ち・未コミット・commit/push未実施の記載は各準備時点の履歴であり、今回の承認と完了記録を現在状態とする。
+正本のD1〜D13/補完案1〜5、SEC01〜20、revision型、GET read-only、テスト品質を独立レビューした。
+修正版ZIPの3ファイルと計画コピーは隔離作業ファイルに一致し、提出パッチの逆適用checkもPASS。
+今回再実行：Validator25件＋関連既存181件＝206 PASS、27.43s、既存Alembic警告4件。Ruff check/format、git diff --checkはPASS。
+変更は検証計画・既存Validator回帰テスト・本TODOの3ファイルのみ。今回のcommitとmain反映はこの範囲に限定する。
+SEC01〜20とS3-01〜16は全件NOT TESTED。Step 3 COMPLETEおよびPhase 10 COMPLETEは未達。
+Production Code、Migration 0008、3C以降の実装、Deployは未実施。3C以降は別承認が必要。
 
 ### Todayの実装予定
 
