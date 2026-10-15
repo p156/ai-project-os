@@ -32,7 +32,7 @@ def test_restore_into_separate_fresh_empty_environment(restore_case, tmp_path):
     migrate_working_database(target.database)
     with closing(sqlite3.connect(target.database)) as connection:
         assert connection.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0007"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0008"
     result = RestoreService(target).restore(package)
     assert result.status == "COMPLETED" and result.restart_required
     assert rows(target.database) == expected
@@ -43,6 +43,7 @@ def test_restore_into_separate_fresh_empty_environment(restore_case, tmp_path):
     assert source.database != target.database
     revisions = ScriptDirectory.from_config(migration_config())
     assert [revision.revision for revision in revisions.walk_revisions()] == [
+        "0008",
         "0007",
         "0006",
         "0005",

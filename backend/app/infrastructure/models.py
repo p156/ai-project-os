@@ -84,6 +84,25 @@ class TaskRow(Base):
     archived_at: Mapped[str | None] = mapped_column(Text)
 
 
+class TodayTaskSelectionRow(Base):
+    __tablename__ = "today_task_selections"
+    __table_args__ = (
+        CheckConstraint("state IN ('SELECTED','DEFERRED','HELD','REMOVED')", name="ck_today_state"),
+        CheckConstraint("typeof(revision) = 'integer' AND revision > 0", name="ck_today_revision"),
+        UniqueConstraint("project_id", "plan_date", "timezone", "task_id", name="uq_today_task"),
+        Index("idx_today_plan", "project_id", "plan_date", "timezone"),
+    )
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    project_id: Mapped[str] = mapped_column(Text, ForeignKey("projects.id", ondelete="RESTRICT"))
+    task_id: Mapped[str] = mapped_column(Text, ForeignKey("tasks.id", ondelete="RESTRICT"))
+    plan_date: Mapped[str] = mapped_column(Text)
+    timezone: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(Integer, server_default="1")
+    created_at: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[str] = mapped_column(Text)
+
+
 class ActivityRow(Base):
     __tablename__ = "activities"
     __table_args__ = (

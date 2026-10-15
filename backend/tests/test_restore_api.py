@@ -66,7 +66,7 @@ def test_real_review_and_restore_with_own_http_lease_removed(api_case):
     assert payload["status"] == "VALID"
     assert payload["backup_id"] == package.stem
     assert payload["database_valid"] and payload["artifacts_valid"]
-    assert payload["schema_version"] == "0007"
+    assert payload["schema_version"] == "0008"
     assert payload["artifact_count"] == 2
     assert payload["backup_status"] == "COMPLETED"
     assert payload["created_at"] and payload["backup_size"] == package.stat().st_size
@@ -160,7 +160,7 @@ def test_review_migration_backup(api_case):
     assert payload["schema_version"] == "0005"
     response = execute(client, package, payload)
     assert response.status_code == 200, response.text
-    assert service.core.validator._database(paths.database, "0007")
+    assert service.core.validator._database(paths.database, "0008")
 
 
 def test_restore_busy_uses_lock_and_consumes_review(api_case):

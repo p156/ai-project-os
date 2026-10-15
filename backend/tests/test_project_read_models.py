@@ -808,7 +808,7 @@ def test_predicate_columns_match_actual_migration(tmp_path):
         assert "archived_at" not in {column["name"] for column in schema.get_columns("decisions")}
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0007"
+            == "0008"
         )
     instance = Case(engine)
     instance.add(DecisionRow, status="REJECTED")

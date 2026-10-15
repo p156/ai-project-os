@@ -90,6 +90,16 @@ def restore_case(recovery):
                     value = "activities"
                 elif column.name == "status":
                     value = statuses[table.name]
+                elif table.name == "today_task_selections":
+                    value = {
+                        "task_id": "tasks",
+                        "plan_date": "2026-10-15",
+                        "timezone": "Asia/Tokyo",
+                        "state": "SELECTED",
+                        "revision": 1,
+                        "created_at": "2026-10-15T00:00:00+00:00",
+                        "updated_at": "2026-10-15T00:00:00+00:00",
+                    }.get(column.name, value)
                 values[column.name] = value
             names = ",".join(f'"{name}"' for name in values)
             placeholders = ",".join("?" for _ in values)
@@ -352,7 +362,7 @@ def test_supported_older_schema_only_migrates_working(restore_case, monkeypatch,
         assert result.status == "COMPLETED", result
         with closing(sqlite3.connect(paths.database)) as connection:
             assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-                "0007",
+                "0008",
             )
             assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
         assert paths.artifacts.joinpath("a1/2/hello.txt").read_bytes() == b"hello 2"

@@ -25,7 +25,7 @@ def test_migration_0007_creates_tables_constraints_and_downgrades(tmp_path, monk
     root = tmp_path / "AIProjectOS"
     db = root / "data" / "project-os.sqlite3"
     db.parent.mkdir(parents=True)
-    _upgrade(db, "head", monkeypatch)
+    _upgrade(db, "0007", monkeypatch)
     engine = create_engine(f"sqlite:///{db}")
     with engine.connect() as connection:
         tables = {

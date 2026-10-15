@@ -1546,7 +1546,7 @@ D1〜D13と補完案1〜5はOwner承認済み。
 Design Contractは既存ファイルへ文書反映済み。
 正本ファイル：docs/phase10-step3-design-contract.md。
 Design Contractの正本はGitリポジトリ内で管理する。リポジトリ外の既存ファイルは控えとして保持する。
-Step 3のProduction実装は未着手、Migration 0008は未作成、S3-01〜16は全件NOT TESTED。
+Step 3C（Migration 0008 / Today Repository）はCOMPLETE。3D以降は未着手、S3-01〜16は全件NOT TESTED。
 Step 3 COMPLETE、Phase 10 COMPLETEは未達。
 今回の文書承認は実装開始承認ではない。
 
@@ -1561,7 +1561,8 @@ Ownerの別途明示承認に基づき、[3B検証計画](phase10-step3b-test-pl
 - [x] 既存Validatorのみの回帰テストを追加し隔離実行：25 PASS（初回0.14s、最終再確認は検証計画参照）
 - [x] 関連既存テストを隔離実行：181 PASS、4 warnings、32.54s（今回の実測）
 - [x] backend全体のRuff：All checks passed（今回の実測）
-- [ ] 0008、Today repository、Owner/Today Service、HTTP、UIの実装と機能検証（3C以降、別承認）
+- [x] 0008、Today repositoryと隔離DB検証（Step 3C COMPLETE、末尾の最終レビュー参照）
+- [ ] Owner/Today Service、HTTP、UIの実装と機能検証（3D以降、別承認）
 - [ ] CAS、保存後JSONサイズ、部分更新、no-op、競合、時刻不変、実UI/Accessibility、0008 Backup/Restoreの実証
 
 Validator正規化後の65,536 bytes境界は確認済みだが、保存文字列サイズの保証は未実装。
@@ -1596,9 +1597,9 @@ Production Code、Migration 0008、3C以降の実装、Deployは未実施。3C�
 
 - [ ] 専用bounded query、単一now、4優先区分、全tie-break、SQL LIMIT 21/最大20件/truncated
 - [ ] Owner-local日付とtimezone（初期Asia/Tokyo）、DST、日跨ぎ保存拒否、自動繰越なし
-- [ ] Task参照表1つ、Migration 0008、uniqueとFK/RESTRICT、Taskデータ非複製
+- [x] Task参照表1つ、Migration 0008、uniqueとFK/RESTRICT、Taskデータ非複製
 - [ ] SELECTED/DEFERRED/HELD/REMOVEDの状態遷移と保存
-- [ ] Project/date/timezoneごとにREMOVEDを含む20行、枠非回復、並行21行目拒否
+- [x] Project/date/timezoneごとにREMOVEDを含む20行、枠非回復、並行21行目拒否（Repository経由）
 - [ ] 保存対象を候補上限とは独立表示、BLOCKED/Stale注意表示
 - [ ] 延期/保留/解除の監査、Task期限/優先度/状態不変
 - [ ] 既存Task管理画面への対象遷移、実完了状態と時刻の再取得
@@ -1886,3 +1887,103 @@ AI行動支援OSをWindows上で安全に更新・起動・復旧できる状態
 - [ ] Project Data / Work Session / Handoff / Artifactが復旧する
 
 この一連のScenarioが成立した時点を、個人用AI行動支援OS MVPの完成基準とする。
+
+## Step 3C 隔離実装の停止記録（2026-10-15）
+
+判定：STOP。Step 3Cは未完了。Owner承認内の未コミット実装を隔離cloneへ保持する。
+開始時・停止時のGitHub main、およびclone HEADは ad0e13b8a050247568c6d032fdf26ed00ea852d7。
+ブランチ：phase10-step3c-implementation。Windowsローカルチェックアウトにはアクセスしていない。
+0008、TodayTaskSelectionRow、Today Repository、専用Read/Write UoW、テストを追加したが、動作合格は未確認。
+
+実行環境：Python 3.12.0、既存グローバルsite-packages、依存追加/更新なし。
+PYTHONPATHは隔離clone/backend、PYTHONDONTWRITEBYTECODE=1、AI_PROJECT_OS_DATA_DIRとbasetempはchat/work内。
+既存autouse fixtureで各テストのデータをtmp_pathへ分離する。
+
+実行コマンド（隔離clone/backend）：
+```powershell
+python -m ruff format app/infrastructure/today.py app/infrastructure/models.py migrations/versions/0008_today_task_selections.py tests/test_migration_0008.py tests/test_today_repository.py tests/test_today_backup_restore.py tests/test_migration_0007.py tests/test_restore_core.py
+python -m pytest -q -x -p no:cacheprovider tests/test_migration_0008.py tests/test_today_repository.py tests/test_today_backup_restore.py tests/test_migration_0007.py tests/test_restore_core.py --basetemp=..\..\step3c-tmp-targeted
+```
+format：6 files reformatted、2 files left unchanged、exit 0。
+pytest：1 failed、1 warning、2.11s、exit 1。-xにより最初の失敗で停止。
+empty→0008のFK反映検査でSQLAlchemy InspectorのoptionsにondeleteがなくKeyError。
+FK制約不備かInspector検査方法の問題かは未確定。修正・再実行はしていない。
+独立接続競合、rollback、Project分離、候補順序/完全tie-break、UTC/DST、旧新Backup/Restore、既存全回帰はNOT TESTED。
+Ruff lint/check、全体format checkはNOT TESTED。git diff --check：停止記録を含む差分でPASS（exit 0）。
+SEC01〜20、S3-01〜16は全件NOT TESTED。Step 3/Phase 10 COMPLETEではない。
+実データMigration、3D以降、commit/push、Merge、Deployは未実施。
+停止理由：承認時の検証失敗STOP条件。再開にはFK検査の切り分け・修正と残検証が必要。
+
+## Step 3C 最小修正・再検証 2026-10-15 — STOP
+
+前回ブランチphase10-step3c-implementationと未コミット10ファイルを保持。開始時に前回ZIP10ファイルとのバイト一致を確認。
+開始・終了時のGitHub mainとclone HEADはad0e13b8a050247568c6d032fdf26ed00ea852d7。
+Design ContractはHEADと一致。3B計画とTODOの既存差分は前回停止記録のみと照合。
+
+原因はテスト前提：SQLAlchemy 2.0.51 / SQLite 3.42.0でinline REFERENCESのInspector optionsが空。
+実sqlite_master DDLとPRAGMA foreign_key_listでは両FKがRESTRICT。
+使用中SQLiteDialect.get_foreign_keysのソースでinline制約のoptionsを解析しないことも確認。
+Migration・製品コードは今回変更しない。
+今回の変更：
+- test_migration_0008.py：Inspector参照先、PRAGMAのFK2本・参照先・on_delete=RESTRICT、実DDL、foreign_keys=ONを厳密照合。既存参照先削除拒否試験を維持。
+- test_today_backup_restore.py：0007 BackupはVALID_REQUIRES_MIGRATION、0008はVALIDへ期待値を修正（正本計画準拠）。
+- test_today_repository.py：競合の両実行順、先行rollback、busy、UPDATE後例外・flush失敗rollbackを追加。
+- TODOと3B計画に本記録を追記。前回記録は履歴として保持。
+
+実測：
+- 修正前単独再現：1 failed、1 warning、1.41s。
+- FK修正後単独：1 passed、1 warning、0.78s。
+- 初回対象再実行：18 passed、1 failed、19 warnings、4.50s（0007 Backup期待値）。
+- 追加Repository検証：12 passed、10 warnings、1.60s。
+- 最終対象5ファイル：62 passed、167 warnings、24.03s。
+  empty/0007→0008、DB制約/RESTRICT、Repository、並行21件目、rollback、UTC/DST、旧新Backup/Restore、既存0007/Restore試験。
+- Backend全体回帰（-x）：88 passed、1 failed、5 warnings、19.29s。
+  tests/test_migration_0005.py:115がhead更新後に0007を期待し、実0008と不一致。
+  承認10ファイルの範囲外なので未変更、STOP。全体回帰PASSではない。
+- Ruff check：PASS。format --check：130 files already formatted。git diff --check：PASS。
+- sandbox内の対象/全回帰2実行は出力停止により中断（exit 1、集計なし）。PASSに数えずsandbox外で再実行。
+- 警告はAlembic path_separator未設定のDeprecationWarning。
+
+残課題：test_migration_0005.pyの期待値修正は範囲追加の承認が必要。その後全体回帰再実行。
+全tie-break/マイクロ秒、同一自然キーの独立接続競合、MISSING/所属不整合の保存読取など、計画全ケースの網羅は未完了。
+SEC01〜20、S3-01〜16は全件NOT TESTED。Step 3C、Step 3、Phase 10は未完了。
+D:\Git\ai-project-osアクセス、実データMigration、3D以降、承認外編集、依存追加、commit/push、Merge、Deployは未実施。
+
+## Step 3C 再開・完了検証（2026-10-15）
+
+判定：Step 3C範囲 GO。隔離clone HEAD/branchとGitHub mainはad0e13b8a050247568c6d032fdf26ed00ea852d7 / phase10-step3c-implementation。
+開始時の未コミット15ファイルは前回manifestと全件SHA-256一致。既存差分を保持。
+jsdomは既存package.json/lockfileに宣言済みで、npm ci --ignore-scripts --no-audit --no-fundにより隔離frontendへ39 packagesを復元。宣言・lockfile無変更、node_modulesは既存ignore対象。
+製品コード・Migrationの追加変更なし。承認済みtest_today_repository.pyへ全tie-break、µs/当日終端、SQL LIMIT21と上限外高優先Task、同一自然キー独立接続競合、MISSING/所属不整合保存参照の5ケースを追加。
+Backend全体回帰：501 passed、466 warnings、190.54秒、exit 0。
+全体回帰のcollection後に追加した5ケースは対象5ファイルで独立実行し、最終対象は67 passed、172 warnings、28.69秒、exit 0。既存62件も再検証。製品コードは両実行で同一。
+Frontend全体：42 pass、fail/skip/cancel 0、4249.8708ms、exit 0。実ブラウザE2Eは未実行。
+Ruff check/formatとgit diff --check：PASS。警告は既存Alembic path_separator未設定。
+empty/0007→0008、DB制約、20行上限、独立接続21件目/両順序/rollback、Project分離、候補SQL/UTC/DST、旧新Backup/Restoreと全体回帰を確認。
+本記録以前のSTOPとNOT TESTEDは当時の履歴。本記録でStep 3C対象のみ更新する。
+SEC01〜20/S3-01〜16は全件NOT TESTED。Service/HTTP/UI/認可の新機能Acceptanceは後工程であり、Step 3/Phase 10全体は未完了。
+D:\Git\ai-project-osアクセス、実データMigration、Step3D以降の実装、新規依存追加・lockfile変更、commit/push、Merge、Deployは未実施。差分は未コミット15ファイルで保持する。
+成果物：本チャットoutputsの報告・実測log/XML・patch・15ファイルZIP・SHA-256 manifest。
+
+
+## Step 3C 最終レビュー・完了（2026-10-15）
+
+**Step 3C COMPLETE / GO。** Ownerは最終レビュー、発見不具合の最小修正、全条件PASS時のGitHub main反映まで明示承認済み。
+基準SHA：ad0e13b8a050247568c6d032fdf26ed00ea852d7。隔離branch：phase10-step3c-implementation。開始時にmain/HEAD一致、15ファイルの前回manifest/ZIP/patch一致を確認。
+
+独立検証で候補の不正due_at/created_atが共通SQL変換によりNULL扱いされ、計画の停止条件を満たさない不具合を再現（3 PASS/2 FAIL）。Ownerの継続修正指示後、Today Repositoryで同じsnapshotの候補母集団にEXISTS検査を追加し、並べ替えとLIMIT21より前にValidationErrorで停止するよう修正した。共通read_time.py・既存Dashboard/Resumeは無変更。
+上限外の不正時刻、timezoneなし時刻、実在しない日付、他Project/Archive/終端の除外を18ケース追加。修正前の独立テストは変更せず5 PASSとなった。
+初回の独立検証にはdefault値の引用符表記とWITHOUT ROWID表に関する検証スクリプト側の2失敗もあったが、意味同値の正規化と全行比較へ修正して製品問題と切り分けた。Migration/Metadata実体の不一致はない。
+
+最終実測：
+- Backend全体：524 passed, 489 warnings in 155.19s (0:02:35)、exit 0。対象5ファイル85 PASSをこの全体実行に含む（別加算しない）。
+- 独立検証：5 PASS、6 warnings、1.41秒、exit 0。実Migration/Metadata、PK/NOT NULL、全表読取不変性、不正時刻停止。
+- Frontend全体：42 PASS、fail/skip/cancel 0、4399.3599ms、exit 0。frontendのコード・依存宣言・lockfileは基準SHAと同一。
+- Ruff check/format：PASS（130 files already formatted）。git diff --check：PASS。
+- empty/0007→0008、DB制約、REMOVED含む20行上限、独立接続21件目/両順序/先行rollback、条件付きUPDATE、Project分離、SQL完全順序/LIMIT21、UTC/DST、旧新Backup/Restoreを確認。
+
+差分は既存15ファイルの範囲内。最終レビューで更新したコードはtoday.pyとtest_today_repository.pyのみ。既存Migration履歴、共通時刻処理、Service/API/MCP、既存Frontend、依存は変更しない。
+候補20件/truncated、入力・業務状態遷移・Task更新時刻・revision/no-op判断・Activity原子性は3D、Owner認可/HTTPは3Eの責務として保持。Repositoryの条件付きUPDATEをService/HTTP Acceptanceの合格とは扱わない。
+SEC01〜20およびS3-01〜16は全件NOT TESTED。実ブラウザ/Accessibility/Owner評価は未実施。Step 3全体・Phase 10全体は未完了。
+実データMigration、Step3D以降の実装、Deployは実施しない。先行する未着手・STOP・未コミット保持・反映未承認の各記載は当時の履歴であり、本節をStep3Cの現在状態とする。
+本節はcommit直前の完了記録で、push成功自体を先取りしない。反映Commit、remote SHA、push後cleanの実測は提出する最終報告に記録する。
