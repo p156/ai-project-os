@@ -320,7 +320,12 @@ def test_openapi_endpoint_and_parameter_contract(api_case):
     )
     assert session["in"] == "query" and not session["required"]
     assert SESSION_TOKEN not in response.text and "sqlite:///" not in response.text
-    assert not any("work-sessions" in path for path in paths)
+    assert {
+        path: set(definition) for path, definition in paths.items() if "work-sessions" in path
+    } == {
+        "/api/v1/projects/{project_id}/work-sessions/{session_id}/owner-review": {"get"},
+        "/api/v1/projects/{project_id}/work-sessions/{session_id}/owner-decisions": {"post"},
+    }
 
 
 def test_service_dependencies_use_existing_factory(api_case, monkeypatch):

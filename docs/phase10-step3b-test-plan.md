@@ -430,3 +430,81 @@ Ruff check/format（135 files）とdiff --check、最終10ファイル/ZIP/SHA-2
 本節はcommit直前の完了記録。push成功を先取りせず、反映Commit/remote SHA/内容一致/cleanは今回outputs/phase10-step3d-final-review-report.mdへ実測で記録する。
 過去の未コミット保持/反映禁止/Step3D未着手は当時の履歴であり、今回承認と本節をStep3Dの現在状態とする。
 SEC01〜20/S3-01〜16は全件NOT TESTED。Step3E以降、実データMigration、Deployは未実施、別承認。Step3/Phase10全体は未完了。
+
+
+## Step 3E HTTP APIとSecurityの完了検証（2026-10-16）
+
+**Step 3E COMPLETE / GO（HTTPと承認済みSecurity修正の範囲）。**
+基準mainと隔離clone HEADは61150d359937aeb231fb9535a37963576755035b。
+branchはphase10-step3e-http-security。
+開始時と完了前のremote mainを照合し、基準SHAと一致した。
+D:\Git\ai-project-osは使用していない。
+
+Today GET/PUT、Owner Review GET、Owner Decisions POSTの4 APIを既存Serviceへ接続した。
+成功とno-opは200、GET date必須、未知queryと重複queryは422とする。
+厳密DTO、nullと欠落、Task時刻、revision、opaque Handoff CASを維持する。
+入力と未知例外の秘匿処理は新APIに限定する。
+Service、Repository、既存認証policy、MCP公開集合は変更していない。
+
+先行試験でContent-Length過少申告、負数、Request ID不正値を再現し、Ownerから共通Middlewareの最小修正承認を得た。
+実受信bytesの事前上限検査、Lengthの厳密検証と実長照合、不正Request IDの安全なUUID置換を実装した。
+正規multipartの既存例外を維持し、JSON parameterへのmultipart文字列偽装は例外としない。
+Bearer、Host、Origin policyと1 MiB上限を維持する。
+実HTTPパーサーはLengthで要求を区切るため、過少申告時にASGIが受信していない余剰bytesまで同一要求とみなす保証はしない。
+前回のauto指定試験はhttptoolsであり、Length:1から下流へ渡る本文は1 byteだった。
+前回のh11表記は今回の最終独立レビューで訂正した。
+
+実測Backend全体：865 passed、fail/error/skip=0、181.378秒。
+新HTTP API 143件とSecurity 18件を含む（別加算しない）。
+Frontend全体：42 PASS、fail/skip/cancel=0、4339.7574ms。
+Ruff check、format --check（139 files）、git diff --checkはPASS。
+既存MCP 23 ToolとAI 8 Actionを名称集合で検証し、新Owner操作は公開していない。
+実Service HTTP、実HTTPサーバー4 API、攻撃入力、独立SQLite接続競合、20行上限、Activity flush/commit rollback、HTTP/DB lease、Restore marker/世代拒否、別プロセス旧Token拒否を確認した。
+最終レビューで深いJSONが共通Envelopeを返さない不具合を再現（5 PASS/1 FAIL）し、新API内で修正後6 PASS、最終全体回帰で再確認した。
+
+変更は上記APIとMiddleware、対応3テストと3文書の計11ファイル。
+Migration、依存宣言、lockfile、Service、Repository、Frontend、MCP公開に差分なし。
+commit/push/Merge/Deployは禁止どおり未実施で、隔離ブランチに未コミット差分を保持する。
+SEC01〜20/S3-01〜16は全件NOT TESTED。
+3F UI、3G Final Gate、実データMigration、Deployは未実施。
+Step 3全体とPhase 10全体は未完了。
+過去のSTOP記録は当時の履歴であり、今回の承認と検証でStep 3E対象のみ更新する。
+
+
+## Step 3E 最終独立レビューと反映承認（2026-10-16）
+
+**Step 3E COMPLETE / GO。**
+Ownerは今回、最終レビュー、承認済み範囲の最小修正、全条件PASS時のGitHub mainへのcommit/pushを明示承認した。
+開始時remote main、隔離branch phase10-step3e-http-securityのHEADは61150d359937aeb231fb9535a37963576755035b。
+前回manifest/ZIPと未コミット11ファイルをすべて照合し一致した。
+未承認ファイルの混入なし。D:\Git\ai-project-osは使用していない。
+
+契約第1〜10節、Service、HTTP差分、共通Security、lease、MCP集合とテスト内容を独立レビューした。
+前回報告のh11表記は誤りで、autoが選んだ実装はhttptoolsだった。
+今回両パーサーを明示指定し、4 API、サイズ、chunked、Request IDを検証した。
+Length:1と大量の余剰bytesに対しhttptoolsは本文1 byteを処理し、h11は今回の試験で前段400を返した。
+ASGIに届かない余剰bytesをMiddlewareが413にする保証とは区別する。
+前段の拒否Status、header正規化、アプリEnvelope/Request IDが付かない応答をMiddlewareの保証へ含めない。
+
+異常認証入力2件で未処理例外を再現した。
+非ASCIIのBearer値によるTypeError、構文不正OriginのURL parser ValueErrorを同じMiddleware内で扱い、既存の401/403拒否policyを維持した。
+正常Bearer/Host/Originの許可条件、Origin欠落許容、GETのOrigin非検査、session.pyは変更していない。
+再現2 FAIL→修正後2 PASS、両実HTTPパーサーを含む14件もPASS。
+子プロセス試験のimportパス依存も、同じテストファイルで明示PYTHONPATHを設定して修正した。
+既存assertを削除せず、元のhttptools期待値を維持してh11用の前段拒否期待と下流bytes検査を追加した。
+
+最終Backend全体：923 passed, 491 warnings in 287.96s (0:04:47)、fail/error/skip=0。
+HTTP API148件、共通Security71件を上記に含む（別加算しない）。
+Frontend全体：42 PASS、fail/skip/cancel=0、20005.2613ms。
+分割受信の1 MiB境界、実bytes超過と不正Lengthで下流未呼出し、正常本文のbyte同一性、切断時未実行を独立検証した。
+GET/POST/PUTの正常/早期拒否のRequest ID、Activityへ安全な値だけが渡ることも確認した。
+既存API、CAS/rollback、HTTP/DB Restore lease、旧Token、MCP23/AI8名称集合の回帰はPASS。
+Ruff check/format（139 files）、git diff --check、許可11ファイル集合、ZIP/SHA-256/patchの整合性を確認した。
+
+新規Migration、依存宣言、lockfile、Service/Repository、MCP公開、Frontendに差分なし。
+本節はcommit直前の完了記録であり、push成功を先取りしない。
+反映Commit、push後remote main、内容一致、cleanの実測は今回outputs/phase10-step3e-final-review-report.mdへ記録する。
+過去の反映禁止や未コミット保持は当時の履歴であり、今回承認と本節を現在状態とする。
+SEC01〜20/S3-01〜16は全件NOT TESTED。
+Step 3F UI、3G Final Gate、実データMigration、Deployは未実施。
+Step 3全体とPhase 10全体は未完了。

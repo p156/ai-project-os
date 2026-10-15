@@ -4,12 +4,14 @@ from functools import lru_cache
 
 from app.application.approvals import ApprovalService
 from app.application.backup import BackupService
+from app.application.owner_review import OwnerReviewService
 from app.application.phase3 import Phase3Service
 from app.application.phase5 import Phase5Service
 from app.application.project_overview import ProjectOverviewService
 from app.application.projects import ProjectService
 from app.application.restore_api import RestoreAPIService
 from app.application.resume import ResumePackageService
+from app.application.today import TodayService
 from app.application.work import GoalService, TaskService
 from app.application.work_sessions import WorkSessionService
 from app.config import Settings
@@ -96,3 +98,13 @@ def get_resume_package_service() -> ResumePackageService:
 @lru_cache(maxsize=1)
 def get_work_session_service() -> WorkSessionService:
     return WorkSessionService(get_session_factory())
+
+
+@lru_cache(maxsize=1)
+def get_today_service() -> TodayService:
+    return TodayService(get_session_factory())
+
+
+@lru_cache(maxsize=1)
+def get_owner_review_service() -> OwnerReviewService:
+    return OwnerReviewService(get_session_factory())

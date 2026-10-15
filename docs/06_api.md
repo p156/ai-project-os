@@ -1291,3 +1291,64 @@ build_context_package
 のように、AI用途では複数情報をApplication Service側でまとめて返す。
 
 MCP Tool数を無制限に増やさず、AIが正しく選択しやすい明確な責務単位で設計する。
+
+## Phase 10 Step 3E HTTP API
+
+4 APIは既存TodayServiceとOwnerReviewServiceを呼び出す。
+成功とno-opのStatusは200とする。
+Serviceの応答DTOを維持し、HTTP層で業務ロジックを重複実装しない。
+
+| Method | /api/v1以下のPath | 入力 |
+|---|---|---|
+| GET | /projects/{project_id}/today | date必須、timezone任意（省略時Asia/Tokyo） |
+| PUT | /projects/{project_id}/today/{date}/tasks/{task_id} | Today Body |
+| GET | /projects/{project_id}/work-sessions/{session_id}/owner-review | queryなし |
+| POST | /projects/{project_id}/work-sessions/{session_id}/owner-decisions | Owner Body、action_idは本文 |
+
+新4 APIは未知queryと重複queryを422で拒否する。
+UUID Path、厳密なBody型、未知field拒否を適用する。
+Bodyの省略fieldはServiceへ補完せず、明示nullと区別する。
+GETのdateは実在するYYYY-MM-DDを必須とし、暗黙の当日補完をしない。
+
+Today Bodyはstate、expected_revision（厳密な非負整数）、任意timezone、必要時expected_task_updated_at（timezone付き文字列）を受け取る。
+Open TaskではTask更新時刻が必須となる。
+当日判定、状態、所属、Task時刻、revision、20行上限、no-opとActivityはServiceのTransaction内で検証する。
+
+Owner Bodyはaction_id、decision、expected_handoff_revision、条件付きmodified_valueを受け取る。
+modified_valueはMODIFIEDのみ必須で、他判断ではfieldの存在を拒否する。
+action_idは最大64文字の既存IDを保持し、trimやURLへの埋込みをしない。
+Handoff revisionはv1:sha256:と64桁小文字hexからなる不透明な競合検出値として扱う。
+全4 AI_AGENT Session状態を対象とし、Owner判断でTask、Approval、DecisionやAI実行を変更しない。
+
+エラーは既存のerror.code、message、request_idを返す。
+不正入力422、不存在404、CAS等の競合409、不許可状態409、内部障害500とする。
+新APIの入力検証応答は本文値や未知field名を返さず、未知例外も安全なINTERNAL_ERRORへ変換する。
+既存Bearer、Host、Origin policyとHTTP/DB Restore leaseを継承する。
+MCPの公開23 ToolとAI 8 Actionに追加はない。
+
+### 承認された共通Middleware修正
+
+非multipart要求は、申告Lengthと実受信bytesの両方で1 MiBを上限とし、下流処理開始前に検査する。
+ASGIへ届いたContent-Lengthの重複、負数、符号、小数、ASCII十進数字以外、Transfer-Encodingとの併記は400とする。
+実受信長との不整合は400、上限超過は413、JSONのLength欠落は既存どおり411とする。
+巨大な数字文字列も整数変換せず比較する。
+multipart/form-dataという正規のmedia typeのみ、既存のUpload例外を維持する。
+parameterに同文字列を埋めたapplication/jsonは例外にしない。
+
+Request IDは単一headerで、非空白、100文字以下、可視ASCII（空白を含む0x20〜0x7e）の値を保持する。
+欠落、空、重複、不正値は生成UUIDに置換し、同じ安全な値をstate、応答headerとEnvelopeへ渡す。
+Bearer、Host、Originの認証policyは変更しない。
+
+実HTTPではHTTPパーサーが申告長で要求を区切るため、ASGIが受け取っていない余剰bytesとの長さ比較はできない。
+明示指定したUvicorn/httptoolsではContent-Length:1と余剰bytesの試験から下流へ渡る本文は1 byteだった。
+同じ試験のUvicorn/h11は前段で400を返した。
+この違いは今回の実測であり、すべてのパーサーや受信タイミングで同じStatusになる保証ではない。
+前段で拒否された入力にはアプリのError EnvelopeやRequest IDを付与できない。
+同値の重複Lengthも前段で正規化される場合があり、ASGIへ届く複数値の拒否とは区別する。
+実受信上限はASGIへ渡る要求本文に対する保証であり、ソケット上の余剰bytes全体を同じ要求として413にする保証ではない。
+
+認証入力自体が構文不正でも、既存の拒否policyを維持する。
+非ASCIIのBearer値で比較関数がTypeErrorになる場合は401 UNAUTHORIZEDとする。
+許可対象を増やさず、URL構文不正のOriginでparserがValueErrorになる場合もWriteは403 INVALID_ORIGINとする。
+GETでOriginを検査しない既存policyは維持する。
+この修正は同じMiddleware内の例外処理に限定し、session.pyの許可条件を変更しない。
