@@ -1987,3 +1987,42 @@ D:\Git\ai-project-osアクセス、実データMigration、Step3D以降の実装
 SEC01〜20およびS3-01〜16は全件NOT TESTED。実ブラウザ/Accessibility/Owner評価は未実施。Step 3全体・Phase 10全体は未完了。
 実データMigration、Step3D以降の実装、Deployは実施しない。先行する未着手・STOP・未コミット保持・反映未承認の各記載は当時の履歴であり、本節をStep3Cの現在状態とする。
 本節はcommit直前の完了記録で、push成功自体を先取りしない。反映Commit、remote SHA、push後cleanの実測は提出する最終報告に記録する。
+
+
+## Step 3D Application Service 完了検証（2026-10-15）
+
+判定：Step 3D範囲 GO。基準main/隔離clone HEAD：bb1de6f8c17b2d3c88f5b89d8780785a94489e4d。branch：phase10-step3d。
+Owner確定6判断に従い、TodayService.read/write、OwnerReviewService.read/decide、厳密入力、revision/no-op、原文Handoff CAS、Activity原子性を実装。
+全Handoff writerを列挙し、record_handoffとrecord_ai_action(HANDOFF)の両経路をロック後検証・Owner履歴保護・保存UTF-8上限検査で保護。初期Session生成はHandoffなし。
+Todayは既存3C UoW/Repositoryを利用し、Migration/Metadata/Repository/DB leaseの既存実装は変更しない。
+Owner判断はhandoff_jsonのみ条件付きUPDATE。Session全時刻/status/operation_id/resume_point_json、他actionと対象外JSON値を保持。
+Backend全体：692 passed, 489 warnings in 210.49s (0:03:30)。新規Service 168件を全体に含む。別実行168 PASSを重複加算しない。
+Frontend全体：42 PASS、fail/skip/cancel 0、5649.4402ms。既存lockfileどおり39 packages復元、依存宣言・lockfile無変更。
+Ruff check/format（135 files）とgit diff --check：PASS。
+初回新規テスト4失敗は終端Session完了時刻と正規化サイズを含まないfixtureが原因。fixtureを契約どおり修正し、制約・assert・上限検査を維持。追加テストのimport不足も修正。
+sandbox内Backend全体は最初のAPI試験で進行せず中断、exit1・集計なし。sandbox外で同一隔離cloneと別一時DBを使って再実行し上記結果。中断をPASS扱いしない。
+新Migration/依存/lockfile/認証境界変更、実データ操作、対象外Production Code変更なし。既存テストの削除/skip/弱体化なし。
+差分は未コミットで保持。commit/push、Merge、Deployは禁止に従い未実施。
+3E HTTP/Owner認証ルーティング、3F UI、3G機能Acceptance、MCP公開変更は未実施。
+SEC01〜20/S3-01〜16は全件NOT TESTED。既存回帰PASSを新機能Acceptance PASSへ置き換えない。Step 3/Phase 10全体は未完了。
+初回全体683 PASS/9 FAILは、PYTHONPATH不足によるsubprocess7件と旧Owner fixture2件が原因。参照パスを明示し、既存2テストのfixtureだけ実Owner Serviceへ変更して全回帰を再実行。元assertと拒否検査を維持。
+詳細実測・変更一覧は今回outputs/phase10-step3d-report.md、log/XML/patch/ZIP/manifestへ記録。
+
+
+## Step 3D 最終独立レビュー・完了（2026-10-15）
+
+**Step 3D COMPLETE / GO。** Ownerは最終レビュー、承認済み範囲の修正、全条件PASS時のGitHub mainへのcommit/pushを今回明示承認した。
+開始時のGitHub mainと隔離clone HEADはbb1de6f8c17b2d3c88f5b89d8780785a94489e4d、branchはphase10-step3d。未コミット10ファイルを前回manifest/ZIP/patchと全件照合し一致、追加変更混入なし。
+正本Design Contract/3B計画/TODO、3C Repository/Migration、全Handoff writer、Activity、Validator/Read Model、Approval/Decision/MCP/DB leaseとテストを実装差分からレビューした。
+独立6ケースは修正前1 PASS/5 FAIL。既存Validatorが許容するproposed_actions:nullでTypeErrorになる互換性不具合と、未知DB障害がSQL/内部情報付き例外のままService外へ出る不具合を再現した。
+前者は既存Validatorの意味に従い、読取り時だけ空提案として扱う。保存原文のnullは読取りや拒否時に変更しない。従来/AI writerの既存raw比較も同じ扱いにした。
+後者は既知SQLite BUSY/RECOVERY/SNAPSHOT/TIMEOUTだけConflictError、それ以外のSQLAlchemy障害は安全なInternalErrorへ変換。Readにも適用し、再送なし。HTTP/認証/MCPの公開境界は変更しない。
+回帰12ケースを承認済みtest_phase10_services.pyへ追加。既存未知DB障害の期待を安全なInternalErrorへ厳密化し、秘密文字列非公開のassertを追加。テスト削除/skip/弱体化なし。
+最終Backend全体：704 passed, 489 warnings in 197.96s (0:03:17)、fail/error/skip=0。Service180件を含み重複加算しない。
+独立6件を含む対象再実行：186 PASS、34.61秒。Frontend全体：42 PASS、fail/skip/cancel=0、4536.2038ms。
+Ruff check/format（135 files）とdiff --check、最終10ファイル/ZIP/SHA-256/patchの整合性検査：PASS。
+全Handoff writerでOwner判断/原proposal保持、原文CAS、Session保護列/対象外値不変、Activity原子性、独立接続の両順序、DB leaseを確認した。
+新Migration/0008変更/依存/lockfile/範囲外Production Code変更はない。Frontend/Router/MCP公開/Approval/Decision/旧Read Model/DB leaseは基準SHAと同一。
+本節はcommit直前の完了記録。push成功を先取りせず、反映Commit/remote SHA/内容一致/cleanは今回outputs/phase10-step3d-final-review-report.mdへ実測で記録する。
+過去の未コミット保持/反映禁止/Step3D未着手は当時の履歴であり、今回承認と本節をStep3Dの現在状態とする。
+SEC01〜20/S3-01〜16は全件NOT TESTED。Step3E以降、実データMigration、Deployは未実施、別承認。Step3/Phase10全体は未完了。

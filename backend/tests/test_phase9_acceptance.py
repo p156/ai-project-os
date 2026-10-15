@@ -22,6 +22,7 @@ from test_project_read_models import Case
 from app.api.dependencies import get_approval_service
 from app.application.approvals import ApprovalService
 from app.application.backup import create_backup
+from app.application.owner_review import OwnerReviewService
 from app.application.phase5 import Phase5Service
 from app.application.restore import RestoreService
 from app.application.work_sessions import WorkSessionService
@@ -494,7 +495,7 @@ def test_stdio_restart_active_failure_and_project_actor_boundaries(tmp_path):
                 {"project_id": foreign, "session_id": sid},
                 rejected=True,
             )
-            # Owner acknowledgement is a trusted fixture, not a new AI/Owner API.
+            # Owner acknowledgement uses the trusted Application service, never MCP.
             proposal = {
                 "action_id": "preserve",
                 "proposal": "Original AI proposal",
@@ -502,7 +503,31 @@ def test_stdio_restart_active_failure_and_project_actor_boundaries(tmp_path):
                 "owner_modified_value": "Owner refinement",
                 "decision_history": [{"status": "PENDING"}, {"status": "MODIFIED"}],
             }
-            service.record_handoff(UUID(sid), {"schema_version": 1, "proposed_actions": [proposal]})
+            service.record_handoff(
+                UUID(sid),
+                {
+                    "schema_version": 1,
+                    "proposed_actions": [
+                        {"action_id": "preserve", "proposal": "Original AI proposal"}
+                    ],
+                },
+            )
+            review = OwnerReviewService(service.factory)
+            review.decide(
+                project,
+                sid,
+                {
+                    "action_id": "preserve",
+                    "decision": "MODIFIED",
+                    "modified_value": "Owner refinement",
+                    "expected_handoff_revision": review.read(project, sid)["handoff_revision"],
+                },
+            )
+            proposal = json.loads(service.get_session(UUID(sid)).handoff_json)["proposed_actions"][
+                0
+            ]
+            assert proposal["owner_decision"] == "MODIFIED"
+            assert proposal["decision_history"][-1]["status"] == "MODIFIED"
             await call(
                 connection,
                 "record_work_session",

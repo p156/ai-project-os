@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from app.application.activity import record_activity
+from app.application.handoff_storage import encode_handoff, saved_handoff
 from app.domain.common import (
     ActorType,
     ConflictError,
@@ -29,6 +30,7 @@ from app.infrastructure.models import (
     WorkSessionRow,
 )
 from app.infrastructure.work_sessions import WorkSessionRepository
+from app.infrastructure.write_conflicts import sqlite_conflicts
 
 ACTION_INPUTS = {
     "START": ({"purpose"}, {"input_query"}),
@@ -70,7 +72,7 @@ def _checked_handoff(db, row, value, *, ai=False):
         refs.append((point["entity_type"], point["entity_id"]))
     WorkSessionRepository(db).validate_references(row.project_id, refs)
     old = (
-        validate_handoff(json.loads(row.handoff_json))
+        validate_handoff(saved_handoff(row.handoff_json))
         if row.handoff_json is not None
         else {"proposed_actions": []}
     )
@@ -82,17 +84,28 @@ def _checked_handoff(db, row, value, *, ai=False):
         original = previous.get(action_id)
         if original and original["proposal"] != item["proposal"]:
             raise ValidationError("Original proposal must not be overwritten.")
-        if ai:
-            owner_fields = ("owner_decision", "owner_modified_value", "decision_history")
-            if original:
-                if any(original[field] != item[field] for field in owner_fields):
-                    raise ValidationError("AI cannot change Owner proposal decisions.")
-            elif (
-                item["owner_decision"] != "PENDING"
-                or item["owner_modified_value"] is not None
-                or item["decision_history"]
-            ):
-                raise ValidationError("AI can only record a new PENDING proposal.")
+        owner_fields = ("owner_decision", "owner_modified_value", "decision_history")
+        if original:
+            if any(original[field] != item[field] for field in owner_fields):
+                raise ValidationError("AI cannot change Owner proposal decisions.")
+        elif (
+            item["owner_decision"] != "PENDING"
+            or item["owner_modified_value"] is not None
+            or item["decision_history"]
+        ):
+            raise ValidationError("AI can only record a new PENDING proposal.")
+    raw_previous = {
+        item["action_id"]: item
+        for item in (saved_handoff(row.handoff_json).get("proposed_actions") or [])
+    }
+    for item in value["proposed_actions"]:
+        original = raw_previous.get(item["action_id"])
+        if original:
+            for field in ("owner_decision", "owner_modified_value", "decision_history"):
+                if field in original:
+                    item[field] = original[field]
+                else:
+                    item.pop(field, None)
     return value
 
 
@@ -216,14 +229,15 @@ class WorkSessionService:
             return row
 
     def record_handoff(self, session_id: UUID, handoff: dict):
-        with self.factory.begin() as db:
+        with sqlite_conflicts(), self.factory.begin() as db:
+            db.connection().exec_driver_sql("BEGIN IMMEDIATE")
             row = db.get(WorkSessionRow, str(session_id))
             if row is None:
                 raise NotFoundError("Work Session was not found.")
             if row.status != WorkSessionStatus.ACTIVE.value:
                 raise ValidationError("Only an ACTIVE session can receive a handoff.")
             value = _checked_handoff(db, row, handoff)
-            row.handoff_json = json.dumps(value, ensure_ascii=False)
+            row.handoff_json = encode_handoff(value)
             row.resume_point_json = (
                 json.dumps(value["resume_point"], ensure_ascii=False)
                 if value["resume_point"]
@@ -256,7 +270,7 @@ class WorkSessionService:
             raise ValidationError("Invalid request ID.")
         request_id = request_id or str(new_id())
         operation_id = str(new_id())
-        with self.factory.begin() as db:
+        with sqlite_conflicts(), self.factory.begin() as db:
             # Serialize SQLite write validation + mutation, including terminal transitions.
             db.connection().exec_driver_sql("BEGIN IMMEDIATE")
             repository = WorkSessionRepository(db)
@@ -298,7 +312,7 @@ class WorkSessionService:
                     self._apply_transition(row, status, inputs.get("result_summary"))
                 elif action == "HANDOFF":
                     value = _checked_handoff(db, row, inputs["handoff"], ai=True)
-                    row.handoff_json = json.dumps(value, ensure_ascii=False)
+                    row.handoff_json = encode_handoff(value)
                     row.resume_point_json = (
                         json.dumps(value["resume_point"], ensure_ascii=False)
                         if value["resume_point"]

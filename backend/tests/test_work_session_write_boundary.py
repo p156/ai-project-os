@@ -9,6 +9,7 @@ from sqlalchemy import event, func, select
 from test_project_read_models import Case
 
 from app.application import work_sessions as application
+from app.application.owner_review import OwnerReviewService
 from app.application.work_sessions import WorkSessionService
 from app.domain.common import ConflictError, InvalidStateError, NotFoundError, ValidationError
 from app.infrastructure.db import create_sqlite_engine
@@ -358,7 +359,25 @@ def test_original_proposal_and_owner_modified_history_retained(writes):
             }
         ],
     }
-    writes.service.record_handoff(writes.sid, value)  # Trusted, non-MCP Owner path.
+    # Full-Handoff writers cannot assert Owner authority; use the trusted Owner service.
+    writes.service.record_handoff(
+        writes.sid,
+        {"schema_version": 1, "proposed_actions": [{"action_id": "p", "proposal": "Original"}]},
+    )
+    review = OwnerReviewService(writes.factory)
+    review.decide(
+        writes.a,
+        writes.sid,
+        {
+            "action_id": "p",
+            "decision": "MODIFIED",
+            "modified_value": "Owner edit",
+            "expected_handoff_revision": review.read(writes.a, writes.sid)["handoff_revision"],
+        },
+    )
+    value = json.loads(writes.service.get_session(writes.sid).handoff_json)
+    assert value["proposed_actions"][0]["owner_decision"] == "MODIFIED"
+    assert value["proposed_actions"][0]["decision_history"][-1]["status"] == "MODIFIED"
     writes.service.record_ai_action(writes.a, "HANDOFF", session_id=writes.sid, handoff=value)
     for mutation in ("proposal", "owner", "remove"):
         changed = json.loads(json.dumps(value))
