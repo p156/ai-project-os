@@ -13,6 +13,24 @@ Step 3 COMPLETEおよびPhase 10 COMPLETEは未達。
 GitHub mainは前回のオンライン確認で基準SHAと一致した。
 今回編集直前のローカルmainも同SHA、working tree cleanを確認した。
 
+### 最新Owner決定：Phase 10アクセシビリティ検証方針（2026-10-16）
+
+Windows Narratorを含むScreen reader実聴は、Phase 10の必須Gate、Acceptance、未完了項目、任意・推奨の検証予定から削除する。
+Keyboard、Focus、ARIA、390px、実200%拡大、API、Security、Restore、Owner Review機能の要件は維持する。
+第8節S3-13は実聴部分だけを削除し、その他の条件・番号は維持する。SEC01〜20および他のS3条件は変更しない。
+Step 3F COMPLETEのOwner承認を維持する。Step 3Gの正式Acceptanceは今回開始せずNOT TESTEDのまま。
+過去の検証結果と判断履歴は保持し、未実施をPASSへ変更しない。以下の先行決定は失効した監査履歴であり、現行要件ではない。
+
+### 履歴：先行Owner決定（3FのみNon-blocking、現在は失効）
+
+Screen reader（Windows Narrator）実聴はStep 3Fに限り任意・推奨（Non-blocking）とする。
+確認済みの実聴範囲だけをPASS、未確認項目をNOT TESTED（Non-blocking）として記録し、ARIA検査で代替PASSにしない。
+Keyboard、Focus、ARIA、390px、実200%、API、Security、Restore、Owner Review機能検証は引き続き3F必須。
+第8節のSEC/S3に対応するStep 3G正式Acceptanceは省略・緩和しない。S3-13の正式Coverageも維持する。
+D1〜D13、機能、API／Service、認可、Migration、依存関係を変更する決定ではない。
+最新の3F証拠・候補判定は[Step 3F UI Gate](phase10-step3f-ui-gate.md)を参照する。
+冒頭の実装未着手等の記載は2026-10-14の文書確定時点の記録であり、工程実績はTODO末尾の各記録と区別する。
+
 ## 1. Owner確定事項
 
 | ID | 決定 | 正式契約 |
@@ -176,7 +194,8 @@ Project未選択、候補なし、選択なし、Sessionなし、提案なし、
 Project/route/再取得/同route復帰/Restoreを画面世代で検査し、旧応答と旧focusを拒否する。
 Serverで成功したWriteを画面離脱だけで取消済みと表示しない。
 未保存入力の離脱確認、保存中disabled、結果focus、エラー要約を設ける。
-Keyboard、label、ARIA、visible focus、Screen reader実聴、390px、実200%ズームを必須検証とする。
+Keyboard、label、ARIA、visible focus、390px、実200%ズームをStep 3Fの必須検証とする。
+アクセシビリティの検証対象はKeyboard、Focus、ARIA、390px、実200%とし、Screen reader実聴は現行のGate・Acceptance・未完了項目・検証予定に含めない。
 AI本文はescapeし、自動リンク化や実行を行わない。
 
 Next Action直接判断、Top Action、Task成熟化、Context Healthは後続Stepの未完了として維持する。
@@ -202,7 +221,7 @@ Step 3部分GateとPhase 10全体Gateを分離する。
 | S3-10 | Bearer/Host/Origin/Restore lease/旧Token/Request ID、400/411/413、MCP新Owner Write非公開、23 Tool/8 AI Action集合維持 |
 | S3-11 | Project/route/再取得/同route復帰/Restoreの旧Read/Write成功/失敗/focus拒否、日跨ぎ、未保存入力、離脱でServer成功取消と誤表示しない |
 | S3-12 | 全空状態、保留/全判断済み、上限、破損JSON、結果不明、入力保持、全HTTPエラー、内部情報非公開 |
-| S3-13 | 実Edge100%/200%/390px、長文20件、Keyboard/ARIA/visible focus、Screen reader実聴 |
+| S3-13 | 実Edge100%/200%/390px、長文20件、Keyboard/ARIA/visible focus |
 | S3-14 | Dashboard/Resume DTO/分類/順序/重複/上限/GET-only、全既存画面回帰、対象外Handoff/Resume Point不変、Freshness非流用 |
 | S3-15 | empty→0008、0007→0008、旧新Backup Restore、FK/integrity、判断JSONとToday選択復元。必須であり条件付きではない |
 | S3-16 | Ownerが30秒以内に今日の対象/候補理由/Blocked/判断待ち/再開地点を識別し、採用と実行/正式Decision確定を区別 |
@@ -223,7 +242,7 @@ STOP時に既存データを補正、復元、削除、履歴切捨てしない�
 
 D1〜D13と補完1〜5は承認済み。再選択や未承認スコープ追加はない。
 設計上はGO。実装開始は未承認であり、Step 3 COMPLETEではない。
-実装上のリスクは競合、timezoneデータ、JSON上限、Today枠非回復、旧Backup Migration、Screen reader等の環境検証。
+実装上のリスクは競合、timezoneデータ、JSON上限、Today枠非回復、旧Backup Migration、画面拡大等の環境検証。
 これらは上記AcceptanceとSTOP条件で検証し、現時点の実証を主張しない。
 
 # 履歴：承認前の調査報告

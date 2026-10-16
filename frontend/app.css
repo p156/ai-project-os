@@ -81,3 +81,26 @@ a:focus-visible, button:focus-visible { outline: 3px solid #267d9c; outline-offs
  body:has(.continuity-surface) .menu-button{display:block}
 }
 @media(prefers-reduced-motion:reduce){body:has(.continuity-surface) .sidebar{transition:none}}
+
+/* Step 3F keeps proposal text and controls usable at narrow widths and native zoom. */
+.step-surface{min-width:0;max-width:100%;container-type:inline-size}
+.step-surface section{margin-block:18px}.step-list{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.step-surface .facts{grid-template-columns:minmax(100px,150px) minmax(0,1fr)}
+.step-surface .facts dd,.step-surface .continuity-value{white-space:pre-wrap;overflow-wrap:anywhere}
+.step-surface input,.step-surface select,.step-surface textarea{max-width:100%;box-sizing:border-box}
+.step-surface textarea{display:block;width:100%;min-height:140px;white-space:pre-wrap}
+.step-surface button,.step-surface .button{white-space:normal;margin-block:6px;min-height:44px}
+.step-surface label{display:block;margin-top:12px;font-weight:700}
+.step-surface summary{cursor:pointer;padding-block:12px}.step-surface li{min-width:0;overflow-wrap:anywhere}
+#step-confirm{overflow-wrap:anywhere}#step-confirm form{padding:24px}#step-confirm .facts dd{white-space:pre-wrap}
+input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid #267d9c;outline-offset:3px}
+.step-surface [aria-invalid="true"]{border:2px solid #9b452e}
+@container(max-width:560px){.step-surface .facts{grid-template-columns:minmax(0,1fr)}.step-surface .facts dd{margin-bottom:12px}.step-surface .panel-pad{padding:16px}}
+@media(max-width:700px){#step-confirm .facts{grid-template-columns:minmax(0,1fr)}#step-confirm .dialog-actions{flex-wrap:wrap}}
+@media(min-width:701px) and (max-width:1050px){
+ body:has(.step-surface) .app-shell{display:block}
+ body:has(.step-surface) .sidebar{position:fixed;inset:0 auto 0 0;width:min(280px,84vw);z-index:15;transform:translateX(-100%);transition:transform .2s}
+ body:has(.step-surface) .sidebar.open{transform:translateX(0)}
+ body:has(.step-surface) .menu-button{display:block}
+}
+@media(prefers-reduced-motion:reduce){body:has(.step-surface) .sidebar{transition:none}}

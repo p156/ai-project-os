@@ -9,6 +9,22 @@ Owner承認は本計画、新規Validator回帰テスト、TODOの3ファイル�
 Production Code、Migration 0008、commit、push、Merge、Deployは実施しない。
 Step 3とPhase 10は未完了、S3-01〜16の機能Acceptanceは全件NOT TESTED。
 
+### 最新Owner決定によるPhase 10検証区分（2026-10-16）
+
+Windows Narratorを含むScreen reader実聴をPhase 10のGate・Acceptance・未完了項目・検証予定から削除する。
+G01の実聴部分を3F／3Gとも削除し、正式S3-13の現行条件は実Edge100%／200%／390px、長文20件、Keyboard／ARIA／visible focusとする。
+Focus、API、Security、Restore、Owner Review機能とその他のS3条件は維持する。SEC01〜20は変更なし。
+Step 3F COMPLETEのOwner承認は維持。Step 3Gの正式Acceptanceは今回開始せず全件NOT TESTEDのまま。
+実測や監査履歴は保持する。以下の先行決定は現在失効した履歴であり、検証を追加要求するものではない。
+
+### 履歴：先行Owner決定（3FのみNon-blocking、現在は失効）
+
+Screen reader（Windows Narrator）実聴はStep 3Fに限り任意・推奨（Non-blocking）へ変更する。
+実施済み範囲はOwner報告に基づくPASS、未実施項目はNOT TESTED（Non-blocking）とし、機械的ARIA検査で代替しない。
+Keyboard／Focus／ARIA／390px／実200%／API／Security／Restore／Owner Review機能検証は3F必須のまま。
+G01の3F部分にのみ本区分を適用し、Step 3GのSEC01〜20／S3-01〜16の正式Acceptance、S3-13のCoverageは維持する。
+過去の実測・STOP記録・未実施記録は当時の履歴として保持する。最新の3F評価は[3F UI Gate](phase10-step3f-ui-gate.md)を参照する。
+
 ## 1. 基準と既存実装の根拠
 
 GitHub mainのHEAD一致を確認し、同SHAの正本とTODOを取得した。
@@ -152,7 +168,7 @@ OWNER/SYSTEMは422、他Projectは422、action不存在は404。
 | H01 認可 | 実HTTPでBearer/Host/Originなしを含む既存policy、Restore lease/旧Token、Request ID、400/411/413。MCP23/AI8集合完全一致 | S3-10 | 3E/3G |
 | U01 世代と表示 | Project/route/同route復帰/再取得/Restoreの旧Read/Write成功/失敗/focus、日跨ぎ、未保存入力、通信断後GET照合 | S3-09/11/12 | 3F |
 | U02 エラーと空状態 | 全空状態、保留/全判断済み、各HTTPエラー、上限/破損/結果不明。入力保持、内部情報非表示 | S3-12 | 3E/3F |
-| G01 UI回帰 | 実Edge100%/200%/390px、長文20、Keyboard/ARIA/focus/Screen reader実聴。既存全画面、Read DTO/分類/順序/重複/上限/GET-only維持 | S3-13/14 | 3F/3G |
+| G01 UI回帰 | 実Edge100%/200%/390px、長文20、Keyboard/ARIA/focusを3F／3Gで検証。既存全画面、Read DTO/分類/順序/重複/上限/GET-only維持 | S3-13/14 | 3F/3G |
 | G02 DBと復元 | empty→0008、0007→0008、旧新Backup Restore、FK/integrity、Todayと判断JSON復元 | S3-15 | 3C/3G |
 | G03 Owner評価 | Ownerが30秒で対象/理由/Blocked/判断待ち/再開地点を識別し、採用と実行/Decision確定を区別 | S3-16 | 3G |
 

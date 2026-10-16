@@ -1615,7 +1615,7 @@ Production Code、Migration 0008、3C以降の実装、Deployは未実施。3C�
 - [ ] handoff_revision、古いrevision409、現行revision同値no-op、専用判断時刻
 - [ ] 判断とActivity同一Transaction、user_approved=NULL、副作用ゼロ
 - [ ] GET専用Dashboard/Resume、既存Security/Approval/Decision、MCP23/AI8集合維持
-- [ ] Keyboard/ARIA/Screen reader/390px/実200%、全S3 Acceptanceと既存回帰
+- [ ] Keyboard/Focus/ARIA/390px/実200%、現行S3 Acceptanceと既存回帰（3F COMPLETEは維持。3G正式Acceptanceは未開始）
 
 ### 後続Stepの未完了
 
@@ -2104,3 +2104,77 @@ Ruff check/format（139 files）、git diff --check、許可11ファイル集合
 SEC01〜20/S3-01〜16は全件NOT TESTED。
 Step 3F UI、3G Final Gate、実データMigration、Deployは未実施。
 Step 3全体とPhase 10全体は未完了。
+
+## Step 3F Today／Owner Review UI 隔離実装（2026-10-16）
+
+本節は先行実装時の判定履歴。最新のOwner決定と完了状態は末尾「最新Owner決定：Phase 10アクセシビリティ方針」を正とする。
+
+**条件付きGO／Owner実聴待ち。Step 3F COMPLETEではない。**
+Owner承認済み計画と推奨案6項目を採用。実聴はOwnerのWindows実機で別途検証する方式へ変更済み。
+基準main／隔離clone HEAD：aa4a58253da2971a1cb1ddab5b55d55b595ab56c、branch：phase10-step3f-ui。
+Today／Owner Review／確認dialog、Task対象遷移、CAS409、結果不明GET照合、日跨ぎ、timezone別計画、画面世代、Restore遮断、離脱確認を実装。
+変更はFrontend3、テスト2、文書3の8ファイル。Backend、Migration、依存宣言・lockfile、MCP公開は変更しない。
+Frontend全体66 PASS（新規24を含む）、fail/skip/cancel=0、4568.4292ms。
+Backend全体923 PASS、491 warnings、239.58秒、fail/error/skip=0。
+実API／実Edge、390px、実200%（DPR2）、Keyboard／ARIA、既存Dashboard／Resume、既存Backup／Restore回帰はPASS。
+Screen reader実聴はNOT TESTED（Owner実機検証待ち）。ARIAで代替PASSとしない。
+SEC01〜20／S3-01〜16、Step 3G Final GateはNOT TESTED。Step 3全体・Phase 10全体は未完了。
+commit／push／merge、Deploy、実データMigrationは未実施・未承認。D:\Git\ai-project-osは使用しない。
+修正履歴、保証範囲、未検証事項とOwner実聴手順は[Step 3F UI Gate](phase10-step3f-ui-gate.md)へ記録。
+
+## 履歴：Step 3F Gate再評価（先行Owner決定、最新方針は末尾）
+
+**Step 3F COMPLETE候補／Ownerの正式承認待ち。COMPLETEには変更しない。**
+Narrator実聴は3Fの任意・推奨検証（Non-blocking）へ変更。
+Keyboard、Focus、ARIA、390px、実200%、API、Security、Restore、Owner Review機能は必須のまま。
+Owner報告済みのToday Tab移動・項目名と内容の読み上げ・通常保存・timezone取消／承諾・未保存変更非引継ぎはPASS。
+通常情報はOwner確認済み部分だけPASS。未確認のOwner Review／特殊状態／拡大時等の実聴はNOT TESTED（Non-blocking）。
+「4の1」とクリック位置不一致は原因未確定の観察事項として残し、ARIAで代替PASSや解決済みにはしない。
+既存実装・テストの提出時SHA-256一致と保存ログ／JSONを再照合した。今回はテスト再実行なし。
+先行実測Frontend66 PASS、Backend923 PASS、実API／Edge、Keyboard／ARIA／390px／実200%、Security／Restore、既存画面回帰を根拠に、3F必須Gateの未完了項目なしと評価。
+Owner Review機能は先行DOM／Backend／実API・Edgeで検証済み。未実施のOwner本人の実聴と混同しない。
+更新はGate文書・TODO・09_ui・Design Contract・3B検証計画の5文書のみ。機能、テスト、Backend、依存、Security Boundaryは変更しない。
+撤去済みの追加Owner実聴fixtureは再作成せず、その試験を今回の必須Gate根拠に追加しない。
+SEC01〜20／S3-01〜16、Step 3G Final GateはNOT TESTED。正式AcceptanceとS3-13 Coverageは省略しない。
+Step 3全体・Phase 10全体は未完了。commit／push／merge、Deploy、実データMigrationは未実施。
+必須Gate対応表とOwner実聴の限定範囲は[3F UI Gate](phase10-step3f-ui-gate.md)を参照。
+
+## 最新Owner決定：Phase 10アクセシビリティ方針（2026-10-16）
+
+**Step 3F COMPLETEのOwner承認を維持。Step 3G正式Acceptanceは未開始。**
+Windows Narratorを含むScreen reader実聴をPhase 10の必須Gate・Acceptance・未完了項目・任意を含む検証予定から削除する。
+以前の実聴待ち、Non-blockingの未実施一覧、今後の実聴予定は現行TODOに引き継がない。
+先行判断・過去の実測・Ownerの実施済みPASS・原因未確定の観察事項は履歴として保持し、未実施をPASSへ変更しない。
+
+- [x] 実聴要件の撤去を3F Gate、UI仕様、Design Contract第7／8節、3B計画G01と本TODOへ反映
+- [x] Keyboard／Focus／ARIA／390px／実200%、API／Security／Restore、Owner Review機能の要件を維持
+- [ ] Step 3G：現行SEC01〜20／S3-01〜16の正式Acceptance（今回未開始、NOT TESTED）
+- [ ] Step 3G Final Gate、Step 3全体・Phase 10全体の完了判定
+
+Acceptance差分はS3-13の実聴部分のみ。G01からも同部分を削除する。
+SEC01〜20と他のS3条件、S3-16の30秒Owner評価は変更しない。
+今回の変更は5文書だけ。Production Code・テスト実装・Security Boundary・依存関係・Migrationは変更しない。
+テスト再実行、Step 3G正式Acceptance、commit／push／merge、本番Deploy、実データMigrationは行わない。
+詳細は[3F UI Gate](phase10-step3f-ui-gate.md)の最新方針と[Design Contract](phase10-step3-design-contract.md)の現行S3-13を参照する。
+
+
+## Step 3F COMPLETE・最終統合承認（2026-10-16）
+
+**Step 3F COMPLETE。OwnerがGitHub mainへのcommit・安全な統合・通常Pushを承認。**
+直前までの「反映未承認」「テスト再実行なし」は各先行作業時点の監査履歴である。
+
+- [x] 提出済みFrontend・テストと最新方針文書のハッシュ一致、承認範囲10ファイルを確認
+- [x] origin/mainは基準aa4a58253da2971a1cb1ddab5b55d55b595ab56cと一致し、基準以降の変更なし
+- [x] Frontend全体66 PASS、Backend全体923 PASS（491 warnings、246.48秒）を今回再実行
+- [x] Ruff check PASS／format --check 139 files、実API・実Edge Today／Owner Review E2E PASS
+- [x] Keyboard／Focus／ARIA、390px、実200%（DPR2）、API／Security／Restore、既存画面回帰 PASS
+- [x] Backend/API契約、Security Boundary、Migration、依存、MCP集合への変更なし、差分検査PASS
+- [x] Step 3F必須Gate全件PASS、COMPLETE承認を最終評価へ反映
+- [ ] Step 3G：SEC01〜20／S3-01〜16正式Acceptance（未開始、NOT TESTED）
+- [ ] Step 3G Final Gate、Step 3全体・Phase 10全体の完了判定（次のOwner指示待ち）
+
+Screen reader実聴はGate・Acceptance・未完了項目・検証予定から除外済み。過去の実施結果と観察は保持する。
+S3-13の実聴部分と対応G01以外のAcceptance条件は維持する。
+統合・Push結果と最終SHA、remote一致・Working Tree cleanは作業出力の最終報告に記録する。
+本番Deploy、実データMigration、実Owner Data操作は実施しない。
+詳細な実測・保証範囲は[Step 3F UI Gate](phase10-step3f-ui-gate.md)末尾を参照。

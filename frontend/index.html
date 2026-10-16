@@ -18,6 +18,7 @@
       </div>
       <nav class="nav" aria-label="主な機能">
         <a href="#/dashboard" data-view="dashboard">概要</a>
+        <a href="#/today" data-view="today">Today</a>
         <a href="#/resume" data-view="resume">Resume</a>
         <a href="#/projects" data-view="projects">Project</a>
         <a href="#/goals" data-view="goals">Goal</a>
@@ -43,6 +44,12 @@
     </div>
   </div>
   <dialog id="editor"><form method="dialog" id="editor-form"><div class="dialog-head"><div><p class="section-caption" id="dialog-kicker"></p><h2 id="dialog-title"></h2></div><button type="button" class="icon-button" id="dialog-close" aria-label="閉じる">×</button></div><div id="dialog-fields"></div><div class="dialog-actions"><button type="button" class="button secondary" id="dialog-cancel">キャンセル</button><button type="submit" class="button primary" id="dialog-submit">保存</button></div></form></dialog>
+  <dialog id="step-confirm" aria-labelledby="step-confirm-title" aria-describedby="step-confirm-description">
+    <form id="step-confirm-form"><h2 id="step-confirm-title">Owner判断の確認</h2>
+      <p id="step-confirm-description">判断を記録します。Task作成、AI開始、Approval承認、Decision確定は行いません。</p>
+      <div id="step-confirm-values"></div><div class="dialog-actions"><button type="button" id="step-confirm-cancel" class="button secondary">キャンセル</button><button type="submit" class="button primary">判断を記録</button></div>
+    </form>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="/static/app.js" defer></script>
 </body>

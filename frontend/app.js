@@ -48,6 +48,7 @@ function lockRestoreShell(locked) {
   if (locked && dialog.open) dialog.close();
 }
 function restoreBlocking() {
+  if (typeof stepUI !== "undefined") closeStepConfirmation();
   if (!restoreLocked()) return;
   lockRestoreShell(true);
   const result = state.restoreBlock || {};
@@ -163,13 +164,15 @@ async function refreshApprovalBadge() {
   return approvals;
 }
 function viewName(view) {
-  return ({dashboard:"概要",resume:"Resume",projects:"Project",goals:"Goal",tasks:"Task",decisions:"Decision",contexts:"Context",notes:"Inbox・Note",artifacts:"Artifact",activity:"Activity",preview:"Context Preview",search:"検索",approvals:"Approvals",backups:"Backup",settings:"設定・状態"})[view] || "概要";
+  return ({dashboard:"概要",today:"Today",ownerReview:"Owner Review",resume:"Resume",projects:"Project",goals:"Goal",tasks:"Task",decisions:"Decision",contexts:"Context",notes:"Inbox・Note",artifacts:"Artifact",activity:"Activity",preview:"Context Preview",search:"検索",approvals:"Approvals",backups:"Backup",settings:"設定・状態"})[view] || "概要";
 }
 function navigate(view) { if (!restoreLocked() && !state.validationBusy) location.hash = "#/" + view; }
 async function route() { return renderRoute(); }
 async function renderRoute() {
   if (restoreLocked()) { restoreBlocking(); return; }
   const current = beginViewRead();
+  closeStepConfirmation();
+  stepUI.context = null;
   discardReview();
   state.view = location.hash.replace(/^#\//, "").split("?")[0] || "dashboard";
   state.selected = "";
@@ -181,6 +184,8 @@ async function renderRoute() {
   try {
     if (state.view === "dashboard") await dashboard(current);
     else if (state.view === "resume") await resumePage(current);
+    else if (state.view === "today") await todayPage(current);
+    else if (state.view === "ownerReview") await ownerReviewPage(current);
     else if (state.view === "settings") await settings(current);
     else if (state.view === "approvals") await approvalsPage(current);
     else if (state.view === "backups") await backupsPage(current);
@@ -231,11 +236,11 @@ async function continuityRead(kind, viewCurrent = beginViewRead()) {
     if (!current()) return;
     if (kind === 'overview') {
       const groups = [['active_goals','現在のGoal','goals'],['open_tasks','未完了Task','tasks'],['blocked_tasks','Blocked Task','tasks'],['due_tasks','期限に達したTask','tasks'],['stale_tasks','長期間未更新Task','tasks'],['pending_approvals','Pending Approval','approvals'],['decision_drafts','Decision Draft','decisions'],['recent_decisions','最近のDecision','decisions'],['recent_activities','最近のActivity','activity'],['recent_artifacts','最近のArtifact','artifacts'],['open_questions','複数Sessionの未解決事項',null]];
-      main.innerHTML = heading(data.project.name,'Backendの分類・順序を保ったProjectのSnapshot',button('再取得','read-refresh')+'<a class="button secondary" href="#/tasks">Task管理へ</a>') + readValue(data.project) + `<div class="dashboard-grid">${groups.map(([key,title,view])=>readCollection(title,data[key],view)).join('')}<section class="panel panel-pad"><h2>直近AI Work Session</h2>${data.last_ai_work_session?readValue(data.last_ai_work_session)+resumeLink(data.last_ai_work_session.id):empty('Sessionがありません','AI Work Sessionはまだありません。')}<p><a href="#/resume">最新Resumeへ</a></p></section></div>`+readSnapshot(data);
+      main.innerHTML = heading(data.project.name,'Backendの分類・順序を保ったProjectのSnapshot',button('再取得','read-refresh')+'<a class="button secondary" href="#/today">Todayへ</a><a class="button secondary" href="#/tasks">Task管理へ</a>') + readValue(data.project) + `<div class="dashboard-grid">${groups.map(([key,title,view])=>readCollection(title,data[key],view)).join('')}<section class="panel panel-pad"><h2>直近AI Work Session</h2>${data.last_ai_work_session?readValue(data.last_ai_work_session)+resumeLink(data.last_ai_work_session.id)+ownerReviewLink(data.last_ai_work_session.id):empty('Sessionがありません','AI Work Sessionはまだありません。')}<p><a href="#/resume">最新Resumeへ</a></p></section></div>`+readSnapshot(data);
     } else {
       const judgement=data.owner_judgement_needed;
       const previous=data.previous_work_session;
-      main.innerHTML = heading('Resume','AIの申告と記録を読み取り専用で確認します。',button(sessionId?'このSessionを再取得':'最新を再取得','read-refresh')+(sessionId?'<a class="button secondary" href="#/resume">最新へ戻る</a>':'')) + `<section class="panel panel-pad"><h2>AI Work Session</h2>${previous?readValue(previous)+(data.has_resume_information?'':'<p>Sessionはありますが、継続情報はありません。</p>'):empty('Sessionがありません','Projectの判断待ちはDashboardで確認してください。')}<a href="#/dashboard">Dashboardへ</a></section><div class="dashboard-grid">` +
+      main.innerHTML = heading('Resume','AIの申告と記録を読み取り専用で確認します。',button(sessionId?'このSessionを再取得':'最新を再取得','read-refresh')+(sessionId?'<a class="button secondary" href="#/resume">最新へ戻る</a>':'')) + `<section class="panel panel-pad"><h2>AI Work Session</h2>${previous?readValue(previous)+ownerReviewLink(previous.id)+(data.has_resume_information?'':'<p>Sessionはありますが、継続情報はありません。</p>'):empty('Sessionがありません','Projectの判断待ちはDashboardで確認してください。')}<a href="#/dashboard">Dashboardへ</a></section><div class="dashboard-grid">` +
         [['completed','Completed'],['blocked','Blocked'],['decision_needed','Decision needed']].map(([key,title])=>readCollection(title,data[key],null,'AIのHandoff申告です。Task完了や確定Decisionの証明ではありません。')).join('')+
         readCollection('AIが申告した変更',data.changed.handoff,null)+readCollection('Activityに関連付く変更記録',data.changed.entity_changes,'activity')+
         readCollection('Ownerへの確認事項',judgement.handoff,null)+readCollection('未判断のAI提案',judgement.proposed_actions,null,'PENDING提案のみ。全判断履歴ではありません。')+
@@ -317,7 +322,15 @@ async function collection(current = beginViewRead()) {
     <div class="grid"><section class="panel"><div class="panel-head"><h2>一覧</h2><span>${items.length}件</span></div>
     ${state.view==="decisions"?decisionList(items):(items.length ? items.map(item => `<button type="button" class="record ${item.id===state.selected?"selected":""}" data-action="select" data-id="${esc(item.id)}"><span class="record-title">${esc(config.name(item))} ${badge(item.status || (state.view==="contexts" ? item.type : ""))}</span><span class="record-sub">${date(item.updated_at || item.created_at)}</span>${config.body(item) ? `<span class="record-body">${esc(config.body(item))}</span>` : ""}</button>`).join("") : empty("まだありません","新規作成から追加できます。"))}</section>
     <aside class="panel" id="detail">${empty("項目を選択","一覧から選ぶと詳細を表示します。")}</aside></div>`;
-  if (state.selected && items.some(item => item.id === state.selected)) await detail(current);
+  const targetId = new URLSearchParams(location.hash.split('?')[1] || '').get('task_id');
+  if (view === 'tasks' && targetId !== null) {
+    if (!validSessionId(targetId)) throw new Error('Task IDが不正です。');
+    const target = await viewRequest(current, `/tasks/${encodeURIComponent(targetId)}`);
+    if (target.project_id !== state.projectId) throw new Error('同じProjectのTaskを選んでください。');
+    if (!state.items.some(row => row.id === target.id)) state.items.push(target);
+    state.selected = target.id;
+  }
+  if (state.selected && state.items.some(item => item.id === state.selected)) await detail(current);
   if (state.view==="goals") {
     const tree=await viewRequest(current, `/projects/${state.projectId}/goals/tree`);
     const node=item=>`<li><strong>${esc(item.title)}</strong> ${badge(item.status)}${item.children?.length?`<ul class="tree">${item.children.map(node).join("")}</ul>`:""}</li>`;
@@ -342,6 +355,7 @@ async function detail(current = viewReadCurrent()) {
   if (state.view==="contexts") actions = button("編集","edit");
   if (state.view==="notes") actions = button("編集","edit")+(item.status!=="ARCHIVED"?button("Archive","archive","danger"):"");
   if (state.view==="artifacts") actions = button("新Version","new-version","primary")+button("現行版をDownload","download");
+  if (state.view === "tasks" && !item.archived_at && ["TODO","IN_PROGRESS","BLOCKED"].includes(item.status)) actions += `<a class="button secondary" href="#/today?task_id=${encodeURIComponent(item.id)}">Todayで選ぶ</a>`;
   const body = item.decision || item.content || item.description || item.reason || "";
   host.innerHTML = `<div class="detail"><h2>${esc(title)}</h2>${badge(item.status)}
     ${body ? `<p class="body-text">${esc(body)}</p>` : ""}
@@ -601,6 +615,7 @@ async function approvalDetail(approval, current = viewReadCurrent()) {
 }
 
 async function perform(action, element) {
+  if (action.startsWith("step-")) { await stepAction(action, element); return; }
   if (restoreLocked() || state.validationBusy) return;
   if(action==="restore-validate"){await validateForRestore();return;}
   if(action==="restore-execute"){await executeRestore();return;}
@@ -702,7 +717,11 @@ main.addEventListener("submit",async event=>{
 });
 document.getElementById("project-select").addEventListener("change",event=>{
   if (restoreLocked() || state.validationBusy) return;
+  if (!allowStepLeave()) { event.target.value = state.projectId; return; }
+  clearStepDrafts();
   readGeneration++;
+  if (location.hash.startsWith('#/ownerReview') || location.hash.startsWith('#/today?') || location.hash.startsWith('#/tasks?')) history.replaceState(null,'','#/'+(state.view === 'ownerReview' ? 'resume' : state.view));
+  stepUI.hash = location.hash;
   if (location.hash.startsWith('#/resume?')) history.replaceState(null,'','#/resume');
   state.projectId=event.target.value;
   localStorage.setItem("ai-project-os.project",state.projectId);
@@ -726,7 +745,10 @@ document.getElementById("global-search").addEventListener("submit",event=>{
 document.getElementById("dialog-close").addEventListener("click",()=>dialog.close());
 document.getElementById("dialog-cancel").addEventListener("click",()=>dialog.close());
 dialog.addEventListener("close",()=>{state.supersedesId="";});
-window.addEventListener("hashchange",()=>{state.filter="";state.goalFilter="";state.priorityFilter="";state.operationFilter="";route();});
+window.addEventListener("hashchange",()=>{
+  if (!allowStepLeave()) { history.replaceState(null,'',stepUI.hash); return; }
+  clearStepDrafts(); stepUI.hash=location.hash;
+  state.filter="";state.goalFilter="";state.priorityFilter="";state.operationFilter="";route();});
 
 async function checkHealth(){
   const node=document.getElementById("connection-status");
@@ -738,4 +760,288 @@ async function start(){
   await checkHealth();
   try{await loadProjects();await refreshApprovalBadge();await route();}catch(error){errorPanel(error);}
 }
+// Step 3F: drafts and outstanding requests stay in memory, never in browser storage.
+const stepUI = {context:null, hash:location.hash, timezone:'Asia/Tokyo', drafts:new Map(), operations:new Map(), confirmation:null};
+const stepDialog = document.getElementById('step-confirm');
+const stepDay = timezone => {
+  const parts = new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const part = name => parts.find(p=>p.type===name).value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+};
+function stepTime(value, timezone=stepUI.timezone) {
+  if (!value) return '—';
+  const instant=new Date(value);
+  return Number.isNaN(instant.getTime()) ? '時刻を表示できません' : new Intl.DateTimeFormat('ja-JP',{timeZone:timezone,dateStyle:'medium',timeStyle:'long'}).format(instant);
+}
+function ownerReviewLink(id) {
+  return validSessionId(id) ? `<a class="button secondary" href="#/ownerReview?session_id=${encodeURIComponent(id)}">このSessionのOwner Review</a>` : '';
+}
+function stepDirty() { return Boolean(stepUI.context?.orphanDrafts?.length) || stepUI.drafts.size>0 || Boolean(stepUI.confirmation) || [...stepUI.operations.values()].some(op=>op.pending); }
+function allowStepLeave() { return !stepDirty() || window.confirm('未保存の操作があります。保存中の要求はServerで完了する場合があります。画面を離れますか？'); }
+function clearStepDrafts() { stepUI.drafts.clear(); closeStepConfirmation(); }
+function closeStepConfirmation() {
+  stepUI.confirmation=null;
+  if (stepDialog?.open) stepDialog.close();
+}
+const stepKey = ctx => ctx.kind==='today' ? `today:${ctx.project}:${ctx.day}:${ctx.timezone}` : `review:${ctx.project}:${ctx.session}`;
+function stepCurrent(ctx) { return stepUI.context===ctx && ctx.current() && !restoreLocked(); }
+const stepFrozen = ctx => stepUI.operations.has(ctx.key);
+const reviewDraftKey = (ctx,index) => JSON.stringify([ctx.key,ctx.data.proposed_actions[index].action_id]);
+function stepErrorText(error) {
+  if (!error.apiResponse) return '通信または応答の確認に失敗しました。保存操作の場合は結果不明です。再送前に再取得して現在値を確認してください。';
+  const messages={401:'認証が無効です。アプリを再起動してください。',403:'Originが許可されていません。通常の起動経路を確認してください。',421:'Hostが許可されていません。通常の起動経路を確認してください。',404:'対象が見つかりません。別の対象への自動切替は行いません。',422:'入力、対象の組合せ、または保存情報を確認してください。保存情報の自動補正は行いません。',409:'競合、日付、状態、または上限を確認してください。再取得後、現在値と入力を比較して再確認してください。',500:'処理に失敗しました。再取得して現在値を確認してください。'};
+  return messages[error.httpStatus] || '要求を処理できませんでした。再取得して現在値を確認してください。';
+}
+function stepError(error) {
+  const id=typeof error.requestId==='string' && /^[\x20-\x7e]{1,100}$/.test(error.requestId) ? error.requestId : '';
+  return `<div class="error-panel" role="alert" tabindex="-1"><p>${esc(stepErrorText(error))}</p>${error.httpStatus?`<p>HTTP ${esc(error.httpStatus)}</p>`:''}${id?`<p>Request ID: ${esc(id)}</p>`:''}</div>`;
+}
+function stepFailure(ctx,error) {
+  if (!stepCurrent(ctx)) return;
+  if(error.manual_recovery_required || error.restart_required) { state.restoreBlock=error; restoreBlocking(); return; }
+  ctx.error=error;
+  renderStep(ctx);
+  main.querySelector('.error-panel')?.focus();
+}
+async function stepRead(path) { return request(path,{cache:'no-store'}); }
+function stepBase(ctx) { return `/projects/${encodeURIComponent(ctx.project)}`; }
+function stepReadPath(ctx) { return ctx.kind==='today' ? `${stepBase(ctx)}/today?date=${encodeURIComponent(ctx.day)}&timezone=${encodeURIComponent(ctx.timezone)}` : `${stepBase(ctx)}/work-sessions/${encodeURIComponent(ctx.session)}/owner-review`; }
+async function todayPage(current=beginViewRead()) {
+  if(restoreLocked()) {restoreBlocking();return;}
+  if(needProject()) return;
+  const ctx={kind:'today',project:state.projectId,timezone:stepUI.timezone,current, data:null, extra:null, overview:null};
+  ctx.day=stepDay(ctx.timezone); ctx.key=stepKey(ctx); stepUI.context=ctx;
+  main.innerHTML=heading('Today','計画を取得しています。')+'<p role="status">読み込み中…</p>';
+  const target=new URLSearchParams(location.hash.split('?')[1]||'').get('task_id');
+  try {
+    const data=await stepRead(stepReadPath(ctx)); if(!stepCurrent(ctx)) return;
+    ctx.data=data;
+    if (target!==null) {
+      if(!validSessionId(target)) throw Object.assign(new Error(),{apiResponse:true,httpStatus:422});
+      const task=await stepRead(`/tasks/${encodeURIComponent(target)}`); if(!stepCurrent(ctx)) return;
+      if(task.project_id!==ctx.project) throw Object.assign(new Error(),{apiResponse:true,httpStatus:422});
+      ctx.extra=task;
+    }
+    renderStep(ctx);
+  } catch(error) { stepFailure(ctx,error); return; }
+  // Separate request and source timestamp: this is not the Today snapshot.
+  try { const data=await stepRead(`${stepBase(ctx)}/overview`); if(stepCurrent(ctx)) { ctx.overview=data; renderStepKeepingFocus(ctx); } }
+  catch(error) { if(stepCurrent(ctx)) { if(error.manual_recovery_required||error.restart_required) { stepFailure(ctx,error); return; } ctx.overviewError=true; renderStepKeepingFocus(ctx); } }
+}
+async function ownerReviewPage(current=beginViewRead()) {
+  if(restoreLocked()) {restoreBlocking();return;}
+  if(needProject()) return;
+  const sessionId=new URLSearchParams(location.hash.split('?')[1]||'').get('session_id');
+  const ctx={kind:'review',project:state.projectId,session:sessionId,current,data:null}; ctx.key=stepKey(ctx); stepUI.context=ctx;
+  if(!sessionId) { main.innerHTML=heading('Owner Review','Sessionを選択してください。')+'<a href="#/resume">Resumeで対象Sessionを確認</a>'; return; }
+  if(!validSessionId(sessionId)) { stepFailure(ctx,Object.assign(new Error(),{apiResponse:true,httpStatus:422})); return; }
+  main.innerHTML=heading('Owner Review','提案を取得しています。')+'<p role="status">読み込み中…</p>';
+  try { const data=await stepRead(stepReadPath(ctx)); if(stepCurrent(ctx)) { ctx.data=data; renderStep(ctx); } }
+  catch(error) { stepFailure(ctx,error); }
+}
+function stepButton(label,action,index,disabled=false) {
+  return `<button type="button" class="button secondary" data-action="step-${action}"${index==null?'':` data-index="${index}"`}${disabled?' disabled':''}>${esc(label)}</button>`;
+}
+function taskFacts(task,ctx) {
+  return restoreFacts([['Task状態',task.status],['Priority',task.priority],['期限',stepTime(task.due_at,ctx.timezone)],['実完了日時',stepTime(task.completed_at,ctx.timezone)],['Task更新時刻',stepTime(task.updated_at,ctx.timezone)],['参照状態',task.reference_state || (task.archived_at?'ARCHIVED':'FOUND')]])+
+    `${task.blocked?'<p class="approval-warning">BLOCKED：選択可能ですが、実行可能性を保証しません。</p>':''}${task.stale?'<p class="approval-warning">長期間未更新（168時間以上）</p>':''}`;
+}
+function renderToday(ctx) {
+  const data=ctx.data;
+  if(!data) return '<a href="#/tasks">Task管理へ</a>';
+  const frozen=stepFrozen(ctx), oldDay=stepDay(ctx.timezone)!==ctx.day;
+  ctx.rows=[];
+  const taskRow=(task,saved,reason)=>{
+    const index=ctx.rows.push({task,saved})-1, open=!task.archived_at&&['TODO','IN_PROGRESS','BLOCKED'].includes(task.status);
+    const key=`${ctx.key}:${task.id}`, draft=stepUI.drafts.get(key), selected=draft?.state || saved?.state || 'SELECTED';
+    const states=saved?(open?['SELECTED','DEFERRED','HELD','REMOVED']:['REMOVED']):['SELECTED'];
+    const disabled=frozen||oldDay||(!saved&&(!open||data.saved.length>=20));
+    const labels={SELECTED:'今日の対象',DEFERRED:'当日の延期扱い',HELD:'保留',REMOVED:'対象から外した記録'};
+    return `<li class="panel panel-pad" data-row="${index}"><h3>${esc(task.title)}</h3>${reason?`<p>候補理由: ${esc(({OVERDUE:'期限到達',DUE_TODAY:'当日期限',IN_PROGRESS:'進行中',OPEN:'その他のOpen Task'})[reason]||reason)}</p>`:''}
+      ${saved?`<p>Today状態: ${esc(saved.state)} / revision ${esc(saved.revision)}</p><p>計画行更新時刻: ${esc(stepTime(saved.updated_at,ctx.timezone))}</p>`:'<p>未登録</p>'}${taskFacts(task,ctx)}
+      <label for="today-state-${index}">当日の取扱</label><select id="today-state-${index}" data-step-state="${index}"${disabled?' disabled':''}>${states.map(value=>`<option value="${value}"${selected===value?' selected':''}>${labels[value]}</option>`).join('')}</select>
+      ${stepButton(saved?'取扱を保存':'今日の対象にする','today-save',index,disabled)}<a class="button secondary" href="#/tasks?task_id=${encodeURIComponent(task.id)}">Task管理で開く</a></li>`;
+  };
+  const savedIds=new Set(data.saved.map(row=>row.task_id));
+  // Keep candidates in server order. Already-saved candidates have no duplicate form.
+  ctx.rows=[];
+  const saved=data.saved.map(row=>taskRow(row.task,row)).join('');
+  const remaining=data.candidates.map(row=>savedIds.has(row.task.id)?`<li class="panel panel-pad"><h3>${esc(row.task.title)}</h3><p>登録済み。保存行で操作してください。</p><p>候補理由: ${esc(row.reason)}</p></li>`:taskRow(row.task,null,row.reason)).join('');
+  const extra=ctx.extra&&!savedIds.has(ctx.extra.id)&&!data.candidates.some(row=>row.task.id===ctx.extra.id)?`<section><h2>Task管理から選んだ対象</h2><ul class="step-list">${taskRow(ctx.extra,null,'TASK_LIST')}</ul></section>`:'';
+  return `<section class="panel panel-pad"><h2>計画</h2>${restoreFacts([['計画日',data.plan_date],['timezone',data.timezone],['Today取得時刻',stepTime(data.snapshot_at,ctx.timezone)],['保存枠',`${data.saved.length}/20（全4状態を含む）`]])}
+    <p>延期・保留・解除は当日の取扱記録です。Taskの期限・状態は変えず、翌日へ自動登録しません。解除・完了後も枠は回復しません。</p>
+    <label for="step-timezone">計画timezone（IANA名）</label><input id="step-timezone" value="${esc(ctx.timezone)}" autocomplete="off">${stepButton('別timezoneの計画を取得','timezone',null,frozen)}
+    ${oldDay?'<p class="approval-warning" role="alert">日付が変わりました。当日を再取得するまで保存できません。</p>':''}</section>
+    <section><h2>保存行</h2><p>今日の対象（SELECTED）: ${data.saved.filter(row=>row.state==='SELECTED').length}件</p>${data.saved.length&&!data.saved.some(row=>row.state==='SELECTED')?'<p>今日の対象はありません。当日の取扱記録を表示しています。</p>':''}<ul class="step-list">${saved||'<li>選択がありません。</li>'}</ul></section>
+    <section><h2>候補（最大20件）</h2>${data.truncated?'<p>候補は表示上限に達しています。Task管理からほかのOpen Taskを選べます。</p>':''}<ul class="step-list">${remaining||'<li>候補がありません。</li>'}</ul></section>${extra}
+    <section class="panel panel-pad"><h2>Project全体の判断待ち</h2>${ctx.overview?`<p>Overview取得時刻: ${esc(stepTime(ctx.overview.generated_at,ctx.timezone))}（Todayとは別取得）</p>${readCollection('Pending Approval',ctx.overview.pending_approvals,'approvals')}${readCollection('Decision Draft',ctx.overview.decision_drafts,'decisions')}`:ctx.overviewError?'<p>判断待ちの取得に失敗しました。空とは断定できません。</p><a href="#/dashboard">Dashboardで確認</a>':'<p role="status">判断待ちを別途取得中…</p>'}</section>`;
+}
+function renderOwnerReview(ctx) {
+  if(!ctx.data) return '<a href="#/resume">Resumeへ</a>';
+  const data=ctx.data, frozen=stepFrozen(ctx);
+  return `<section class="panel panel-pad"><h2>対象AI Session</h2>${readValue(data.session)}<p>Review取得時刻: ${esc(stepTime(data.snapshot_at))}</p><p>Session更新時刻は判断の鮮度・有効期限ではありません。既知Sessionだけを表示しています。</p><a href="#/resume?session_id=${encodeURIComponent(ctx.session)}">同じSessionのResumeへ</a></section>
+    <section><h2>Proposed Actions</h2><p>最大20件。PENDING／DEFERREDは判断可能、ACCEPTED／MODIFIED／REJECTEDは確定です。</p>
+    <p>PENDING: ${data.proposed_actions.filter(a=>a.owner_decision==='PENDING').length}件 / DEFERRED: ${data.proposed_actions.filter(a=>a.owner_decision==='DEFERRED').length}件</p>
+    ${data.proposed_actions.some(a=>a.owner_decision==='DEFERRED')?'<p>保留があります。再判断できます。</p>':''}${data.proposed_actions.length&&data.proposed_actions.every(a=>!['PENDING','DEFERRED'].includes(a.owner_decision))?'<p>全件判断済みです。</p>':''}
+    ${data.proposed_actions.length?`<ul class="step-list">${data.proposed_actions.map((action,index)=>{
+      const draft=stepUI.drafts.get(reviewDraftKey(ctx,index)), editable=['PENDING','DEFERRED'].includes(action.owner_decision);
+      return `<li class="panel panel-pad" data-review="${index}"><h3>提案 ${index+1}</h3>${readValue(Object.fromEntries(Object.entries(action).filter(([key])=>!['decision_history','owner_modified_value'].includes(key))))}
+        <h4>現在の修正文</h4><p class="continuity-value">${esc(action.owner_modified_value??'—')}</p><details><summary>判断履歴 ${action.decision_history.length}/20件</summary><ol>${action.decision_history.map(item=>`<li>${esc(item.status)} / ${esc(item.decided_at?stepTime(item.decided_at):'判断時刻の記録なし')}</li>`).join('')}</ol><p>過去の修正文全文を表示する履歴ではありません。</p></details>
+        ${editable?`<label for="owner-decision-${index}">記録する判断</label><select id="owner-decision-${index}" data-step-decision="${index}"${frozen?' disabled':''}>${['ACCEPTED','MODIFIED','REJECTED','DEFERRED'].map(value=>`<option value="${value}"${(draft?.decision||'ACCEPTED')===value?' selected':''}>${({ACCEPTED:'採用',MODIFIED:'修正',REJECTED:'却下',DEFERRED:'保留'})[value]}を記録</option>`).join('')}</select>
+        <div${draft?.decision==='MODIFIED'?'':' hidden'} data-modified-box="${index}"><label for="owner-modified-${index}">修正文</label><textarea id="owner-modified-${index}" data-step-modified="${index}" aria-describedby="owner-count-${index}"${frozen?' disabled':''}>${esc(draft?.modified||'')}</textarea><p id="owner-count-${index}">${[...(draft?.modified||'')].length}/1000文字。空白のみは保存できません。</p></div>${stepButton('内容を確認','review-confirm',index,frozen)}`:'<p>確定済み。異なる判断へ変更できません。</p>'}</li>`;
+    }).join('')}</ul>`:'<p>提案がありません。</p>'}</section>
+    <section class="panel panel-pad"><h2>Next Action（参照専用）</h2>${data.next_action==null?'<p>推奨行動はありません。</p>':readValue(data.next_action)}<p>判断保存・実行の対象ではありません。</p></section>`;
+}
+function renderStepKeepingFocus(ctx) {
+  if(!stepCurrent(ctx))return;
+  const active=document.activeElement,id=main.contains(active)?active.id:null;
+  const caret=active?.selectionStart;
+  const value=active?.value;
+  renderStep(ctx);
+  if(id) { const target=document.getElementById(id);if(target&&value!==undefined)target.value=value;target?.focus({preventScroll:true});if(typeof caret==='number'&&target?.setSelectionRange)target.setSelectionRange(caret,caret); }
+}
+function renderStep(ctx) {
+  if(!stepCurrent(ctx)) return;
+  const op=stepUI.operations.get(ctx.key);
+  main.innerHTML=`<div class="step-surface" aria-busy="${op?.pending?'true':'false'}">${heading(ctx.kind==='today'?'Today':'Owner Review','Ownerの明示操作だけを保存します。',stepButton('再取得・現在値を確認','refresh'))}
+    <div id="step-result" role="status" tabindex="-1">${esc(ctx.notice||'')}</div>${ctx.error?stepError(ctx.error):''}
+    ${op?`<div class="approval-warning" role="status">${op.pending?'保存中です。':'保存結果の確認・競合解消が必要です。入力を自動再送しません。再取得して比較してください。'}</div>`:''}
+    ${ctx.comparison?`<section class="panel panel-pad"><h2>送信予定値と再取得した現在値の比較</h2><h3>送信予定値</h3>${readValue(ctx.comparison)}<p>現在値は下の対象に表示しています。一致していても元の要求の成功を証明するものではありません。再保存は内容確認から行ってください。</p></section>`:''}
+    ${ctx.orphanDrafts?.length?`<section><h2>取得対象からなくなった提案の未保存入力</h2>${ctx.orphanDrafts.map(draft=>readValue(draft)).join('')}<p>別の提案へ自動転用しません。</p></section>`:''}${ctx.kind==='today'?renderToday(ctx):renderOwnerReview(ctx)}</div>`;
+}
+async function refreshStep(ctx) {
+  if(!stepCurrent(ctx)||stepUI.operations.get(ctx.key)?.pending) return;
+  const unresolved=stepUI.operations.get(ctx.key);
+  if(!unresolved&&!allowStepLeave()) return;
+  const drafts=new Map(stepUI.drafts);
+  const oldData=ctx.data;
+  const current=beginViewRead(); ctx.current=current;
+  closeStepConfirmation(); ctx.error=null;
+  try {
+    const data=await stepRead(stepReadPath(ctx)); if(!stepCurrent(ctx)) return;
+    ctx.data=data; ctx.comparison=unresolved?.payload || (drafts.size?{message:'未保存入力を保持しています。現在値と比較してください。'}:null);
+    if(ctx.kind==='review'&&oldData) {
+      // IDs are exact opaque strings. Never move a draft to another action after reorder.
+      for(const action of oldData.proposed_actions) {
+        const key=JSON.stringify([ctx.key,action.action_id]);
+        if(drafts.has(key)&&!data.proposed_actions.some(item=>item.action_id===action.action_id)) {
+          ctx.orphanDrafts=[...(ctx.orphanDrafts||[]),{action_id:action.action_id,...drafts.get(key)}];
+          drafts.delete(key);
+        }
+      }
+    }
+    stepUI.operations.delete(ctx.key);
+    // Retain draft text for comparison; saving always needs a new explicit confirmation.
+    stepUI.drafts=drafts;
+    ctx.notice='現在値を再取得しました。入力と比較してから操作してください。';
+    renderStep(ctx); main.querySelector('#step-result')?.focus();
+  } catch(error) { stepFailure(ctx,error); }
+}
+async function stepMutate(ctx,path,payload,kind) {
+  if(!stepCurrent(ctx)||stepFrozen(ctx)) return;
+  const op={pending:true,payload:{...payload},kind}; stepUI.operations.set(ctx.key,op);
+  renderStep(ctx);
+  try {
+    const result=await request(path,{method:kind==='today'?'PUT':'POST',body:JSON.stringify(payload)});
+    if(!result || typeof result.changed!=='boolean' || (kind==='today'?(!result.selection||typeof result.revision!=='number'):(!result.action||typeof result.handoff_revision!=='string'))) throw Error('Unreadable mutation result');
+    // Server success is retained even when this view has been left.
+    stepUI.operations.delete(ctx.key);
+    if(!stepCurrent(ctx)) return;
+    if(kind==='today') {
+      const i=ctx.data.saved.findIndex(row=>row.task_id===result.selection.task_id);
+      if(i<0)ctx.data.saved.push(result.selection); else ctx.data.saved[i]=result.selection;
+      stepUI.drafts.delete(`${ctx.key}:${result.selection.task_id}`);
+    } else {
+      const i=ctx.data.proposed_actions.findIndex(row=>row.action_id===result.action.action_id);
+      ctx.data.proposed_actions[i]=result.action; ctx.data.handoff_revision=result.handoff_revision;
+      stepUI.drafts.delete(reviewDraftKey(ctx,i));
+    }
+    ctx.error=null; ctx.comparison=null;
+    ctx.notice=result.changed?'保存を確認しました。':'変更なし（現在値と同じです）。';
+    renderStep(ctx); main.querySelector('#step-result')?.focus();
+  } catch(error) {
+    op.pending=false;
+    if(stepCurrent(ctx)) stepFailure(ctx,error);
+  }
+}
+async function stepAction(action,element) {
+  const ctx=stepUI.context;
+  if(!ctx||!stepCurrent(ctx)||state.validationBusy) return;
+  if(action==='step-refresh') {
+    if(ctx.kind==='today'&&stepDay(ctx.timezone)!==ctx.day) {
+      if(!allowStepLeave())return; clearStepDrafts(); await todayPage(beginViewRead()); return;
+    }
+    await refreshStep(ctx); return;
+  }
+  if(action==='step-timezone') {
+    if(stepFrozen(ctx))return;
+    const zone=document.getElementById('step-timezone').value;
+    try { stepDay(zone); } catch { stepFailure(ctx,Object.assign(new Error(),{apiResponse:true,httpStatus:422})); return; }
+    if(!allowStepLeave())return;
+    clearStepDrafts();stepUI.timezone=zone;
+    // A Task query from the old plan must not auto-select a target in the new one.
+    history.replaceState(null,'','#/today');stepUI.hash=location.hash;
+    await todayPage(beginViewRead()); return;
+  }
+  if(stepFrozen(ctx)||!ctx.data) return;
+  const index=Number(element.dataset.index);
+  if(!Number.isInteger(index)||index<0)return;
+  if(action==='step-today-save') {
+    if(stepDay(ctx.timezone)!==ctx.day) {ctx.notice='日付が変わりました。当日を再取得してください。';renderStep(ctx);return;}
+    const row=ctx.rows[index];if(!row)return;
+    const payload={timezone:ctx.timezone,state:document.getElementById(`today-state-${index}`).value,expected_revision:row.saved?.revision||0};
+    if(!row.task.archived_at&&['TODO','IN_PROGRESS','BLOCKED'].includes(row.task.status))payload.expected_task_updated_at=row.task.updated_at;
+    await stepMutate(ctx,`${stepBase(ctx)}/today/${ctx.day}/tasks/${encodeURIComponent(row.task.id)}`,payload,'today');return;
+  }
+  if(action==='step-review-confirm') {
+    const proposal=ctx.data.proposed_actions[index];if(!proposal)return;
+    const decision=document.getElementById(`owner-decision-${index}`).value;
+    const modified=document.getElementById(`owner-modified-${index}`).value;
+    stepUI.drafts.set(reviewDraftKey(ctx,index),{decision,modified});
+    if(decision==='MODIFIED'&&(!modified.trim()||[...modified].length>1000)) {
+      const input=document.getElementById(`owner-modified-${index}`);input.setAttribute('aria-invalid','true');input.focus();return;
+    }
+    const payload={action_id:proposal.action_id,decision,expected_handoff_revision:ctx.data.handoff_revision};
+    if(decision==='MODIFIED')payload.modified_value=modified;
+    stepUI.confirmation={ctx,payload,index,trigger:element};
+    document.getElementById('step-confirm-values').innerHTML=restoreFacts([['Project',ctx.project],['Session',ctx.session],['action_id',proposal.action_id],['元提案',structuredValue(proposal.proposal??proposal)],['現在判断',proposal.owner_decision],['記録後判断',decision],['修正文',decision==='MODIFIED'?modified:'—']]);
+    stepDialog.showModal();document.getElementById('step-confirm-cancel').focus();
+  }
+}
+document.getElementById('step-confirm-cancel').addEventListener('click',()=>{
+  const confirmation=stepUI.confirmation;closeStepConfirmation();if(confirmation&&stepCurrent(confirmation.ctx))confirmation.trigger.focus();
+});
+stepDialog.addEventListener('cancel',()=>{stepUI.confirmation=null;});
+document.getElementById('step-confirm-form').addEventListener('submit',async event=>{
+  event.preventDefault(); const confirmation=stepUI.confirmation;
+  if(!confirmation||!stepCurrent(confirmation.ctx)||stepFrozen(confirmation.ctx)) {closeStepConfirmation();return;}
+  closeStepConfirmation();
+  await stepMutate(confirmation.ctx,`${stepBase(confirmation.ctx)}/work-sessions/${encodeURIComponent(confirmation.ctx.session)}/owner-decisions`,confirmation.payload,'review');
+});
+main.addEventListener('change',event=>{
+  const ctx=stepUI.context;if(!ctx||!stepCurrent(ctx)||stepFrozen(ctx))return;
+  const target=event.target;
+  if(target.dataset.stepState!==undefined) {
+    const row=ctx.rows[Number(target.dataset.stepState)];if(row)stepUI.drafts.set(`${ctx.key}:${row.task.id}`,{state:target.value});
+  }
+  if(target.dataset.stepDecision!==undefined) {
+    const index=Number(target.dataset.stepDecision), input=document.getElementById(`owner-modified-${index}`);
+    stepUI.drafts.set(reviewDraftKey(ctx,index),{decision:target.value,modified:input.value});
+    main.querySelector(`[data-modified-box="${index}"]`).hidden=target.value!=='MODIFIED';
+  }
+});
+main.addEventListener('input',event=>{
+  const ctx=stepUI.context,index=event.target.dataset.stepModified;
+  if(!ctx||!stepCurrent(ctx)||stepFrozen(ctx)||index===undefined)return;
+  const modified=event.target.value,decision=document.getElementById(`owner-decision-${index}`).value;
+  stepUI.drafts.set(reviewDraftKey(ctx,index),{decision,modified});
+  event.target.setAttribute('aria-invalid',String(!modified.trim()||[...modified].length>1000));
+  document.getElementById(`owner-count-${index}`).textContent=`${[...modified].length}/1000文字。空白のみは保存できません。`;
+});
+window.addEventListener('beforeunload',event=>{if(stepDirty()){event.preventDefault();event.returnValue='';}});
+document.addEventListener('visibilitychange',()=>{
+  const ctx=stepUI.context;
+  if(!document.hidden&&ctx?.kind==='today'&&stepCurrent(ctx)&&ctx.data&&stepDay(ctx.timezone)!==ctx.day)renderStep(ctx);
+});
+
 start();
