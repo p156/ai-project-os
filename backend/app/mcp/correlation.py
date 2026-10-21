@@ -30,6 +30,24 @@ class CorrelatedFastMCP(FastMCP):
     async def call_tool(self, name, arguments):
         with request_scope(fresh=True) as request_id:
             try:
+                # Classify registry misses only; ToolError text can also come from a handler.
+                if self._tool_manager.get_tool(name) is None:
+                    payload = {
+                        "ok": False,
+                        "request_id": request_id,
+                        "error": {
+                            "code": "TOOL_NOT_FOUND",
+                            "message": "Tool was not found.",
+                            "recoverable": True,
+                        },
+                    }
+                    result = CallToolResult(
+                        content=[TextContent(type="text", text=json.dumps(payload))],
+                        structuredContent=payload,
+                        isError=True,
+                    )
+                    result.meta = {"request_id": request_id}
+                    return result
                 result = await self._tool_manager.call_tool(
                     name, arguments, context=self.get_context(), convert_result=False
                 )

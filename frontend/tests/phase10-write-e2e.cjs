@@ -9,7 +9,7 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'step3f-data-'));
 const env={...process.env,PYTHONPATH:repo+'/backend'+(process.env.PYTHONPATH?path.delimiter+process.env.PYTHONPATH:''),PYTHONDONTWRITEBYTECODE:'1',AI_PROJECT_OS_DATA_DIR:root};
 const edge=process.env.AI_PROJECT_OS_EDGE_PATH||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const special=` <&'"/#?[]:日本語 `;
-const report={screen_reader:'NOT TESTED (Owner Windows listening pending)',checks:[]};
+const report={screen_reader:'NOT REQUIRED (Owner removed listening from Gate; no listening performed)',checks:[]};
 const seedScript=`import json,sys
 from pathlib import Path
 from uuid import UUID
@@ -51,13 +51,13 @@ async function confirmDecision(index,decision,text){await page.locator(`[data-st
  const approval=await api('POST','/decisions/'+decision.id+'/approval-requests',{operation:'ACTIVATE',reason:'fixture'},201);
  const sessions=JSON.parse(execFileSync(python,['-c',seedScript,root,project.id,special],{cwd:repo,env,windowsHide:true,encoding:'utf8'}));
  await page.goto(url);await page.locator('#project-select option[value="'+project.id+'"]').waitFor({state:'attached'});await page.locator('#project-select').selectOption(project.id);
- stage='today-real-write';await navigate('today');await readyStep();await page.getByRole('heading',{name:'Project全体の判断待ち'}).waitFor();
- assert.equal(await page.locator('[data-row]').count(),20);assert((await page.locator('#main').innerText()).includes('BLOCKED'));
+ stage='today-real-write';await navigate('today');await readyStep();await page.getByRole('heading',{name:'プロジェクト全体の判断待ち'}).waitFor();
+ assert.equal(await page.locator('[data-row]').count(),20);assert((await page.locator('#main').innerText()).includes('対応待ち'));
  await page.locator('[data-action="step-today-save"]').first().click();await page.getByText('保存を確認しました。',{exact:true}).waitFor();
  const plan=await page.evaluate(()=>({day:stepUI.context.day,timezone:stepUI.context.timezone}));
  let data=await api('GET',p+'/today?date='+plan.day+'&timezone=Asia%2FTokyo');assert.equal(data.saved.length,1);assert.equal(data.saved[0].task_id,tasks[0].id);assert.equal(data.saved[0].revision,1);checked('Today real PUT, task timestamp and integer revision');
- stage='task-target-and-complete';await page.locator('a[href="#/tasks?task_id='+tasks[0].id+'"]').first().click();await page.locator('#detail [data-action="complete"]').waitFor();page.once('dialog',dialog=>dialog.accept());await page.locator('#detail [data-action="complete"]').click();await page.locator('#detail .badge.completed').waitFor();await navigate('today');await readyStep();assert((await page.locator('[data-row="0"]').innerText()).includes('COMPLETED'));data=await api('GET',p+'/today?date='+plan.day);assert(data.saved[0].task.completed_at);checked('Task target navigation, existing complete and actual completion time');
- stage='candidate-outside';await navigate('tasks?task_id='+tasks[21].id);await page.locator('#detail a[href^="#/today?"]').click();await readyStep();await page.getByRole('heading',{name:'Task管理から選んだ対象'}).waitFor();await page.locator('[data-action="step-today-save"]').last().click();await page.getByText('保存を確認しました。',{exact:true}).waitFor();data=await api('GET',p+'/today?date='+plan.day);assert(data.saved.some(row=>row.task_id===tasks[21].id));checked('Task outside candidate limit can be selected without new API');
+ stage='task-target-and-complete';await page.locator('a[href="#/tasks?task_id='+tasks[0].id+'"]').first().click();await page.locator('#detail [data-action="complete"]').waitFor();page.once('dialog',dialog=>dialog.accept());await page.locator('#detail [data-action="complete"]').click();await page.locator('#detail .badge.completed').waitFor();await navigate('today');await readyStep();assert((await page.locator('[data-row="0"]').innerText()).includes('完了'));data=await api('GET',p+'/today?date='+plan.day);assert(data.saved[0].task.completed_at);checked('Task target navigation, existing complete and actual completion time');
+ stage='candidate-outside';await navigate('tasks?task_id='+tasks[21].id);await page.locator('#detail a[href^="#/today?"]').click();await readyStep();await page.getByRole('heading',{name:'タスク管理から選んだ対象'}).waitFor();await page.locator('[data-action="step-today-save"]').last().click();await page.getByText('保存を確認しました。',{exact:true}).waitFor();data=await api('GET',p+'/today?date='+plan.day);assert(data.saved.some(row=>row.task_id===tasks[21].id));checked('Task outside candidate limit can be selected without new API');
  stage='review-states';for(const session of sessions){await navigate('ownerReview?session_id='+session);await readyStep();assert.equal(await page.locator('[data-review]').count(),20);}checked('20 proposals in all four AI Session states');
  await navigate('ownerReview?session_id='+sessions[0]);await readyStep();const original=await api('GET',p+'/work-sessions/'+sessions[0]+'/owner-review');
  assert.equal(await page.locator('#main img,#main script,#main a[href*="evil"]').count(),0);
@@ -84,7 +84,7 @@ page.once('dialog',dialog=>dialog.accept());await navigate('today');await readyS
  // Exercise the actual lease boundary using only this disposable fixture root.
  fs.writeFileSync(path.join(root,'runtime','restore-state.json'),'{}');
  const blocked=await context.request.get(base+'/api/v1'+p+'/work-sessions/'+sessions[3]+'/owner-review',{headers:{Authorization:'Bearer '+token}});assert.equal(blocked.status(),409);
- await page.reload();await page.getByRole('heading',{name:'Recovery required',exact:true}).waitFor();checked('Actual Restore marker denies real API and reload enters common blocking screen');
+ await page.reload();await page.getByRole('heading',{name:'復旧が必要です',exact:true}).waitFor();checked('Actual Restore marker denies real API and reload enters common blocking screen');
  report.status='PASS';fs.writeFileSync(path.join(output,'phase10-write-edge-results.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));
  }catch(error){if(page)await page.screenshot({path:path.join(output,'step3f-failure.png'),fullPage:true}).catch(()=>{});report.status='FAIL';report.stage=stage;report.error=error.code||error.name;fs.writeFileSync(path.join(output,'phase10-write-edge-results.json'),JSON.stringify(report,null,2));console.error(JSON.stringify({status:'FAIL',stage,error:report.error,actual:error.actual,expected:error.expected}));process.exitCode=1;}
  finally{await stop();}

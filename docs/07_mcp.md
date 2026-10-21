@@ -1008,6 +1008,7 @@ PROTECTED_WRITE RequestではApproval作成も記録する。
 MCP向け代表Error：
 
 - PROJECT_NOT_FOUND
+- TOOL_NOT_FOUND
 - AMBIGUOUS_PROJECT
 - GOAL_NOT_FOUND
 - TASK_NOT_FOUND
@@ -1190,3 +1191,39 @@ WRITE / UNPROTECTED。ただし内部でProtected Writeを実行しない。Inpu
 - Context不足判定
 
 MCPのbuild_context_packageは08章のContext Engineを呼び出すだけとし、MCP側に検索Ranking Logicを重複実装しない。
+
+## Step 3G：未登録Toolの専用エラー契約（2026-10-17）
+
+Owner承認により、未登録Toolの公開分類だけをINTERNAL_ERRORからTOOL_NOT_FOUNDへ変更する。
+既存のPROJECT_NOT_FOUND等と同じSCREAMING_SNAKE_CASEの命名規則を使う。
+FastMCP Tool Managerの登録名検索がNoneのときだけ適用し、Handlerを呼び出さない。
+ToolErrorの型や例外文字列による推測は行わない。登録済みToolの内部例外や検索障害は従来どおり内部エラーとして秘匿する。
+
+CallToolResultはisError=true。structuredContentとcontentのJSON本文に次の同一Envelopeを返す。
+
+```json
+{
+  "ok": false,
+  "request_id": "<server-generated UUID>",
+  "error": {
+    "code": "TOOL_NOT_FOUND",
+    "message": "Tool was not found.",
+    "recoverable": true
+  }
+}
+```
+
+_meta.request_idは本文のrequest_idと一致する。呼出ごとに新しいIDを発行する。
+messageは固定文言で、指定Tool名、引数、例外文字列、Path、Token、Tracebackを反射しない。
+recoverable=trueはTool一覧を再取得して有効なToolを選択することで回復可能という意味であり、同名要求の自動再送や実行許可を意味しない。
+
+MCPのtools/callに対する通常のToolエラーResultを維持し、新しいJSON-RPCエラー番号や独自のTransportは導入しない。
+既存クライアントは従来どおりisError／okを確認できる。専用codeを判別するクライアントはTOOL_NOT_FOUNDへ対応する必要がある。
+INTERNAL_ERRORの文字列やrecoverable=falseへの固定依存は、この未登録Toolケースだけ互換性の変更点となる。
+正常Toolのcontent／structuredContent、引数Validation、内部例外秘匿、Request IDの契約は変更しない。
+23 Tool／8 AI Actionの公開集合、認証認可、AI_AGENTのOwner判断禁止、HTTP API、Schema、Migrationは変更しない。
+
+確認根拠：公式Python SDK v1資料の[Tool Resultの処理](https://github.com/modelcontextprotocol/python-sdk/blob/v1.12.4/README.md#structured-output)と、導入済みmcp 1.28.0のFastMCP ToolManager／CallToolResult実装。
+Context7の最新資料にはv2のis_error表記も混在するため、今回の実装は導入済みv1のisError／structuredContent／_metaを維持する。
+実stdioのClientSessionでエラー応答後も同じ接続でpingとTool一覧取得を確認する。
+実ChatGPT／Codex／Claudeアプリの接続確認は今回未実施であり、Python SDKクライアントの検証から実アプリ互換性を断定しない。

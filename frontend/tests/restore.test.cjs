@@ -50,8 +50,8 @@ async function settle(predicate){for(let i=0;i<100;i++){if(predicate())return;aw
 
 test('VALID review, metadata, warning, token stays in memory and keyboard target',async t=>{
   const ui=await setup(t);await ui.validate();
-  assert.match(ui.text(),/Restore Review/);assert.match(ui.text(),/Emergency Backup/);
-  for(const label of ['Format Version','Schema Version','Artifact Count','Restore Space Estimate','Database Valid'])assert.match(ui.text(),new RegExp(label));
+  assert.match(ui.text(),/復元内容の確認/);assert.match(ui.text(),/緊急バックアップ/);
+  for(const label of ['形式の版','データ構造の版','成果物の数','復元用作業領域の推定容量','データベースの検証'])assert.match(ui.text(),new RegExp(label));
   assert.equal(ui.w.document.activeElement.className,'detail restore-review');
   assert.equal(ui.w.document.querySelector('[data-action="restore-execute"]').disabled,true);
   assert.ok(!ui.w.document.body.innerHTML.includes(review.review_token));
@@ -61,9 +61,9 @@ test('VALID review, metadata, warning, token stays in memory and keyboard target
 });
 test('migration warning and INVALID cannot execute',async t=>{
   const ui=await setup(t,{review:{status:'VALID_REQUIRES_MIGRATION',schema_version:'0005',requires_migration:true}});
-  await ui.validate();assert.match(ui.text(),/Migrationされます/);assert.match(ui.text(),/0005/);
+  await ui.validate();assert.match(ui.text(),/データ構造へ更新されます/);assert.match(ui.text(),/0005/);
   const invalid=await setup(t,{review:{status:'INVALID',review_token:null,errors:['DATABASE_HASH_MISMATCH','<script>secret</script>']}});
-  await invalid.validate();assert.match(invalid.text(),/INVALID/);assert.match(invalid.text(),/DATABASE_HASH_MISMATCH/);
+  await invalid.validate();assert.match(invalid.text(),/検証不合格/);assert.match(invalid.text(),/DATABASE_HASH_MISMATCH/);
   assert.ok(!invalid.w.document.querySelector('[data-action="restore-execute"]'));
   assert.ok(!invalid.text().includes('<script>secret'));
   await invalid.evaluate('executeRestore()');assert.equal(invalid.count(),0);
@@ -96,18 +96,18 @@ test('double submit, processing, normal actions blocked, exact request, success 
   let finish;
   const ui=await setup(t,{restore:()=>new Promise(r=>finish=r)});await ui.validate();ui.agree();
   const pending=ui.evaluate('executeRestore()');await settle(()=>finish);
-  assert.match(ui.text(),/Restoring/);assert.ok(!/\d+%/.test(ui.text()));
+  assert.match(ui.text(),/復元中/);assert.ok(!/\d+%/.test(ui.text()));
   assert.equal(ui.w.document.getElementById('sidebar').inert,true);
   await ui.evaluate(`executeRestore(); perform('new-project',{}); perform('backup-create',{}); navigate('tasks')`);
   ui.w.location.hash='#/tasks';await new Promise(r=>setTimeout(r,10));
-  assert.match(ui.text(),/Restoring/);assert.equal(ui.count(),1);
+  assert.match(ui.text(),/復元中/);assert.equal(ui.count(),1);
   const request=ui.calls.find(c=>c.url.endsWith('/restore'));
   assert.deepEqual(JSON.parse(request.opts.body),{confirmed:true,review_token:review.review_token});
   assert.equal(request.opts.headers.Authorization,'Bearer test-session');
   finish(response({status:'COMPLETED',restart_required:true,emergency_backup_ids:[id],request_id:'success-id'}));
-  await pending;assert.match(ui.text(),/Restore completed successfully/);assert.match(ui.text(),/Application restart required/);
+  await pending;assert.match(ui.text(),/復元が正常に完了しました/);assert.match(ui.text(),/アプリの再起動が必要です/);
   assert.match(ui.text(),new RegExp(id));assert.match(ui.text(),/success-id/);
-  await ui.evaluate('route()');assert.match(ui.text(),/Application restart required/);
+  await ui.evaluate('route()');assert.match(ui.text(),/アプリの再起動が必要です/);
   assert.equal(ui.evaluate('state.restoreReview'),null);
 });
 for(const code of ['REVIEW_EXPIRED','BACKUP_CHANGED','RESTORE_BUSY','INSUFFICIENT_SPACE','EMERGENCY_BACKUP_FAILED','MIGRATION_FAILED','FINAL_VERIFICATION_FAILED','SWITCH_FAILED','NOT_FOUND','RESTORE_FAILED']){
@@ -124,7 +124,7 @@ for(const code of ['REVIEW_EXPIRED','BACKUP_CHANGED','RESTORE_BUSY','INSUFFICIEN
 test('recovery failure blocks with safe code, request ID and no retry',async t=>{
   const ui=await setup(t,{restore:async()=>response({error:{code:'RECOVERY_REQUIRED',manual_recovery_required:true,restart_required:true,request_id:'recovery-id',message:'C:/private'}},409)});
   await ui.validate();ui.agree();await ui.evaluate('executeRestore()');
-  assert.match(ui.text(),/Recovery required/);assert.match(ui.text(),/通常利用を続けない/);
+  assert.match(ui.text(),/復旧が必要です/);assert.match(ui.text(),/通常利用を続けない/);
   assert.match(ui.text(),/recovery-id/);assert.ok(!ui.text().includes('C:/private'));
   assert.equal(ui.w.document.getElementById('sidebar').inert,true);
   assert.ok(!ui.w.document.querySelector('[data-action]'));
@@ -132,7 +132,7 @@ test('recovery failure blocks with safe code, request ID and no retry',async t=>
 });
 test('rolled-back switch still requires restart when backend says so',async t=>{
   const ui=await setup(t,{restore:async()=>response({error:{code:'SWITCH_FAILED',restart_required:true}},500)});
-  await ui.validate();ui.agree();await ui.evaluate('executeRestore()');assert.match(ui.text(),/Application restart required/);
+  await ui.validate();ui.agree();await ui.evaluate('executeRestore()');assert.match(ui.text(),/アプリの再起動が必要です/);
 });
 test('lost connection or unreadable successful response blocks uncertain result',async t=>{
   for(const restore of [async()=>{throw Error('secret');},async()=>({ok:true,status:200,json:async()=>{throw Error('invalid json');}}),async()=>response({},500),async()=>response({error:{code:'UNKNOWN_INTERNAL_CODE',message:'secret'}},500)]){
@@ -154,5 +154,5 @@ test('validation API failure sanitizes text and retains request ID',async t=>{
 test('reload under maintenance gets a blocking screen rather than normal retry',async t=>{
   const ui=await setup(t);ui.w.fetch=async()=>response({error:{code:'CONFLICT',message:'Restore maintenance or application restart required.',request_id:'marker-id'}},409);
   try{await ui.evaluate("request('/projects')");}catch(error){ui.w.__error=error;ui.evaluate('errorPanel(window.__error)');}
-  assert.match(ui.text(),/Recovery required/);assert.ok(!ui.w.document.querySelector('[data-action="retry"]'));
+  assert.match(ui.text(),/復旧が必要です/);assert.ok(!ui.w.document.querySelector('[data-action="retry"]'));
 });

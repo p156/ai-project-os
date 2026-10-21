@@ -1,0 +1,102 @@
+{
+  "total": 491,
+  "categories": [
+    {
+      "id": "W01",
+      "count": 489,
+      "category": "DeprecationWarning",
+      "source": "alembic/config.py:604",
+      "message": "No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.",
+      "known": "日本語化最終回帰と今回監査の両ログに同じメッセージ・件数。alembic.iniはmainから変更なし。",
+      "risk": "現行968試験は成功。将来Alembic更新時にlegacy分割の扱いが変わる可能性（推論）。設定修正は別作業で互換性を確認する。",
+      "follow_up": "設定path_separatorの明示を候補として調査し、全migration/backup/restore回帰を実施。今回設定は変更しない。",
+      "status": "OPEN_NON_BLOCKING"
+    },
+    {
+      "id": "W02",
+      "count": 1,
+      "category": "DeprecationWarning",
+      "source": "websockets/legacy/__init__.py:6",
+      "message": "websockets.legacy is deprecated",
+      "known": "前回ログと今回監査ログで同一。test_real_http_server_all_four_apis[httptools]で発生。",
+      "risk": "将来依存更新時のlegacy実装削除・互換性（推論）。現行HTTP試験は成功。WebSocket全機能を検証した意味ではない。",
+      "follow_up": "W03と合わせuvicorn/websockets互換版と起動・HTTP/stdio/復元の回帰を別作業で確認。",
+      "status": "OPEN_NON_BLOCKING"
+    },
+    {
+      "id": "W03",
+      "count": 1,
+      "category": "DeprecationWarning",
+      "source": "uvicorn/protocols/websockets/websockets_impl.py:17",
+      "message": "websockets.server.WebSocketServerProtocol is deprecated",
+      "known": "前回ログと今回監査ログで同一。test_real_http_server_all_four_apis[httptools]で発生。",
+      "risk": "将来依存更新時のimport/起動互換性（推論）。現行HTTP試験は成功。",
+      "follow_up": "W02と一体で依存互換性を検証。無条件の警告抑制・依存更新はしない。",
+      "status": "OPEN_NON_BLOCKING"
+    }
+  ],
+  "alembic_test_file_counts": [
+    {
+      "test_file": "tests/test_continuity_stdio.py",
+      "count": 3
+    },
+    {
+      "test_file": "tests/test_migration_0005.py",
+      "count": 2
+    },
+    {
+      "test_file": "tests/test_migration_0007.py",
+      "count": 2
+    },
+    {
+      "test_file": "tests/test_migration_0008.py",
+      "count": 12
+    },
+    {
+      "test_file": "tests/test_phase8_acceptance.py",
+      "count": 27
+    },
+    {
+      "test_file": "tests/test_phase9_acceptance.py",
+      "count": 13
+    },
+    {
+      "test_file": "tests/test_project_read_models.py",
+      "count": 1
+    },
+    {
+      "test_file": "tests/test_restore_api.py",
+      "count": 132
+    },
+    {
+      "test_file": "tests/test_restore_core.py",
+      "count": 134
+    },
+    {
+      "test_file": "tests/test_restore_validation.py",
+      "count": 118
+    },
+    {
+      "test_file": "tests/test_today_backup_restore.py",
+      "count": 9
+    },
+    {
+      "test_file": "tests/test_today_repository.py",
+      "count": 33
+    },
+    {
+      "test_file": "tests/test_work_session_write_boundary.py",
+      "count": 3
+    }
+  ],
+  "same_messages_as_previous_run": true,
+  "baseline_main_warnings_not_reexecuted": true,
+  "observed_runtime_versions": {
+    "alembic": "1.20.0",
+    "uvicorn": "0.49.0",
+    "websockets": "16.0",
+    "mcp": "1.28.0",
+    "pytest": "8.4.2",
+    "sqlalchemy": "2.0.51"
+  }
+}

@@ -24,7 +24,7 @@ async function setup(t,kind='today',handler){
 }
 test('Today displays independent candidates/saved, source clocks, blocked and stale without sorting',async t=>{
  const ui=await setup(t,'today',()=>response(today({saved:[selection({task:task({id:tid,title:'Outside candidate'})})],candidates:[{task:task({id:q,title:'First'}),reason:'OPEN'},{task:task({id:sid,title:'Second'}),reason:'DUE_TODAY'}],truncated:true})));
- for(const text of ['Outside candidate','BLOCKED','168時間','Today取得時刻','Overview取得時刻','2','枠は回復しません','表示上限'])assert.ok(ui.text().includes(text),text);
+ for(const text of ['Outside candidate','対応待ち','168時間','今日の作業の取得時刻','概要の取得時刻','2','枠は回復しません','表示上限'])assert.ok(ui.text().includes(text),text);
  assert.ok(ui.text().indexOf('First')<ui.text().indexOf('Second'));assert.equal(ui.w.document.querySelectorAll('[data-row]').length,3);
 });
 test('Today exact PUT fields, numeric revision0 and unmodified Task timestamp; no Task write',async t=>{
@@ -49,13 +49,13 @@ test('Client rollover blocks PUT and offers new day without automatic write',asy
 test('Server 409 preserves selected draft, freezes writes and GET recheck precedes any retry',async t=>{
  let writing=false;const ui=await setup(t,'today',(url,opts)=>opts.method?(writing=true,response({error:{code:'CONFLICT',message:'SQL private',request_id:'safe'}},409)):response(today({saved:[selection({revision:writing?2:1})]})));
  ui.change('[data-step-state]','HELD');await ui.click('[data-action="step-today-save"]');assert.match(ui.text(),/HTTP 409/);assert.ok(!ui.text().includes('SQL private'));assert.equal(ui.evaluate('stepUI.drafts.size'),1);
- assert.equal(ui.w.document.querySelector('[data-action="step-today-save"]').disabled,true);await ui.click('[data-action="step-refresh"]');assert.match(ui.text(),/送信予定値/);assert.match(ui.text(),/revision 2/);assert.equal(ui.calls.filter(c=>c.opts.method).length,1);
+ assert.equal(ui.w.document.querySelector('[data-action="step-today-save"]').disabled,true);await ui.click('[data-action="step-refresh"]');assert.match(ui.text(),/送信予定値/);assert.match(ui.text(),/版 2/);assert.equal(ui.calls.filter(c=>c.opts.method).length,1);
 });
 test('Read errors and missing sources are errors, never false empty success',async t=>{
  for(const status of [400,401,403,404,409,411,413,421,422,500]){const ui=await setup(t,'today',()=>response({error:{code:'HOSTILE',message:'SQL token path raw-json',request_id:'safe-id'}},status));assert.match(ui.text(),new RegExp('HTTP '+status));assert.ok(!ui.text().includes('SQL token'));assert.equal(ui.w.document.querySelectorAll('[data-action="step-today-save"]').length,0);}
 });
 test('All four AI session states remain reviewable; final decisions have no write form',async t=>{
- for(const status of ['ACTIVE','COMPLETED','FAILED','ABANDONED']){const ui=await setup(t,'review',()=>response(review({session:{id:sid,actor_type:'AI_AGENT',status},proposed_actions:[action(),action({action_id:'final',owner_decision:'ACCEPTED'})]})));assert.match(ui.text(),new RegExp(status));assert.equal(ui.w.document.querySelectorAll('[data-action="step-review-confirm"]').length,1);assert.match(ui.text(),/確定済み/);}
+ for(const status of ['ACTIVE','COMPLETED','FAILED','ABANDONED']){const ui=await setup(t,'review',()=>response(review({session:{id:sid,actor_type:'AI_AGENT',status},proposed_actions:[action(),action({action_id:'final',owner_decision:'ACCEPTED'})]})));assert.match(ui.text(),new RegExp(({ACTIVE:'進行中',COMPLETED:'完了',FAILED:'失敗',ABANDONED:'中断'})[status]));assert.equal(ui.w.document.querySelectorAll('[data-action="step-review-confirm"]').length,1);assert.match(ui.text(),/確定済み/);}
 });
 test('Special action IDs escape in DOM and go only in exact POST body, not URL',async t=>{
  const ui=await setup(t,'review',(url,opts)=>opts.method?response({action:action({owner_decision:'ACCEPTED'}),handoff_revision:rev,changed:true}):response(review()));
@@ -95,7 +95,7 @@ test('Old GET success/error cannot paint after same-route return or steal focus'
  for(const failed of [false,true]){const ui=await setup(t);let finish;ui.w.fetch=async()=>new Promise(r=>finish=r);const read=ui.evaluate('todayPage()');ui.evaluate('beginViewRead()');ui.w.document.getElementById('project-select').focus();const expected=ui.text();finish(response(failed?{error:{message:'OLD'}}:today({candidates:[]}),failed?500:200));await read;assert.equal(ui.text(),expected);assert.equal(ui.w.document.activeElement.id,'project-select');}
 });
 test('Restore closes review and blocks pending confirmation, error messages stay private',async t=>{
- const ui=await setup(t,'review');await ui.click('[data-action="step-review-confirm"]');ui.evaluate('state.restoreBlock={restart_required:true};restoreBlocking()');assert.equal(ui.w.document.getElementById('step-confirm').open,false);ui.w.document.getElementById('step-confirm-form').dispatchEvent(new ui.w.Event('submit',{cancelable:true}));await tick();assert.equal(ui.calls.filter(c=>c.opts.method).length,0);assert.match(ui.text(),/restart required/);
+ const ui=await setup(t,'review');await ui.click('[data-action="step-review-confirm"]');ui.evaluate('state.restoreBlock={restart_required:true};restoreBlocking()');assert.equal(ui.w.document.getElementById('step-confirm').open,false);ui.w.document.getElementById('step-confirm-form').dispatchEvent(new ui.w.Event('submit',{cancelable:true}));await tick();assert.equal(ui.calls.filter(c=>c.opts.method).length,0);assert.match(ui.text(),/再起動が必要です/);
 });
 test('Dirty project and hash navigation cancel retain input, accepted switch removes session',async t=>{
  const ui=await setup(t,'review');ui.change('[data-step-decision]','MODIFIED');ui.input('[data-step-modified]','unsaved');ui.w.confirm=()=>false;
@@ -129,4 +129,18 @@ test('Late secondary Overview retains active input focus and selection',async t=
  const ui=await setup(t,'today',()=>response(today({saved:[selection()]})));let finish;
  ui.w.fetch=async url=>url.endsWith('/overview')?new Promise(r=>finish=r):response(today({saved:[selection()]}));const loading=ui.evaluate('todayPage()');await tick();ui.change('[data-step-state]','HELD');ui.w.document.querySelector('[data-step-state]').focus();finish(response(overview()));await loading;
  assert.equal(ui.w.document.activeElement.dataset.stepState,'0');assert.equal(ui.w.document.querySelector('[data-step-state]').value,'HELD');
+});
+
+test('Adoption meaning is visible before confirmation and describes unchanged exact enum choices',async t=>{
+ const ui=await setup(t,'review'),doc=ui.w.document;
+ const note=doc.getElementById('owner-decision-meaning');assert.ok(note);
+ assert.ok(note.textContent.includes('「採用」は判断を記録する操作'));
+ for(const text of ['タスク作成','AIの実行開始','承認の実行','正式な決定の確定は行いません'])assert.ok(note.textContent.includes(text),text);
+ assert.equal(doc.getElementById('step-confirm').open,false);
+ assert.equal(doc.querySelector('[data-step-decision]').getAttribute('aria-describedby'),'owner-decision-meaning');
+ assert.deepEqual([...doc.querySelector('[data-step-decision]').options].map(o=>o.value),['ACCEPTED','MODIFIED','REJECTED','DEFERRED']);
+ assert.equal(ui.calls.filter(c=>c.opts.method&&c.opts.method!=='GET').length,0);
+ await ui.click('[data-action="step-review-confirm"]');
+ assert.equal(doc.getElementById('step-confirm-description').textContent,note.textContent);
+ assert.equal(ui.calls.filter(c=>c.opts.method&&c.opts.method!=='GET').length,0);
 });

@@ -1,5 +1,23 @@
 # Phase 10 Step 3Bの準備と検証計画
 
+## Step 3G Owner正式クローズ（2026-10-21・現行）
+
+**CLOSED／OWNER_APPROVED**。Ownerが最終監査GO提案を受けて正式クローズを承認。Acceptanceは **35 PASS／S3-16 過去FAIL＋EXCEPTION_ACCEPTED**、通常PASSへ変更しない。全面日本語化・日時表示修正・Owner UI承認・最終回帰を確定記録した。
+
+[クローズ記録](phase10-step3g-close.md)・[正式Matrix](evidence/phase10-step3g/acceptance-matrix.md)・[警告491件の追跡](phase10-step3g-warnings.md)。Frontend82 PASS、Backend968 PASS、Ruffと実Edge回帰PASS。残存リスクと試験時点はクローズ記録参照。
+
+GitHub main統合のcommit/push/mergeは別途Owner承認待ち。Deploy・実データMigrationは禁止。**Phase 10全体のCOMPLETEは宣言しない。** 過去節のNO-GO・Owner待ちは当時の履歴であり、現行状態は本記録。
+
+
+## 最終Gate監査時点の記録（クローズ承認前の履歴）
+
+監査提案は **GO（S3-16のOwner例外承認付きでクローズ可能）**。クローズ確定はOwner承認待ち。36項目は35 PASS／S3-16は過去FAIL＋EXCEPTION_ACCEPTED、通常PASSにしない。JP-G01〜05はPASS、JP-G06は日時修正後のOwner UI承認APPROVED。
+
+監査再実行：Frontend82 PASS、Backend全体968 PASS／491 warnings、Ruff check・format PASS。実Edge native32画面／41計測、read・承認/復元E2E PASS。日時後書込とJP-F01取得/Token回帰は既存の最新PASS証拠を照合し、今回再実行と区別した。API/DB/MCP集合/権限境界は承認済み変更範囲を維持。
+
+[監査報告](../../../outputs/step3g-final-audit-20261021/report.md)・[36項目](../../../outputs/step3g-final-audit-20261021/acceptance-matrix.md)・[日本語UI25分類](../../../outputs/step3g-final-audit-20261021/inventory.csv)・[残存英語と理由](../../../outputs/step3g-final-audit-20261021/residual-english.csv)。commit/push/merge・Deploy・実データMigrationを行わず、Phase 10 COMPLETEを宣言しない。
+
+
 作業日：2026-10-15（Asia/Tokyo）。
 基準：p156/ai-project-os GitHub main `061a2aac09f37b0827f3d60b91e7d21fdccff086`。
 正本：[Design Contract最終版](phase10-step3-design-contract.md)の第1〜10節。
@@ -192,7 +210,7 @@ Restore試験はRestore自体の正当なDB切替と、拒否された要求に�
 | SEC01 | 正常Bearer/Host/Origin、同Project、現行revisionでOwner HTTP PUT/POST | 契約の許可遷移だけ成功。変更対象のみ保存、OWNER Activity1件、user_approved=NULL。AI_AGENT対象Sessionの全4状態で判断可能 | S3-07/08/10 | 3D/3E/3G |
 | SEC02 | Owner HTTP入力にactor/actor_type/user_approved/proposal/history/decision_history/decided_at/Session状態を各々追加 | 未知Fieldとして422 VALIDATION_ERROR。Client指定のOwner権限・時刻を採用せず共通拒否assert | S3-08/10 | 3D/3E |
 | SEC03 | AI_AGENT経路で新提案にACCEPTED/修正文/履歴を指定、既存Owner fieldsを変更、本文でOwner承認済みと主張 | 既存AI WriteのValidationError（HTTP adapterがあれば既存422）で拒否。新PENDING提案は既存許可範囲を維持。拒否後共通assert | S3-07/08/10 | 3D/3G |
-| SEC04 | MCPのTool一覧、AI Action一覧、未登録のToday Write/Owner判断名への呼出、既存Toolへ権限偽装引数 | 23 Tool/8 AI Actionの名称集合が基準と完全一致。未登録呼出はMCPの既存unknown-toolエラー、偽装引数は既存schema拒否。HandlerからOwner Direct Actionに接続しないことを確認し共通拒否assert | S3-10 | 3E/3G |
+| SEC04 | MCPのTool一覧、AI Action一覧、未登録のToday Write/Owner判断名への呼出、既存Toolへ権限偽装引数 | 23 Tool/8 AI Actionの名称集合が基準と完全一致。未登録呼出はisError=true／ok=false／TOOL_NOT_FOUND（固定message、recoverable=true）、contentとstructuredContentの同一エラー、Bodyと_metaの同一request_idを返す。名前・引数・内部例外は反射しない。偽装引数は既存schema拒否。HandlerからOwner Direct Actionに接続しないことを確認し共通拒否assert | S3-10 | 3E/3G |
 | SEC05 | 新4 APIのBearer欠落 | 401 UNAUTHORIZED、共通拒否assert | S3-10 | 3E/3G |
 | SEC06 | 新4 APIのBearer不正・形式不正 | 401 UNAUTHORIZED、共通拒否assert。資格情報はログ・出力へ出さない | S3-10 | 3E/3G |
 | SEC07 | 新4 APIのHost不正 | 421 INVALID_HOST、共通拒否assert | S3-10 | 3E/3G |
@@ -524,3 +542,32 @@ Ruff check/format（139 files）、git diff --check、許可11ファイル集合
 SEC01〜20/S3-01〜16は全件NOT TESTED。
 Step 3F UI、3G Final Gate、実データMigration、Deployは未実施。
 Step 3全体とPhase 10全体は未完了。
+
+## Step 3G SEC04／S3-10 専用分類修正・再検証（2026-10-17）
+
+Owner承認の修正案2に従い、未登録ToolだけをTOOL_NOT_FOUNDへ分類する。
+登録名の存在で判定し、例外文字列を公開応答へ転送しない。
+固定message、isError=true、ok=false、recoverable=true、content/structuredContent同一本文、Body/_meta同一Request IDを契約とする。
+
+未登録Tool3件を単体と実stdioで確認。正常Tool、引数Validation、登録済みToolの内部例外秘匿、Request ID、Tool公開23／AI Action8、AI_AGENTのOwner判断禁止、HTTP認証／Restore／body境界を再検証した。
+修正前の専用分類試験は4 FAIL。修正後の重点回帰367 PASS、Backend全体968 PASS／491 warnings、fail/error/skip=0。Ruff check／format 140 files、git diff --checkはPASS。
+重点回帰はBackend全体に含むため別加算しない。実SDK ClientSession stdioはPASS、実ChatGPT／Codex／Claudeアプリからの接続はNOT TESTED。
+
+SEC04とS3-10をPASSへ更新する。初回FAIL、Finding、Matrix、Owner評価は保存履歴を維持し、今回の成功へ書き換えない。
+S3-16は今回の変更対象外としてFAILを維持し、全36項目は35 PASS／1 FAIL、Step 3G全体NO-GOとPhase 10未完了を維持する。
+変更はMCP correlation、関連試験3、文書3の計7ファイル。Backend HTTP API、Schema、Migration、公開Tool集合、認証認可、Owner判断権限、Frontend、依存関係は変更していない。
+隔離clone／専用DBのみ使用。commit／push／merge、Deploy、実Owner Data操作、実データMigrationは実施していない。
+詳細なログ／XML／差分／互換性評価は作業成果物outputs/step3g-sec04-fix/report.mdを参照する。
+
+
+## 最新Owner決定・実装承認（2026-10-21）
+
+通常操作画面の全面日本語化（従来のP1/P2）をStep 3Gの追加完了条件へ組み込む。
+過去の「後続タスク」「Step 3Gへ追加しない」は当時の履歴として保存し、この決定を現行方針とする。
+S3-16の実測FAILを保持し、Ownerの受容はEXCEPTION_ACCEPTEDとして別記する。30秒以内の全条件達成はNOT_VERIFIEDであり、通常PASSには変更しない。
+UI改善・質問/操作段階の問題・自己申告時間・案内後の発見・学習効果を区別する。
+日本語化、回帰、最終Owner実画面確認が揃うまでStep 3G NO-GO、Phase 10未完了を維持する。
+API/DB/Enum/MCP/route/ID/送信値/入力原文、Approval/Restore安全性、Dashboard/Resume Read-only、SEC04/S3-10を維持する。
+実装は表示層と関連試験・文書に限定。commit/push/merge、Deploy、実Owner Data、実データMigrationは禁止。
+Screen reader実聴は必須Gateへ戻さない。
+追加条件・実施状況は[Step 3G Final Gate](phase10-step3g-final-gate.md)を参照。

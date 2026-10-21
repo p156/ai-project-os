@@ -1,5 +1,23 @@
 # Phase 10 Step 3 Design Contract最終版
 
+## Step 3G Owner正式クローズ（2026-10-21・現行）
+
+**CLOSED／OWNER_APPROVED**。Ownerが最終監査GO提案を受けて正式クローズを承認。Acceptanceは **35 PASS／S3-16 過去FAIL＋EXCEPTION_ACCEPTED**、通常PASSへ変更しない。全面日本語化・日時表示修正・Owner UI承認・最終回帰を確定記録した。
+
+[クローズ記録](phase10-step3g-close.md)・[正式Matrix](evidence/phase10-step3g/acceptance-matrix.md)・[警告491件の追跡](phase10-step3g-warnings.md)。Frontend82 PASS、Backend968 PASS、Ruffと実Edge回帰PASS。残存リスクと試験時点はクローズ記録参照。
+
+GitHub main統合のcommit/push/mergeは別途Owner承認待ち。Deploy・実データMigrationは禁止。**Phase 10全体のCOMPLETEは宣言しない。** 過去節のNO-GO・Owner待ちは当時の履歴であり、現行状態は本記録。
+
+
+## 最終Gate監査時点の記録（クローズ承認前の履歴）
+
+監査提案は **GO（S3-16のOwner例外承認付きでクローズ可能）**。クローズ確定はOwner承認待ち。36項目は35 PASS／S3-16は過去FAIL＋EXCEPTION_ACCEPTED、通常PASSにしない。JP-G01〜05はPASS、JP-G06は日時修正後のOwner UI承認APPROVED。
+
+監査再実行：Frontend82 PASS、Backend全体968 PASS／491 warnings、Ruff check・format PASS。実Edge native32画面／41計測、read・承認/復元E2E PASS。日時後書込とJP-F01取得/Token回帰は既存の最新PASS証拠を照合し、今回再実行と区別した。API/DB/MCP集合/権限境界は承認済み変更範囲を維持。
+
+[監査報告](../../../outputs/step3g-final-audit-20261021/report.md)・[36項目](../../../outputs/step3g-final-audit-20261021/acceptance-matrix.md)・[日本語UI25分類](../../../outputs/step3g-final-audit-20261021/inventory.csv)・[残存英語と理由](../../../outputs/step3g-final-audit-20261021/residual-english.csv)。commit/push/merge・Deploy・実データMigrationを行わず、Phase 10 COMPLETEを宣言しない。
+
+
 確定日：2026-10-14（Asia/Tokyo）
 基準：p156/ai-project-os main、037e9cf04ba71fb1c2b72504d732d6f35f16ec49。
 状態：D1〜D13と補完案1〜5はOwner承認済み、文書反映済み。
@@ -218,7 +236,7 @@ Step 3部分GateとPhase 10全体Gateを分離する。
 | S3-07 | Next Action参照専用、判断でTask/AI/Approval/Decision副作用ゼロ、既存Approval Review経路維持 |
 | S3-08 | 全4 Session状態、AI_AGENT/所属/action検証、特殊文字action_id、入力偽装拒否、Session全時刻/状態不変、最新Session不変 |
 | S3-09 | Owner/OwnerとAI/Ownerの両実行順、条件付き更新、古いrevision409、現行revision同値no-op、結果不明GET照合、Activity失敗rollback、監査重複なし |
-| S3-10 | Bearer/Host/Origin/Restore lease/旧Token/Request ID、400/411/413、MCP新Owner Write非公開、23 Tool/8 AI Action集合維持 |
+| S3-10 | Bearer/Host/Origin/Restore lease/旧Token/Request ID、400/411/413、MCP新Owner Write非公開、23 Tool/8 AI Action集合維持。未登録ToolだけTOOL_NOT_FOUND、isError=true、固定文言、Body/_meta同一Request ID |
 | S3-11 | Project/route/再取得/同route復帰/Restoreの旧Read/Write成功/失敗/focus拒否、日跨ぎ、未保存入力、離脱でServer成功取消と誤表示しない |
 | S3-12 | 全空状態、保留/全判断済み、上限、破損JSON、結果不明、入力保持、全HTTPエラー、内部情報非公開 |
 | S3-13 | 実Edge100%/200%/390px、長文20件、Keyboard/ARIA/visible focus |
@@ -639,3 +657,20 @@ D1〜D13、特にD2/D8/D11をOwnerが確定するまでは実装開始を保留�
 選択肢を承認した後も、Phase 10全体の完了判定は残るTask成熟化、Context Health等の契約とGateに従う。
 
 基準資料：[対象Commit](https://github.com/p156/ai-project-os/commit/037e9cf04ba71fb1c2b72504d732d6f35f16ec49)、[TODO](https://github.com/p156/ai-project-os/blob/037e9cf04ba71fb1c2b72504d732d6f35f16ec49/docs/TODO.md)、[実装計画](https://github.com/p156/ai-project-os/blob/037e9cf04ba71fb1c2b72504d732d6f35f16ec49/docs/13_implementation-plan.md)、[Step 2 Gate](https://github.com/p156/ai-project-os/blob/037e9cf04ba71fb1c2b72504d732d6f35f16ec49/docs/phase10-step2-read-ui-gate.md)。
+
+## Step 3G SEC04／S3-10 Owner承認済み修正（2026-10-17）
+
+初回Acceptanceで、未登録Toolが公開境界でINTERNAL_ERRORへ正規化される差を確認した。Ownerは専用分類を導入する修正案2を承認した。未登録ToolだけTOOL_NOT_FOUNDへ変更し、正常Tool／引数Validation／内部例外／23 Tool／8 AI Action／Owner判断権限は維持する。公開契約の詳細は07_mcp.mdの同日追記を正とする。過去の初回FAILを保持し、再検証結果はStep 3Gの隔離検証報告へ別記する。S3-16は別作業、Step 3G全体NO-GOとPhase 10未完了を維持する。
+
+
+## 最新Owner決定・実装承認（2026-10-21）
+
+通常操作画面の全面日本語化（従来のP1/P2）をStep 3Gの追加完了条件へ組み込む。
+過去の「後続タスク」「Step 3Gへ追加しない」は当時の履歴として保存し、この決定を現行方針とする。
+S3-16の実測FAILを保持し、Ownerの受容はEXCEPTION_ACCEPTEDとして別記する。30秒以内の全条件達成はNOT_VERIFIEDであり、通常PASSには変更しない。
+UI改善・質問/操作段階の問題・自己申告時間・案内後の発見・学習効果を区別する。
+日本語化、回帰、最終Owner実画面確認が揃うまでStep 3G NO-GO、Phase 10未完了を維持する。
+API/DB/Enum/MCP/route/ID/送信値/入力原文、Approval/Restore安全性、Dashboard/Resume Read-only、SEC04/S3-10を維持する。
+実装は表示層と関連試験・文書に限定。commit/push/merge、Deploy、実Owner Data、実データMigrationは禁止。
+Screen reader実聴は必須Gateへ戻さない。
+追加条件・実施状況は[Step 3G Final Gate](phase10-step3g-final-gate.md)を参照。

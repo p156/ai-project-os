@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 from pathlib import Path
 from uuid import UUID
@@ -69,6 +70,30 @@ async def _exercise_stdio_server() -> None:
             assert invalid.structuredContent["error"]["code"] == "VALIDATION_ERROR"
             assert invalid.structuredContent["request_id"] == invalid.meta["request_id"]
             assert "PRIVATE_INPUT" not in str(invalid)
+            identifiers = {
+                ping.meta["request_id"],
+                info.meta["request_id"],
+                invalid.meta["request_id"],
+            }
+            for name in ("write_today", "owner_decisions", "set_owner_decision"):
+                missing = await session.call_tool(name, {"private": "PRIVATE_INPUT"})
+                assert missing.isError is True
+                body = missing.structuredContent
+                assert body["ok"] is False
+                assert body["error"] == {
+                    "code": "TOOL_NOT_FOUND",
+                    "message": "Tool was not found.",
+                    "recoverable": True,
+                }
+                assert body["request_id"] == missing.meta["request_id"]
+                assert UUID(body["request_id"])
+                assert body["request_id"] not in identifiers
+                identifiers.add(body["request_id"])
+                assert json.loads(missing.content[0].text) == body
+                assert name not in str(missing) and "PRIVATE_INPUT" not in str(missing)
+            # A failed lookup must not poison this connection or register a new tool.
+            assert {tool.name for tool in (await session.list_tools()).tools} == names
+            assert (await session.call_tool("ping", {})).structuredContent == ping.structuredContent
 
 
 def test_mcp_stdio_round_trip() -> None:

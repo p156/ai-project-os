@@ -12,41 +12,41 @@
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#/dashboard" aria-label="AI Project OS ホーム"><span class="brand-mark">◈</span><span>AI Project OS</span></a>
       <div class="workspace-picker">
-        <label for="project-select">現在のProject</label>
-        <select id="project-select" aria-label="Projectを選択"></select>
-        <button type="button" class="text-button" id="new-project">＋ Projectを作成</button>
+        <label for="project-select">現在のプロジェクト</label>
+        <select id="project-select" aria-label="プロジェクトを選択"></select>
+        <button type="button" class="text-button" id="new-project">＋ プロジェクトを作成</button>
       </div>
       <nav class="nav" aria-label="主な機能">
         <a href="#/dashboard" data-view="dashboard">概要</a>
-        <a href="#/today" data-view="today">Today</a>
-        <a href="#/resume" data-view="resume">Resume</a>
-        <a href="#/projects" data-view="projects">Project</a>
-        <a href="#/goals" data-view="goals">Goal</a>
-        <a href="#/tasks" data-view="tasks">Task</a>
-        <a href="#/decisions" data-view="decisions">Decision</a>
-        <a href="#/contexts" data-view="contexts">Context</a>
-        <a href="#/notes" data-view="notes">Inbox・Note</a>
-        <a href="#/artifacts" data-view="artifacts">Artifact</a>
-        <a href="#/activity" data-view="activity">Activity</a>
-        <a href="#/preview" data-view="preview">Context Preview</a>
-        <a href="#/approvals" data-view="approvals">Approvals <span class="nav-note" id="approval-count">0</span></a>
-        <a href="#/backups" data-view="backups">Backup</a>
+        <a href="#/today" data-view="today">今日の作業</a>
+        <a href="#/resume" data-view="resume">作業再開</a>
+        <a href="#/projects" data-view="projects">プロジェクト</a>
+        <a href="#/goals" data-view="goals">目標</a>
+        <a href="#/tasks" data-view="tasks">タスク</a>
+        <a href="#/decisions" data-view="decisions">決定</a>
+        <a href="#/contexts" data-view="contexts">参考情報</a>
+        <a href="#/notes" data-view="notes">受信箱・メモ</a>
+        <a href="#/artifacts" data-view="artifacts">成果物</a>
+        <a href="#/activity" data-view="activity">活動履歴</a>
+        <a href="#/preview" data-view="preview">AIに渡す情報の確認</a>
+        <a href="#/approvals" data-view="approvals">承認 <span class="nav-note" id="approval-count">0</span></a>
+        <a href="#/backups" data-view="backups">バックアップ</a>
       </nav>
       <div class="sidebar-bottom"><a href="#/settings" data-view="settings">設定・状態</a><span id="connection-status">接続を確認中</span></div>
     </aside>
     <div class="workspace">
       <header class="topbar">
         <button type="button" class="icon-button menu-button" id="menu-toggle" aria-label="メニューを開く" aria-expanded="false">☰</button>
-        <div class="breadcrumbs"><span id="breadcrumb-project">Project未選択</span><span class="slash">/</span><strong id="breadcrumb-view">概要</strong></div>
-        <form id="global-search" role="search"><label class="sr-only" for="search-input">全体検索</label><input id="search-input" type="search" placeholder="Project内を検索" autocomplete="off"><button type="submit">検索</button></form>
+        <div class="breadcrumbs"><span id="breadcrumb-project">プロジェクト未選択</span><span class="slash">/</span><strong id="breadcrumb-view">概要</strong></div>
+        <form id="global-search" role="search"><label class="sr-only" for="search-input">全体検索</label><input id="search-input" type="search" placeholder="プロジェクト内を検索" autocomplete="off"><button type="submit">検索</button></form>
       </header>
       <main id="main" tabindex="-1" aria-live="polite"><div class="loading">読み込み中…</div></main>
     </div>
   </div>
   <dialog id="editor"><form method="dialog" id="editor-form"><div class="dialog-head"><div><p class="section-caption" id="dialog-kicker"></p><h2 id="dialog-title"></h2></div><button type="button" class="icon-button" id="dialog-close" aria-label="閉じる">×</button></div><div id="dialog-fields"></div><div class="dialog-actions"><button type="button" class="button secondary" id="dialog-cancel">キャンセル</button><button type="submit" class="button primary" id="dialog-submit">保存</button></div></form></dialog>
   <dialog id="step-confirm" aria-labelledby="step-confirm-title" aria-describedby="step-confirm-description">
-    <form id="step-confirm-form"><h2 id="step-confirm-title">Owner判断の確認</h2>
-      <p id="step-confirm-description">判断を記録します。Task作成、AI開始、Approval承認、Decision確定は行いません。</p>
+    <form id="step-confirm-form"><h2 id="step-confirm-title">利用者の判断を確認</h2>
+      <p id="step-confirm-description">「採用」は判断を記録する操作です。タスク作成、AIの実行開始、承認の実行、正式な決定の確定は行いません。</p>
       <div id="step-confirm-values"></div><div class="dialog-actions"><button type="button" id="step-confirm-cancel" class="button secondary">キャンセル</button><button type="submit" class="button primary">判断を記録</button></div>
     </form>
   </dialog>

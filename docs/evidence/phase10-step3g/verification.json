@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-21",
+  "audit_proposal": "GO",
+  "step3g_close": "CLOSED_OWNER_APPROVED",
+  "acceptance": {
+    "PASS": 35,
+    "FAIL": 1,
+    "s3_16_owner_disposition": "EXCEPTION_ACCEPTED",
+    "s3_16_original_within_30s": "NOT_VERIFIED"
+  },
+  "owner_ui_review": "APPROVED",
+  "frontend": {
+    "passed": 82,
+    "failed": 0,
+    "skipped": 0
+  },
+  "backend": {
+    "passed": 968,
+    "failed": 0,
+    "skipped": 0,
+    "warnings": 491
+  },
+  "ruff": "PASS",
+  "native_edge": "PASS",
+  "read_edge": "PASS",
+  "restore_edge": "PASS",
+  "commit_push_merge_deploy": false,
+  "phase10_complete_declared": false,
+  "owner_close_date": "2026-10-21",
+  "owner_close_quote": "Phase 10 Step 3Gのクローズを正式承認します。",
+  "git_integration": "PENDING_OWNER_APPROVAL",
+  "execution_scope": {
+    "audit_rerun": [
+      "frontend82",
+      "backend968",
+      "ruff",
+      "native32screens41layouts",
+      "read_edge",
+      "approval_restore_edge"
+    ],
+    "historical_review_not_rerun": [
+      "datetime_write_edge",
+      "jpf01_download_token_edge"
+    ],
+    "owner_ui": "APPROVED before audit; close explicitly approved after audit"
+  }
+}

@@ -1,5 +1,23 @@
 # AI Project OS — Implementation TODO
 
+## Step 3G Owner正式クローズ（2026-10-21・現行）
+
+**CLOSED／OWNER_APPROVED**。Ownerが最終監査GO提案を受けて正式クローズを承認。Acceptanceは **35 PASS／S3-16 過去FAIL＋EXCEPTION_ACCEPTED**、通常PASSへ変更しない。全面日本語化・日時表示修正・Owner UI承認・最終回帰を確定記録した。
+
+[クローズ記録](phase10-step3g-close.md)・[正式Matrix](evidence/phase10-step3g/acceptance-matrix.md)・[警告491件の追跡](phase10-step3g-warnings.md)。Frontend82 PASS、Backend968 PASS、Ruffと実Edge回帰PASS。残存リスクと試験時点はクローズ記録参照。
+
+GitHub main統合のcommit/push/mergeは別途Owner承認待ち。Deploy・実データMigrationは禁止。**Phase 10全体のCOMPLETEは宣言しない。** 過去節のNO-GO・Owner待ちは当時の履歴であり、現行状態は本記録。
+
+
+## 最終Gate監査時点の記録（クローズ承認前の履歴）
+
+監査提案は **GO（S3-16のOwner例外承認付きでクローズ可能）**。クローズ確定はOwner承認待ち。36項目は35 PASS／S3-16は過去FAIL＋EXCEPTION_ACCEPTED、通常PASSにしない。JP-G01〜05はPASS、JP-G06は日時修正後のOwner UI承認APPROVED。
+
+監査再実行：Frontend82 PASS、Backend全体968 PASS／491 warnings、Ruff check・format PASS。実Edge native32画面／41計測、read・承認/復元E2E PASS。日時後書込とJP-F01取得/Token回帰は既存の最新PASS証拠を照合し、今回再実行と区別した。API/DB/MCP集合/権限境界は承認済み変更範囲を維持。
+
+[監査報告](../../../outputs/step3g-final-audit-20261021/report.md)・[36項目](../../../outputs/step3g-final-audit-20261021/acceptance-matrix.md)・[日本語UI25分類](../../../outputs/step3g-final-audit-20261021/inventory.csv)・[残存英語と理由](../../../outputs/step3g-final-audit-20261021/residual-english.csv)。commit/push/merge・Deploy・実データMigrationを行わず、Phase 10 COMPLETEを宣言しない。
+
+
 > このファイルは実装作業の進捗管理用チェックリストである。
 > 設計上の根拠は `docs/01_overview.md` 〜 `docs/13_implementation-plan.md` を参照する。
 >
@@ -2178,3 +2196,115 @@ S3-13の実聴部分と対応G01以外のAcceptance条件は維持する。
 統合・Push結果と最終SHA、remote一致・Working Tree cleanは作業出力の最終報告に記録する。
 本番Deploy、実データMigration、実Owner Data操作は実施しない。
 詳細な実測・保証範囲は[Step 3F UI Gate](phase10-step3f-ui-gate.md)末尾を参照。
+
+## Owner決定：UI日本語化とS3-16再評価（2026-10-17）
+
+今後のUIは原則日本語。メニュー、画面タイトル、項目名、ボタン、状態、説明、エラーを対象にする。
+API／DB Schema／Enum内部値／MCP Tool名／権限境界は変更しない。技術上必要な識別子・固有名詞・入力本文は維持する。
+対象一覧と優先順位は[UI日本語化一覧](ui-japanese-inventory.md)を参照する。
+
+- [x] 既存画面の英語表示を調査し、S3-16関連と後続翻訳を分離する
+- [x] S3-16関連の作業再開／再開地点／次にやることを日本語化し、上部表示と概要からの導線を改善する
+- [ ] S3-16：Ownerが案内なしで30秒以内に対象・理由・Blocked・判断待ち・再開地点を識別し、採用と実行/正式Decision確定を区別できるか再評価する（今回まだPASSにしない）
+- [ ] UI日本語化・別改善タスクP1：残るメニューとProject/Goal/Task/Decision等の一覧・詳細・dialog・filterを日本語化する
+- [ ] UI日本語化・別改善タスクP1：Approval/Backup/Restoreと共通エラーを、承認/実行/復旧の意味を保持して日本語化する
+- [ ] UI日本語化・別改善タスクP2：Context/Note/Artifact/Activity/Preview/検索/設定/接続状態と残る検証・toastを日本語化する
+
+S3-16と無関係な画面全体の翻訳は今回実装しない。SEC04／S3-10の専用エラー修正は保持する。
+Owner再評価まではS3-16 FAIL、Step 3G全体NO-GO、Phase 10未完了を維持する。
+commit／push／merge、本番Deploy、実データMigrationは行わない。
+
+## 最新Owner決定：通常操作の日本語UIと正式な後続計画（2026-10-18）
+
+AI Project OSの主な利用言語を日本語とする。通常操作のメニュー/タイトル/項目/ボタン/状態/説明/通知/エラー/確認ダイアログを、英語を読めなくても意味と結果が分かる日本語にする。
+一般的なカタカナ語は使用可能。設定・開発者向け診断・技術情報の必要な英語は許容する。API/DB/Enum/MCP/route/IDと利用者・AIの入力原文は変更しない。
+この最新区分で前節のP1/P2を整理し直す。全画面の日本語化はStep 3Gの合格条件へ追加しない。
+
+今回のS3-16：
+- [x] 見出しと評価用語を「利用者の判断待ち」に揃え、「対応待ちのタスク」との違いを説明する
+- [x] 採用は判断の記録である説明を通常表示と確認ダイアログで一致させる
+- [x] [Owner評価手順](phase10-step3g-owner-evaluation.md)を改訂し、案内なし/追加確認/案内後を分ける
+- [ ] 改訂版のUI・手順でOwner再評価を行う。実装・自動試験だけではS3-16 PASSにしない
+
+正式な後続開発タスク（詳細：[段階計画](ui-japanese-inventory.md)）：
+- [ ] JP-00／P1：残存英語の個別台帳を作成し、通常操作/診断/原文/識別子と翻訳対象・例外を監査する
+- [ ] JP-01／P1：用語と操作結果を意味から定義し、対訳をレビューする
+- [ ] JP-02／P1：共通メニュー・通知・接続状態・入力検証・エラー・確認文を画面タイトルと揃える
+- [ ] JP-03／P1：プロジェクト/目標/タスク/決定を画面単位で修正し、保存・状態遷移・正確な送信を回帰する
+- [ ] JP-04／P1：承認・実行・バックアップ/復元・再起動/復旧を意味レビューし、安全境界と失敗時の回復を隔離試験する
+- [ ] JP-05／P1：参考情報/メモ/成果物/検索/確認/活動の通常操作を修正し、原文・XSS・Read-only・保存権限を回帰する
+- [ ] JP-06／P2：通常画面の残存英語・用語・長文・390px/実200%・Keyboard/Focus/ARIAを横断検証し、診断の許容英語と区分する
+
+各段階でFrontend/関連Backend/実API・Edge/Owner確認を変更に応じて記録する。単語置換・抽出完了だけで実装完了にしない。
+先行SEC04/S3-10の修正と既存の保存・承認・復元・認可契約を維持する。停止済みのアプリは今回再起動しない。
+改訂版のOwner評価未実施、S3-16 FAIL、Step 3G NO-GO、Phase 10未完了を維持する。commit/push/merge、Deploy、実データMigrationは行わない。
+
+
+## 最新Owner決定・実装承認（2026-10-21）
+
+通常操作画面の全面日本語化（従来のP1/P2）をStep 3Gの追加完了条件へ組み込む。
+過去の「後続タスク」「Step 3Gへ追加しない」は当時の履歴として保存し、この決定を現行方針とする。
+S3-16の実測FAILを保持し、Ownerの受容はEXCEPTION_ACCEPTEDとして別記する。30秒以内の全条件達成はNOT_VERIFIEDであり、通常PASSには変更しない。
+UI改善・質問/操作段階の問題・自己申告時間・案内後の発見・学習効果を区別する。
+日本語化、回帰、最終Owner実画面確認が揃うまでStep 3G NO-GO、Phase 10未完了を維持する。
+API/DB/Enum/MCP/route/ID/送信値/入力原文、Approval/Restore安全性、Dashboard/Resume Read-only、SEC04/S3-10を維持する。
+実装は表示層と関連試験・文書に限定。commit/push/merge、Deploy、実Owner Data、実データMigrationは禁止。
+Screen reader実聴は必須Gateへ戻さない。
+追加条件・実施状況は[Step 3G Final Gate](phase10-step3g-final-gate.md)を参照。
+
+
+## Step 3G 全面日本語化の実装・隔離検証（2026-10-21）
+
+- [x] 25分類の表示実装と、既知値/原文/技術情報の区分を反映
+- [x] Frontend79件、Backend968件、実API read/write・承認/復元E2Eを確認
+- [x] viewport:nullの実Edgeで通常/最大化/復元、実200%/390 CSS px、Keyboard/Focus/ARIAを確認
+- [x] S3-16を過去FAIL＋Owner例外承認として記録（通常PASSへ変更しない）
+- [ ] JP-F01：成果物の現行版ダウンロード401。既存の認証ヘッダー欠落。表示範囲外の通信修正をOwnerへ提示
+- [ ] 機能上の未解決を解消またはOwner判断として正式記録し、最終Owner実画面確認を実施
+- [ ] Final Gateの最終承認。Step 3G NO-GO、Phase 10未完了を維持
+
+Backend製品/DB/Schema/公開API/MCP/権限境界は変更なし。SEC04/S3-10と既存CSSを保全。commit/push/merge、Deploy、実Owner Data、実データMigrationは未実施。
+
+
+## JP-F01追加承認対応（2026-10-21、現在）
+
+- [x] Ownerの通信修正・隔離検証の追加承認を記録
+- [x] download()だけに既存セッションのBearerを付け、現行/過去版の取得・内容・既存保存名を確認
+- [x] Tokenなし/実際の旧Tokenを401拒否、新Tokenは成功、照会IDと非露出を確認
+- [x] Frontend81件、HTTP安全性74件、成果物API1件の回帰。JP-F01 RESOLVED、S3-14 PASS
+- [ ] JP-G06：正常な実Edgeでの日本語UI最終Owner確認
+- [ ] Owner最終承認。Step 3G NO-GO、Phase 10未完了を維持
+
+前節のJP-F01未修正・追加判断待ちは当時の履歴。変更は今回追加承認の通信処理に限定し、Backend/API/DB/MCP/認証契約を変えていない。commit/push/merge、Deploy、実データMigration、実Owner Data操作は行っていない。
+
+
+## 最終Owner確認：修正が必要（2026-10-21）
+
+- [ ] Ownerから具体的な画面・文言・表示・操作の指摘を受け取り、範囲を確定する
+- [ ] 指摘に対応して関連回帰を実施し、再度Owner確認する
+
+JP-G06 NEEDS_CHANGES、Step 3G NO-GO。過去のS3-16 FAIL＋Owner例外承認、JP-F01解消を維持。具体指摘が届くまでは製品を変更しない。
+
+
+### 2026-10-21 Owner指摘・日時表示の修正
+
+ISO形式の期限・時刻を日本語日時とタイムゾーン明示へ修正。Frontend 82 PASS、Backend関連40 PASS、実Edge日本語UI・Today/Owner Review回帰PASS。API原値・自由入力・CAS送信値は維持。Owner再確認待ちのためStep 3G NO-GOを維持。S3-16の過去FAILと例外承認は変更しない。詳細: outputs/step3g-datetime-ui-20261021/report.md。
+
+
+## 2026-10-21 日時修正後のOwner承認（最新）
+
+Owner回答「今回のUIを承認する」を記録。JP-G06のOwner実画面確認はAPPROVED。前回のNEEDS_CHANGESと日時指摘は履歴として保持する。36項目は35 PASS、S3-16は元実測FAIL＋EXCEPTION_ACCEPTEDを維持し、通常PASSへ変更しない。
+
+全面日本語化・追加修正・Owner実画面確認は承認済み。GitHub統合・Deploy・Phase 10 COMPLETEの承認は含まれない。これまでのStep 3G NO-GOを自動的にGOへ変更せず、最終Gate判定・クローズはOwnerの次の判断待ちとする。確認用環境は停止する。
+
+
+## Step 3G クローズ確定・統合待ち（2026-10-21）
+
+- [x] Step 3GのOwner正式クローズ承認を記録（35 PASS／S3-16過去FAIL＋例外承認）
+- [x] 全面日本語化・日時修正・Owner UI承認・最終回帰を確定
+- [x] 警告491件の内訳と既知性・残存リスクを追跡可能にする
+- [ ] W01〜W03の警告対応（別作業、未修正）
+- [ ] GitHub main統合の実行計画にOwner承認を得る
+- [ ] 承認後に限定ファイルcommit・通常push・ff-only統合と照合を実施
+
+Phase 10全体の完了確定は本記録に含めない。

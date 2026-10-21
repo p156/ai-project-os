@@ -1,10 +1,79 @@
 import asyncio
+import json
 from typing import Any
 from uuid import UUID
+
+import pytest
+from mcp.server.fastmcp.exceptions import ToolError
 
 from app.domain.common import InternalError, NotFoundError
 from app.mcp.correlation import CorrelatedFastMCP, current_request_id, request_scope
 from app.mcp.server import _mcp_error, mcp
+
+
+@pytest.mark.parametrize("name", ["write_today", "owner_decisions", "set_owner_decision"])
+def test_unknown_tool_has_dedicated_safe_error_without_dispatch(name, monkeypatch):
+    server = CorrelatedFastMCP("unknown-tool-test")
+
+    async def must_not_dispatch(*args, **kwargs):
+        pytest.fail("Unregistered tool must not reach dispatch")
+
+    monkeypatch.setattr(server._tool_manager, "call_tool", must_not_dispatch)
+    result = asyncio.run(server.call_tool(name, {"private": "PRIVATE_INPUT"}))
+    body = result.structuredContent
+    assert result.isError is True
+    assert body == {
+        "ok": False,
+        "request_id": result.meta["request_id"],
+        "error": {
+            "code": "TOOL_NOT_FOUND",
+            "message": "Tool was not found.",
+            "recoverable": True,
+        },
+    }
+    assert UUID(body["request_id"])
+    assert json.loads(result.content[0].text) == body
+    assert name not in str(result) and "PRIVATE_INPUT" not in str(result)
+    assert current_request_id() is None
+
+
+@pytest.mark.parametrize("failure", [RuntimeError, ToolError])
+def test_registered_tool_internal_unknown_text_stays_private(failure):
+    server = CorrelatedFastMCP("internal-test")
+
+    @server.tool()
+    def registered() -> dict:
+        raise failure("Unknown tool: C:/PRIVATE_SECRET token traceback")
+
+    result = asyncio.run(server.call_tool("registered", {}))
+    assert result.isError is True
+    assert result.structuredContent["error"] == {
+        "code": "INTERNAL_ERROR",
+        "message": "MCP operation failed.",
+        "recoverable": False,
+    }
+    assert result.meta["request_id"] == result.structuredContent["request_id"]
+    assert UUID(result.meta["request_id"])
+    assert "PRIVATE_SECRET" not in str(result) and "Unknown tool" not in str(result)
+
+
+def test_unknown_tool_names_are_not_reflected_and_ids_are_isolated():
+    async def exercise():
+        server = CorrelatedFastMCP("request-isolation")
+        names = ["PRIVATE_SECRET\n<script>", "write_today", "owner_decisions"]
+        with request_scope() as parent:
+            results = await asyncio.gather(*(server.call_tool(name, {}) for name in names))
+            assert current_request_id() == parent
+        identifiers = {result.meta["request_id"] for result in results}
+        assert len(identifiers) == 3 and parent not in identifiers
+        for result in results:
+            assert result.structuredContent["error"]["code"] == "TOOL_NOT_FOUND"
+            assert result.meta["request_id"] == result.structuredContent["request_id"]
+            assert UUID(result.meta["request_id"])
+            assert "PRIVATE_SECRET" not in str(result)
+        assert current_request_id() is None
+
+    asyncio.run(exercise())
 
 
 def test_error_ids_and_internal_sanitization():
