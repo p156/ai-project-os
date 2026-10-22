@@ -1,5 +1,28 @@
 # AI Project OS — Implementation TODO
 
+## 現行状態：Step 4確定契約とStep 5A（2026-10-22）
+
+Owner GOにより[Step 4契約](phase10-step4-contract.md)と[Step 5〜7計画](phase10-step5-7-plan.md)を文書化した。
+[5A基準調査](phase10-step5a-baseline.md)は静的確認であり、5B以降は未着手、S5/S6/P10 Acceptanceは全件NOT TESTED。
+GitHub mainの基準はfec53bbf6138266ebe4877a2f40dd2e910bf4f96で、Step 3Gはクローズ/統合済み。
+以下の統合待ち、未実装チェック、STOP/NO-GOは各時点の履歴として残す。
+Today/Proposed Action Owner Reviewの旧未選択項目は正式Step 3G Matrixで完了を照合済み。
+Next Action直接判断まで完了扱いにはしない。
+
+- [x] Step 4契約C4-01〜13とStep 5計画5A〜5F/S5-01〜16のOwner承認
+- [x] 今回許可された5文書への反映とStep 5A静的調査
+- [ ] Step 5B以降の実装承認、Task最小成熟化
+- [ ] Step 6 Top Action専用GETとDashboard表示
+- [ ] Step 7全体Gateと新30秒評価P10-01
+- [ ] TX-01 Subtask、TX-02 Task間Blocking、NA-01 Next Action直接判断：独立後続バックログ
+- [ ] CH-01 Context Health品質判定：Phase 12
+- [ ] W01〜W03：独立保守作業（未修正）
+
+S3-16は過去FAIL＋EXCEPTION_ACCEPTED、元30秒達成NOT_VERIFIEDを保持する。
+旧Clientの閲覧時点からの厳密CASは保証しない残存制約を保持する。
+今回の差分は専用branchに未commitで保持し、commit/push/merge、Deploy、Migration実行、実Owner Data操作を行わない。
+Phase 10全体は未完了。以下の旧履歴を削除せず、本節を現在の工程管理入口とする。
+
 ## Step 3G Owner正式クローズ（2026-10-21・現行）
 
 **CLOSED／OWNER_APPROVED**。Ownerが最終監査GO提案を受けて正式クローズを承認。Acceptanceは **35 PASS／S3-16 過去FAIL＋EXCEPTION_ACCEPTED**、通常PASSへ変更しない。全面日本語化・日時表示修正・Owner UI承認・最終回帰を確定記録した。

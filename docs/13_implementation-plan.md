@@ -1,5 +1,18 @@
 # 13. 実装計画
 
+## 現行工程：Step 4確定とStep 5A（2026-10-22）
+
+Owner GOにより[Step 4契約](phase10-step4-contract.md)と[Step 5〜7 Acceptance](phase10-step5-7-plan.md)を確定文書化する。
+基準mainはfec53bbf6138266ebe4877a2f40dd2e910bf4f96。Step 3Gはクローズ/統合済みで、以下の統合待ちは履歴である。
+Step 5Aは[基準固定と静的検証準備](phase10-step5a-baseline.md)、5B〜5FはTask最小成熟化、Step 6はTop Action、Step 7は全体Gateとする。
+5B以降の実装、Migration実行、commit/push/merge、Deploy、実Owner Data操作は今回許可に含まれない。
+TaskはBlock理由/担当/固有の次行動とrevisionを追加予定。旧入力互換と閲覧時点CASの残存制約を明記する。
+Subtask/Task間Blocking/Next Action直接判断を独立後続へ、Context Health品質判定をPhase 12へ移す。
+未完了要件は削除せず、Step 4対応表の受入条件と追跡IDを維持する。
+新30秒評価P10-01はStep 2 PASSとS3-16例外を流用しない。
+S3-16は過去FAIL＋EXCEPTION_ACCEPTED、元30秒NOT_VERIFIEDを保持する。
+S5/S6/P10は全件NOT TESTED、Phase 10全体は未完了である。
+
 ## Step 3G Owner正式クローズ（2026-10-21・現行）
 
 **CLOSED／OWNER_APPROVED**。Ownerが最終監査GO提案を受けて正式クローズを承認。Acceptanceは **35 PASS／S3-16 過去FAIL＋EXCEPTION_ACCEPTED**、通常PASSへ変更しない。全面日本語化・日時表示修正・Owner UI承認・最終回帰を確定記録した。
