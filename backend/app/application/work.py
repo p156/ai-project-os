@@ -1,20 +1,25 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import replace
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
 from app.application.serialization import snapshot
-from app.domain.common import ActorType, NotFoundError, ValidationError
+from app.domain.common import ActorType, ConflictError, NotFoundError, ValidationError
 from app.domain.goal import Goal
 from app.domain.status import GoalStatus, TaskStatus
-from app.domain.task import Task
+from app.domain.task import Task, TaskOwnership
+from app.infrastructure.write_conflicts import sqlite_conflicts
 
 
 class WorkUnitOfWork(Protocol):
     goals: GoalRepository
     tasks: TaskRepository
+
+    def begin_task_write(self) -> None: ...
 
     def __enter__(self) -> WorkUnitOfWork: ...
 
@@ -36,6 +41,7 @@ class GoalRepository(Protocol):
 class TaskRepository(Protocol):
     def get(self, task_id: UUID) -> Task | None: ...
     def save(self, task: Task) -> None: ...
+    def save_conditional(self, task: Task, *, revision: int, fields: set[str]) -> None: ...
     def add(self, task: Task) -> None: ...
     def goal(self, goal_id: UUID) -> Goal | None: ...
     def project_exists(self, project_id: UUID) -> bool: ...
@@ -214,9 +220,28 @@ class GoalService:
         return archived
 
 
+_OMITTED = object()
+
+
 class TaskService:
     def __init__(self, uow_factory: WorkUnitOfWorkFactory):
         self.uow_factory = uow_factory
+
+    @contextmanager
+    def _write(self):
+        # Include commit in error translation; never retry a mutation.
+        with sqlite_conflicts(), self.uow_factory() as uow:
+            uow.begin_task_write()
+            yield uow
+
+    @staticmethod
+    def _expected(current: Task, expected_revision):
+        if expected_revision is _OMITTED:
+            return
+        if type(expected_revision) is not int or expected_revision <= 0:
+            raise ValidationError("expected_revision must be a positive integer.")
+        if expected_revision != current.revision:
+            raise ConflictError("Task revision changed; reload before deciding again.")
 
     def _goal(self, uow, project_id: UUID, goal_id: UUID | None):
         if goal_id is None:
@@ -240,10 +265,13 @@ class TaskService:
         priority: int,
         due_at: datetime | None,
         sort_order: int = 0,
+        block_reason: str | None = None,
+        ownership: TaskOwnership | str = TaskOwnership.UNASSIGNED,
+        next_action: str | None = None,
         request_id: str | None = None,
         actor_type: ActorType = ActorType.OWNER,
     ) -> Task:
-        with self.uow_factory() as uow:
+        with self._write() as uow:
             if not uow.tasks.project_exists(project_id):
                 raise NotFoundError("Project was not found.")
             self._goal(uow, project_id, goal_id)
@@ -255,6 +283,9 @@ class TaskService:
                 priority=priority,
                 due_at=due_at,
                 sort_order=sort_order,
+                block_reason=block_reason,
+                ownership=ownership,
+                next_action=next_action,
             )
             uow.tasks.add(task)
             uow.activity(
@@ -293,25 +324,51 @@ class TaskService:
         due_at: datetime | None,
         goal_id: UUID | None,
         fields: set[str],
+        block_reason: str | None = None,
+        ownership: TaskOwnership | str | None = None,
+        next_action: str | None = None,
+        expected_revision=_OMITTED,
         request_id: str | None = None,
         actor_type: ActorType = ActorType.OWNER,
     ) -> Task:
-        with self.uow_factory() as uow:
+        maturity = {"block_reason", "ownership", "next_action"}
+        legacy = {"title", "description", "status", "priority", "due_at", "goal_id"}
+        # MCP's existing model_fields_set also contains its routing key task_id.
+        fields = fields - {"task_id"}
+        if fields - (legacy | maturity):
+            raise ValidationError("Unknown Task update field.")
+        if fields & maturity and expected_revision is _OMITTED:
+            raise ValidationError("expected_revision is required for Task maturity updates.")
+        with self._write() as uow:
             current = uow.tasks.get(task_id)
             if current is None:
                 raise NotFoundError("Task was not found.")
+            self._expected(current, expected_revision)
             if "goal_id" in fields:
                 self._goal(uow, current.project_id, goal_id)
             updated = current.update(
-                title=title,
+                title=title if "title" in fields else None,
                 description=description,
-                status=status,
-                priority=priority,
+                status=status if "status" in fields else None,
+                priority=priority if "priority" in fields else None,
                 due_at=due_at,
                 goal_id=goal_id,
                 fields=fields,
+                block_reason=block_reason,
+                ownership=ownership,
+                next_action=next_action,
             )
-            uow.tasks.save(updated)
+            if (
+                fields
+                and fields <= maturity
+                and all(getattr(updated, field) == getattr(current, field) for field in fields)
+            ):
+                return current
+            updated = replace(updated, revision=current.revision + 1)
+            stored_fields = fields | {"updated_at", "revision"}
+            if "status" in fields:
+                stored_fields.add("completed_at")
+            uow.tasks.save_conditional(updated, revision=current.revision, fields=stored_fields)
             uow.activity(
                 actor_type=actor_type,
                 operation="TASK_UPDATE",
@@ -324,14 +381,22 @@ class TaskService:
             )
         return updated
 
-    def complete(self, task_id: UUID, request_id: str | None = None) -> Task:
-        with self.uow_factory() as uow:
+    def complete(
+        self, task_id: UUID, request_id: str | None = None, *, expected_revision=_OMITTED
+    ) -> Task:
+        with self._write() as uow:
             current = uow.tasks.get(task_id)
             if current is None:
                 raise NotFoundError("Task was not found.")
+            self._expected(current, expected_revision)
             completed = current.complete()
             if completed != current:
-                uow.tasks.save(completed)
+                completed = replace(completed, revision=current.revision + 1)
+                uow.tasks.save_conditional(
+                    completed,
+                    revision=current.revision,
+                    fields={"status", "completed_at", "updated_at", "revision"},
+                )
                 uow.activity(
                     actor_type=ActorType.OWNER,
                     operation="TASK_COMPLETE",
@@ -344,14 +409,22 @@ class TaskService:
                 )
         return completed
 
-    def archive(self, task_id: UUID, request_id: str | None = None) -> Task:
-        with self.uow_factory() as uow:
+    def archive(
+        self, task_id: UUID, request_id: str | None = None, *, expected_revision=_OMITTED
+    ) -> Task:
+        with self._write() as uow:
             current = uow.tasks.get(task_id)
             if current is None:
                 raise NotFoundError("Task was not found.")
+            self._expected(current, expected_revision)
             archived = current.archive()
             if archived != current:
-                uow.tasks.save(archived)
+                archived = replace(archived, revision=current.revision + 1)
+                uow.tasks.save_conditional(
+                    archived,
+                    revision=current.revision,
+                    fields={"archived_at", "updated_at", "revision"},
+                )
                 uow.activity(
                     actor_type=ActorType.OWNER,
                     operation="TASK_ARCHIVE",

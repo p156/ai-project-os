@@ -54,6 +54,10 @@ def task_dto(task, now):
             "completed_at",
             "updated_at",
             "archived_at",
+            "block_reason",
+            "ownership",
+            "next_action",
+            "revision",
         )
     }
     for field in ("due_at", "completed_at", "updated_at", "archived_at"):

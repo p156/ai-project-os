@@ -1,5 +1,42 @@
 # AI Project OS — Implementation TODO
 
+## 最新Owner承認：Phase 10 Step 5 COMPLETE（2026-10-24）
+
+OwnerがStep 5全体のCOMPLETEを承認した。Step 5B・5C・5D・5E・5FはCOMPLETE、S5-01〜S5-16は個別にPASS。
+本節を現在状態とし、以降の2026-10-22以前の「未着手」「NOT TESTED」「STOP/NO-GO」および許可範囲は当時の履歴として保持する。
+設計契約C4-01〜C4-13の変更ではない。
+
+| 最終確認 | 結果 |
+|---|---|
+| Backend全回帰 | 1,199 PASS、FAIL/ERROR/skip 0（専用7件を含む） |
+| Frontend全回帰 | 109 PASS、FAIL/skip 0 |
+| Ruff check / format、構文、差分 | PASS（format対象148ファイル） |
+| Backup/Restore | Schema 0007・0008・0009 → 0009 PASS。新3項目/revision・既存ID/関連/時刻保持、復元後HTTP/MCP更新、CONFLICT/no-op/Activity原子性を確認 |
+| Owner実機 | Edge実200%、409競合・入力保持/比較/上書き防止、Keyboard/Focus PASS。390px/ARIA等は変更のないStep 5Eブラウザー証跡を再利用 |
+| 公開境界 | MCP 23 Tool、Session 8 AI Actionを維持 |
+
+警告は504→528件。W01 Alembic 502→526件は専用試験のMigration実行による既存警告24件の増加。W02 websockets 1件、W03 uvicorn 1件は不変。
+既存ファイル別件数と警告種別に変化なし。警告を抑制せず、W01〜W03は未修正の独立保守作業として保持する。
+旧Clientの閲覧時点からの厳密CASを保証しない残存制約を維持する。
+過去の確認ダイアログ早期閉鎖原因は未特定だが、失効処理・回帰試験・Owner実機承認によりStep 5完了の阻害事項とは判定しない。
+S3-16の過去FAIL＋EXCEPTION_ACCEPTED、元の30秒達成NOT_VERIFIEDを変更しない。
+
+検証コード基準HEADは4bbc00a36604716a6e99830565978eba8daf5277。既存28ファイル＋Step 5F専用試験1ファイルは最終ハッシュ照合済み。
+本記録の承認はGit統合・Deploy・実データMigrationの承認を含まない。隔離DBと合成データのみで検証し、実Owner Dataは操作していない。
+Step 6は未着手・実装未承認、S6-01〜S6-10およびStep 7/P10-01〜P10-10はNOT TESTED。Phase 10全体は未完了。
+
+証跡は作業環境内のGit管理外ファイル。cloneを移動する際は別途引継ぎが必要で、今回のcommit候補には含めない。
+
+- [最終監査・S5個別判定](../../../outputs/phase10-step5f/final-audit.json)
+- [Backend全回帰](../../../outputs/phase10-step5f/backend-full.log)・[Frontend全回帰](../../../outputs/phase10-step5f/frontend-full.log)
+- [最終29ファイルのハッシュ](../../../outputs/phase10-step5f/final-source-hashes.json)・[終了確認](../../../outputs/phase10-step5f/cleanup.json)
+- [Step 5Eブラウザー証跡とOwner評価の区別](../../../outputs/phase10-step5f/evidence-provenance.json)。自動記録の200% NOT VERIFIEDは履歴のまま保持し、Owner実機PASS・完了承認を本節で追記した。
+
+- [x] Step 5B〜5F Task最小成熟化とS5-01〜16のOwner完了承認
+- [ ] Step 5差分のcommit/push/merge（未承認）
+- [ ] Step 6 Top Action（未着手・実装未承認）
+- [ ] Step 7全体Gate・新30秒評価（未着手）
+
 ## 現行状態：Step 4確定契約とStep 5A（2026-10-22）
 
 Owner GOにより[Step 4契約](phase10-step4-contract.md)と[Step 5〜7計画](phase10-step5-7-plan.md)を文書化した。

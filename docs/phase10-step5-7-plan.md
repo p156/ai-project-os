@@ -1,9 +1,41 @@
 # Phase 10 Step 5〜7実装計画とAcceptance
 
+## 最新Owner承認：Phase 10 Step 5 COMPLETE（2026-10-24）
+
+OwnerがStep 5全体のCOMPLETEを承認した。Step 5B・5C・5D・5E・5FはCOMPLETE、S5-01〜S5-16は個別にPASS。
+本節を現在状態とし、以降の2026-10-22以前の「未着手」「NOT TESTED」「STOP/NO-GO」および許可範囲は当時の履歴として保持する。
+設計契約C4-01〜C4-13の変更ではない。
+
+| 最終確認 | 結果 |
+|---|---|
+| Backend全回帰 | 1,199 PASS、FAIL/ERROR/skip 0（専用7件を含む） |
+| Frontend全回帰 | 109 PASS、FAIL/skip 0 |
+| Ruff check / format、構文、差分 | PASS（format対象148ファイル） |
+| Backup/Restore | Schema 0007・0008・0009 → 0009 PASS。新3項目/revision・既存ID/関連/時刻保持、復元後HTTP/MCP更新、CONFLICT/no-op/Activity原子性を確認 |
+| Owner実機 | Edge実200%、409競合・入力保持/比較/上書き防止、Keyboard/Focus PASS。390px/ARIA等は変更のないStep 5Eブラウザー証跡を再利用 |
+| 公開境界 | MCP 23 Tool、Session 8 AI Actionを維持 |
+
+警告は504→528件。W01 Alembic 502→526件は専用試験のMigration実行による既存警告24件の増加。W02 websockets 1件、W03 uvicorn 1件は不変。
+既存ファイル別件数と警告種別に変化なし。警告を抑制せず、W01〜W03は未修正の独立保守作業として保持する。
+旧Clientの閲覧時点からの厳密CASを保証しない残存制約を維持する。
+過去の確認ダイアログ早期閉鎖原因は未特定だが、失効処理・回帰試験・Owner実機承認によりStep 5完了の阻害事項とは判定しない。
+S3-16の過去FAIL＋EXCEPTION_ACCEPTED、元の30秒達成NOT_VERIFIEDを変更しない。
+
+検証コード基準HEADは4bbc00a36604716a6e99830565978eba8daf5277。既存28ファイル＋Step 5F専用試験1ファイルは最終ハッシュ照合済み。
+本記録の承認はGit統合・Deploy・実データMigrationの承認を含まない。隔離DBと合成データのみで検証し、実Owner Dataは操作していない。
+Step 6は未着手・実装未承認、S6-01〜S6-10およびStep 7/P10-01〜P10-10はNOT TESTED。Phase 10全体は未完了。
+
+証跡は作業環境内のGit管理外ファイル。cloneを移動する際は別途引継ぎが必要で、今回のcommit候補には含めない。
+
+- [最終監査・S5個別判定](../../../outputs/phase10-step5f/final-audit.json)
+- [Backend全回帰](../../../outputs/phase10-step5f/backend-full.log)・[Frontend全回帰](../../../outputs/phase10-step5f/frontend-full.log)
+- [最終29ファイルのハッシュ](../../../outputs/phase10-step5f/final-source-hashes.json)・[終了確認](../../../outputs/phase10-step5f/cleanup.json)
+- [Step 5Eブラウザー証跡とOwner評価の区別](../../../outputs/phase10-step5f/evidence-provenance.json)。自動記録の200% NOT VERIFIEDは履歴のまま保持し、Owner実機PASS・完了承認を本節で追記した。
+
 2026-10-22。Owner承認済み計画。基準main：fec53bbf6138266ebe4877a2f40dd2e910bf4f96。
 [確定契約](phase10-step4-contract.md)を併読する。
-実装承認と区別し、今回の実行範囲は文書化と5A静的調査だけ。
-以下の機能Acceptanceは全件NOT TESTEDであり、過去回帰を新機能PASSにしない。
+2026-10-22の初期承認範囲は文書化と5A静的調査だけで、当時の機能Acceptanceは全件NOT TESTEDだった。
+現在のStep 5判定は冒頭のOwner完了承認と下表を正とし、Step 6/7はNOT TESTEDを維持する。
 
 ## Step 5の分割
 
@@ -25,22 +57,22 @@
 
 | ID | 合格条件 | 状態 |
 |---|---|---|
-| S5-01 | 全Task writerとHTTP/MCP/Service/Repository対応表があり、revision迂回writerがない | NOT TESTED |
-| S5-02 | 空DBと0008 upgradeでSchemaを構築し既存値/時刻保持 | NOT TESTED |
-| S5-03 | 省略/NULL/空白/型/Enum/1,000文字/4,096 bytes/Unicode境界 | NOT TESTED |
-| S5-04 | ownershipが認可/実行者/Owner判断/Approval/Sessionへ副作用なし | NOT TESTED |
-| S5-05 | 新項目更新の期待revision必須、古い版を同値より先に409/MCP CONFLICT | NOT TESTED |
-| S5-06 | 旧更新/完了/Archiveの成功書込でrevision増加、省略項目保持 | NOT TESTED |
-| S5-07 | 既存PATCH、再完了/再Archive、新項目だけの同値no-opを区別し維持 | NOT TESTED |
-| S5-08 | Owner/Owner、Owner/AI、更新/完了/Archiveを独立接続で両順序。Server snapshot由来Lost Update防止 | NOT TESTED |
-| S5-09 | 競合、Task保存、Activity flush/commit失敗で全体rollback、秘匿、接続解放 | NOT TESTED |
-| S5-10 | 解除後理由保持、再Blockの過去理由表示/再確認、理由なしBLOCKED許容 | NOT TESTED |
-| S5-11 | 再確認表示/選択/取消でWrite/状態変更/理由消去/Activityなし。明示保存だけ一体更新 | NOT TESTED |
-| S5-12 | 旧Client再Blockでも保持理由を現在有効と断定しない | NOT TESTED |
-| S5-13 | 未保存入力/409比較/結果不明GET/離脱/旧応答/Restore遮断、自動再送なし | NOT TESTED |
-| S5-14 | Today順位/日別revision/Task時刻/20枠/状態/日跨ぎ回帰 | NOT TESTED |
-| S5-15 | 旧新Backupの隔離Restore、新値/revision保持、復元後更新 | NOT TESTED |
-| S5-16 | 全Backend/Frontend/Ruff、関連Security、実HTTP/stdio/Edge、390px/実200%/Keyboard/Focus/ARIA | NOT TESTED |
+| S5-01 | 全Task writerとHTTP/MCP/Service/Repository対応表があり、revision迂回writerがない | PASS |
+| S5-02 | 空DBと0008 upgradeでSchemaを構築し既存値/時刻保持 | PASS |
+| S5-03 | 省略/NULL/空白/型/Enum/1,000文字/4,096 bytes/Unicode境界 | PASS |
+| S5-04 | ownershipが認可/実行者/Owner判断/Approval/Sessionへ副作用なし | PASS |
+| S5-05 | 新項目更新の期待revision必須、古い版を同値より先に409/MCP CONFLICT | PASS |
+| S5-06 | 旧更新/完了/Archiveの成功書込でrevision増加、省略項目保持 | PASS |
+| S5-07 | 既存PATCH、再完了/再Archive、新項目だけの同値no-opを区別し維持 | PASS |
+| S5-08 | Owner/Owner、Owner/AI、更新/完了/Archiveを独立接続で両順序。Server snapshot由来Lost Update防止 | PASS |
+| S5-09 | 競合、Task保存、Activity flush/commit失敗で全体rollback、秘匿、接続解放 | PASS |
+| S5-10 | 解除後理由保持、再Blockの過去理由表示/再確認、理由なしBLOCKED許容 | PASS |
+| S5-11 | 再確認表示/選択/取消でWrite/状態変更/理由消去/Activityなし。明示保存だけ一体更新 | PASS |
+| S5-12 | 旧Client再Blockでも保持理由を現在有効と断定しない | PASS |
+| S5-13 | 未保存入力/409比較/結果不明GET/離脱/旧応答/Restore遮断、自動再送なし | PASS |
+| S5-14 | Today順位/日別revision/Task時刻/20枠/状態/日跨ぎ回帰 | PASS |
+| S5-15 | 旧新Backupの隔離Restore、新値/revision保持、復元後更新 | PASS |
+| S5-16 | 全Backend/Frontend/Ruff、関連Security、実HTTP/stdio/Edge、390px/実200%/Keyboard/Focus/ARIA | PASS |
 
 S5-08の合格は、旧Clientの閲覧後に同一fieldを明示上書きする残存制約の解消を意味しない。
 単体件数、全回帰件数、Owner評価は別記録にし、重複加算しない。
@@ -109,4 +141,4 @@ Security/Today/Owner Review/Dashboard/Resume/MCP集合/必須UIの回帰を残�
 承認範囲内の不具合は分析、最小修正、再検証まで行い、合格前に次Gateへ進まない。
 旧入力CAS必須化、状態遷移変更、確認履歴列、新API追加、共通基盤/依存/検索変更は追加Owner承認を要する。
 実装、文書反映、Git反映、Deploy、実データ操作は各回の許可範囲を守る。
-現時点では5B以降もcommit/push/mergeも未承認である。
+2026-10-22時点では5B以降もcommit/push/mergeも未承認だった。現行の工程状態は冒頭を参照し、commit/push/mergeは引き続き未承認。

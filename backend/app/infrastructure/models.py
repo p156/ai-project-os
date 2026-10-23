@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Text, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -63,6 +63,8 @@ class TaskRow(Base):
             "status IN ('TODO','IN_PROGRESS','BLOCKED','COMPLETED','CANCELLED')",
             name="ck_tasks_status",
         ),
+        CheckConstraint("ownership IN ('HUMAN','AI','UNASSIGNED')", name="ck_tasks_ownership"),
+        CheckConstraint("typeof(revision) = 'integer' AND revision > 0", name="ck_tasks_revision"),
         Index("idx_tasks_project_id", "project_id"),
         Index("idx_tasks_goal_id", "goal_id"),
         Index("idx_tasks_status", "status"),
@@ -82,6 +84,10 @@ class TaskRow(Base):
     updated_at: Mapped[str] = mapped_column(Text)
     completed_at: Mapped[str | None] = mapped_column(Text)
     archived_at: Mapped[str | None] = mapped_column(Text)
+    block_reason: Mapped[str | None] = mapped_column(Text)
+    ownership: Mapped[str] = mapped_column(Text, server_default="UNASSIGNED")
+    next_action: Mapped[str | None] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("1"))
 
 
 class TodayTaskSelectionRow(Base):

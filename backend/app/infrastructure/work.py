@@ -4,11 +4,11 @@ from datetime import datetime
 from types import TracebackType
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.application.activity import record_activity
-from app.domain.common import ActorType
+from app.domain.common import ActorType, ConflictError, ValidationError
 from app.domain.goal import Goal
 from app.domain.status import GoalStatus, TaskStatus
 from app.domain.task import Task
@@ -64,6 +64,10 @@ def _task(row: TaskRow) -> Task:
         updated,
         _dt(row.completed_at),
         _dt(row.archived_at),
+        block_reason=row.block_reason,
+        ownership=row.ownership,
+        next_action=row.next_action,
+        revision=row.revision,
     )
 
 
@@ -169,6 +173,10 @@ class SqlAlchemyTaskRepository:
                 updated_at=_text_dt(task.updated_at),
                 completed_at=_text_dt(task.completed_at),
                 archived_at=_text_dt(task.archived_at),
+                block_reason=task.block_reason,
+                ownership=task.ownership.value,
+                next_action=task.next_action,
+                revision=task.revision,
             )
         )
         self.session.flush()
@@ -220,6 +228,52 @@ class SqlAlchemyTaskRepository:
         row.sort_order = task.sort_order
         row.updated_at = _text_dt(task.updated_at)
         row.completed_at, row.archived_at = _text_dt(task.completed_at), _text_dt(task.archived_at)
+        row.block_reason = task.block_reason
+        row.ownership = task.ownership.value
+        row.next_action = task.next_action
+        row.revision = task.revision
+
+    def save_conditional(self, task: Task, *, revision: int, fields: set[str]) -> None:
+        if not self.session.info.get("task_immediate"):
+            raise RuntimeError("Task writes require a fresh reserved transaction.")
+        writable = {
+            "goal_id",
+            "title",
+            "description",
+            "status",
+            "priority",
+            "due_at",
+            "block_reason",
+            "ownership",
+            "next_action",
+            "completed_at",
+            "archived_at",
+            "updated_at",
+            "revision",
+        }
+        if fields - writable or not {"updated_at", "revision"} <= fields:
+            raise ValidationError("Invalid conditional Task write fields.")
+        if task.revision != revision + 1:
+            raise ValidationError("Task revision must increase exactly once.")
+        values = {}
+        for field in fields:
+            value = getattr(task, field)
+            if field in {"status", "ownership"}:
+                value = value.value
+            elif field.endswith("_at"):
+                value = _text_dt(value)
+            elif field == "goal_id":
+                value = str(value) if value is not None else None
+            values[field] = value
+        result = self.session.execute(
+            update(TaskRow.__table__)
+            .where(TaskRow.id == str(task.id), TaskRow.revision == revision)
+            .values(**values)
+        )
+        if result.rowcount != 1:
+            raise ConflictError("Task revision changed; reload before deciding again.")
+        # Core UPDATE must not leave a stale ORM identity in this Session.
+        self.session.expire_all()
 
 
 class SqlAlchemyWorkUnitOfWork:
@@ -228,13 +282,26 @@ class SqlAlchemyWorkUnitOfWork:
 
     def __enter__(self):
         self.session = self.factory()
+        self.task_write = False
         self.goals = SqlAlchemyGoalRepository(self.session)
         self.tasks = SqlAlchemyTaskRepository(self.session)
         return self
 
+    def begin_task_write(self) -> None:
+        connection = self.session.connection()
+        if connection.connection.driver_connection.in_transaction:
+            raise RuntimeError("Task requires a fresh SQLite transaction.")
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        self.task_write = True
+        self.session.info["task_immediate"] = True
+
     def __exit__(self, exc_type, exc_value, traceback: TracebackType | None):
         try:
             self.session.commit() if exc_type is None else self.session.rollback()
+        except BaseException:
+            if self.task_write:
+                self.session.rollback()
+            raise
         finally:
             self.session.close()
 

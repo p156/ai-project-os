@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from contextlib import closing
+from uuid import uuid4
 
 import pytest
 from test_migration_0008 import DAY, NOW, seed, upgrade
@@ -10,7 +11,6 @@ from app.application.restore import RestoreService
 from app.application.restore_validation import RestoreValidationService
 from app.infrastructure.db import create_sqlite_engine, make_session_factory
 from app.infrastructure.models import WorkSessionRow
-from app.infrastructure.today import TodayUnitOfWork
 from app.paths import ensure_app_paths
 
 
@@ -52,29 +52,43 @@ def test_real_old_and_new_backup_restore(tmp_path, monkeypatch, source_revision)
         )
     expected = []
     if source_revision == "0008":
-        with TodayUnitOfWork(factory, "p", write=True) as uow:
+        # Construct the pinned historical schema without the newer TaskRow mapping.
+        with closing(sqlite3.connect(paths.database)) as connection:
             for n, state in enumerate(("SELECTED", "DEFERRED", "HELD", "REMOVED")):
-                row = uow.today.insert(f"t{n:02}", DAY, "Asia/Tokyo", NOW)
-                if state != "SELECTED":
-                    uow.today.update(row.task_id, DAY, "Asia/Tokyo", state, 1, NOW)
+                connection.execute(
+                    "INSERT INTO today_task_selections "
+                    "(id,project_id,task_id,plan_date,timezone,state,revision,"
+                    "created_at,updated_at) "
+                    "VALUES (?,'p',?,?,'Asia/Tokyo',?,?,?,?)",
+                    (
+                        str(uuid4()),
+                        f"t{n:02}",
+                        DAY.isoformat(),
+                        state,
+                        1 if state == "SELECTED" else 2,
+                        NOW.isoformat(),
+                        NOW.isoformat(),
+                    ),
+                )
+            connection.commit()
         with closing(sqlite3.connect(paths.database)) as connection:
             expected = connection.execute(
                 "SELECT * FROM today_task_selections ORDER BY id"
             ).fetchall()
     package = create_backup(paths.database, paths.artifacts, paths.backups).package_path
-    expected_status = "VALID_REQUIRES_MIGRATION" if source_revision == "0007" else "VALID"
+    expected_status = "VALID_REQUIRES_MIGRATION"  # Both historical sources precede 0009.
     assert (
         RestoreValidationService(paths.temp / "validation").validate(package).status
         == expected_status
     )
-    upgrade(engine, "0008")
+    upgrade(engine, "head")
     with factory.begin() as session:
         session.get(WorkSessionRow, "session").handoff_json = "changed after backup"
     result = RestoreService(paths).restore(package)
     assert result.status == "COMPLETED", result
     assert result.restart_required and not result.manual_recovery_required
     with closing(sqlite3.connect(paths.database)) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("0008",)
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("0009",)
         assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
         assert (

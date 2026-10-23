@@ -4,15 +4,15 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Body, Depends, Query, Request
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator
 
 from app.api.dependencies import get_goal_service, get_task_service
 from app.application.work import GoalService, TaskService
 from app.domain.common import ValidationError
 from app.domain.goal import Goal
 from app.domain.status import GoalStatus, TaskStatus
-from app.domain.task import Task
+from app.domain.task import Task, TaskOwnership
 
 router = APIRouter(tags=["work"])
 
@@ -62,7 +62,34 @@ class GoalTreeOut(GoalOut):
     children: list[GoalTreeOut]
 
 
+def _non_null_task_input(schema):
+    """Optional means omitted, never an explicit null for these Task inputs."""
+    schema.pop("default", None)
+    for variant in schema.pop("anyOf", []):
+        if variant.get("type") != "null":
+            schema.update(variant)
+            break
+
+
+class TaskRevision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_revision: Annotated[StrictInt, Field(gt=0)] | None = Field(
+        default=None, json_schema_extra=_non_null_task_input
+    )
+
+    @field_validator("expected_revision", mode="before")
+    @classmethod
+    def reject_null_revision(cls, value):
+        if value is None:
+            raise ValueError("expected_revision cannot be null.")
+        return value
+
+
 class TaskCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    block_reason: StrictStr | None = None
+    ownership: TaskOwnership = TaskOwnership.UNASSIGNED
+    next_action: StrictStr | None = None
     goal_id: UUID | None = None
     title: str = Field(min_length=1, max_length=200)
     description: str | None = None
@@ -71,7 +98,18 @@ class TaskCreate(BaseModel):
     sort_order: int = 0
 
 
-class TaskUpdate(BaseModel):
+class TaskUpdate(TaskRevision):
+    block_reason: StrictStr | None = None
+    ownership: TaskOwnership | None = Field(default=None, json_schema_extra=_non_null_task_input)
+    next_action: StrictStr | None = None
+
+    @field_validator("ownership", mode="before")
+    @classmethod
+    def reject_null_ownership(cls, value):
+        if value is None:
+            raise ValueError("ownership cannot be null.")
+        return value
+
     goal_id: UUID | None = None
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
@@ -81,6 +119,10 @@ class TaskUpdate(BaseModel):
 
 
 class TaskOut(BaseModel):
+    block_reason: str | None
+    ownership: TaskOwnership
+    next_action: str | None
+    revision: int
     id: UUID
     project_id: UUID
     goal_id: UUID | None
@@ -247,29 +289,52 @@ def update_task(
     request: Request,
     service: Annotated[TaskService, Depends(get_task_service)],
 ) -> TaskOut:
-    if not payload.model_fields_set:
+    fields = payload.model_fields_set - {"expected_revision"}
+    if not fields:
         raise ValidationError("At least one task field must be provided.")
     if "title" in payload.model_fields_set and payload.title is None:
         raise ValidationError("Task title cannot be null.")
     return task_out(
         service.update(
             task_id,
-            **payload.model_dump(),
-            fields=payload.model_fields_set,
+            **payload.model_dump(exclude={"expected_revision"}),
+            **(
+                {"expected_revision": payload.expected_revision}
+                if "expected_revision" in payload.model_fields_set
+                else {}
+            ),
+            fields=fields,
             request_id=request.state.request_id,
         )
     )
 
 
+async def task_revision_input(
+    request: Request,
+    payload: Annotated[TaskRevision | None, Body(json_schema_extra=_non_null_task_input)] = None,
+):
+    if payload is None:
+        if await request.body():
+            raise ValidationError("Task operation body must be an object.")
+        return {}
+    return payload.model_dump(exclude_unset=True)
+
+
 @router.post("/tasks/{task_id}/complete", response_model=TaskOut)
 def complete_task(
-    task_id: UUID, request: Request, service: Annotated[TaskService, Depends(get_task_service)]
+    task_id: UUID,
+    request: Request,
+    service: Annotated[TaskService, Depends(get_task_service)],
+    revision: Annotated[dict, Depends(task_revision_input)],
 ) -> TaskOut:
-    return task_out(service.complete(task_id, request.state.request_id))
+    return task_out(service.complete(task_id, request.state.request_id, **revision))
 
 
 @router.post("/tasks/{task_id}/archive", response_model=TaskOut)
 def archive_task(
-    task_id: UUID, request: Request, service: Annotated[TaskService, Depends(get_task_service)]
+    task_id: UUID,
+    request: Request,
+    service: Annotated[TaskService, Depends(get_task_service)],
+    revision: Annotated[dict, Depends(task_revision_input)],
 ) -> TaskOut:
-    return task_out(service.archive(task_id, request.state.request_id))
+    return task_out(service.archive(task_id, request.state.request_id, **revision))

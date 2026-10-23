@@ -114,7 +114,7 @@ def test_upgrade_migrates_schema_and_existing_data(tmp_path, monkeypatch) -> Non
         )
         assert (
             connection.execute(
-                text("SELECT COUNT(*) FROM alembic_version WHERE version_num='0008'")
+                text("SELECT COUNT(*) FROM alembic_version WHERE version_num='0009'")
             ).scalar_one()
             == 1
         )

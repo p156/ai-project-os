@@ -50,6 +50,7 @@ function lockRestoreShell(locked) {
 function restoreBlocking() {
   if (typeof stepUI !== "undefined") closeStepConfirmation();
   if (!restoreLocked()) return;
+  discardTaskEditor();
   lockRestoreShell(true);
   const result = state.restoreBlock || {};
   const recovery = result.manual_recovery_required === true;
@@ -77,6 +78,250 @@ function handleRestoreFailure(error) {
 }
 const dialog = document.getElementById("editor");
 const form = document.getElementById("editor-form");
+// Step 5E: Task intent, revisions and outstanding writes remain in memory only.
+const taskUI = {active:null, serial:0, operations:new Map()};
+const taskOwnership = {HUMAN:'人', AI:'AI', UNASSIGNED:'未割当'};
+const taskRevision = value => Number.isSafeInteger(value) && value > 0;
+const taskFields = ['title','description','goal_id','priority','status','block_reason','ownership','next_action'];
+function taskText(value) {
+  const text=String(value??'').replace(/\r\n?/g,'\n');
+  for(const char of text) {
+    const cp=char.codePointAt(0);
+    if((cp<32&&cp!==9&&cp!==10)||(cp>=127&&cp<=159)||(cp>=0xd800&&cp<=0xdfff))throw Error('使用できない制御文字またはUnicodeが含まれています。');
+  }
+  // Match Python str.strip; U+FEFF is content, not whitespace.
+  const normalized=text.replace(/^[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/gu,'');
+  if([...normalized].length>1000||new Blob([normalized]).size>4096)throw Error('1,000文字かつUTF-8で4,096バイト以内にしてください。');
+  return normalized||null;
+}
+function taskCurrent(ctx) {return taskUI.active===ctx&&ctx.serial===taskUI.serial&&ctx.current()&&dialog.open&&!restoreLocked();}
+function taskRaw() {return Object.fromEntries([...form.querySelectorAll('input[name],select[name],textarea[name]')].map(input=>[input.name,input.value]));}
+function taskDirty() {
+  const ctx=taskUI.active;
+  return [...taskUI.operations.values()].some(op=>op.pending) || Boolean(ctx&&(ctx.blockOpen||ctx.frozen||ctx.pending||(ctx.operation==='edit'&&JSON.stringify(taskRaw())!==ctx.initial)));
+}
+function allowTaskLeave() {return !taskDirty()||window.confirm('タスクに未保存の入力または結果未確認の要求があります。画面を離れますか？送信済み要求はサーバーで完了する場合があります。');}
+function discardTaskEditor() {
+  if(!taskUI.active)return;
+  taskUI.active=null;taskUI.serial++;
+  if(dialog.open)dialog.close();
+  dialog.classList.remove('task-editor');dialog.removeAttribute('aria-labelledby');dialog.removeAttribute('aria-describedby');
+}
+function taskTarget(ctx) {return ctx.base?`/tasks/${encodeURIComponent(ctx.base.id)}`:`/projects/${encodeURIComponent(ctx.project)}/tasks`;}
+function taskPendingPayload(ctx) {
+  if(ctx.operation==='complete')return {status:'COMPLETED'};
+  if(ctx.operation==='archive')return {archived_at:'保管する'};
+  const raw=taskRaw(),payload={title:String(raw.title||'').trim(),description:String(raw.description||'').trim()||null,goal_id:raw.goal_id||null,priority:Number(raw.priority)};
+  if(!payload.title||[...payload.title].length>200)throw Error('タスク名は1〜200文字で入力してください。');
+  if(!Number.isSafeInteger(payload.priority))throw Error('優先度は整数で入力してください。');
+  for(const key of ['block_reason','next_action'])payload[key]=taskText(raw[key]);
+  if(!Object.hasOwn(taskOwnership,raw.ownership))throw Error('担当区分を選択してください。');
+  payload.ownership=raw.ownership;
+  if(ctx.base)payload.status=raw.status;
+  if(ctx.base)return Object.fromEntries(Object.entries(payload).filter(([key,value])=>value!==(ctx.base[key]??(key==='ownership'?'UNASSIGNED':null))));
+  return Object.fromEntries(Object.entries(payload).filter(([,value])=>value!==null));
+}
+function taskPlanned(ctx) {
+  try{return taskPendingPayload(ctx);}catch{return taskRaw();}
+}
+function taskDisplay(key,value) {
+  if(key==='status'&&value)return uiLabel(value,'tasks');
+  if(key==='ownership'&&Object.hasOwn(taskOwnership,value))return taskOwnership[value];
+  if(key==='archived_at'&&value&&value!=='保管する')return date(value);
+  return structuredValue(value);
+}
+function taskMaturityFacts(item) {
+  return restoreFacts([
+    ['版',item.revision],['状態',uiLabel(item.status,'tasks')],['担当区分',taskOwnership[item.ownership]||'取得できません'],
+    [item.status==='BLOCKED'?'記録されているBlock理由（現在の有効性は未確認）':'保持している過去のBlock理由',item.block_reason||'理由の記録なし'],
+    ['タスク固有の次の行動',item.next_action||'未記録'],['更新時刻',date(item.updated_at)],['保管日時',date(item.archived_at)]
+  ]);
+}
+function taskFeedback(ctx,message,kind='status') {
+  if(!taskCurrent(ctx))return;
+  const host=document.getElementById('task-feedback');
+  host.innerHTML=`<div class="${kind==='alert'?'error-panel':'task-notice'}" role="${kind}"><h3 tabindex="-1">${esc(message)}</h3>${ctx.requestId?`<p>照会ID: ${esc(ctx.requestId)}</p>`:''}</div>`;
+}
+function taskFreeze(ctx) {
+  if(!taskCurrent(ctx))return;
+  document.getElementById('task-inputs').disabled=Boolean(ctx.pending||ctx.frozen);
+  const submit=document.getElementById('dialog-submit');
+  submit.disabled=Boolean(ctx.pending||ctx.frozen||(ctx.base&&!taskRevision(ctx.base.revision)));
+  form.setAttribute('aria-busy',String(Boolean(ctx.pending)));
+}
+function taskBlockPrompt(ctx) {
+  ctx.blockOpen=true;ctx.blockPriorStatus=ctx.lastStatus||ctx.base.status;
+  const host=document.getElementById('task-block-review');
+  host.hidden=false;
+  host.innerHTML=`<h3 id="task-block-title" tabindex="-1">過去のBlock理由を再確認</h3><p>過去に記録した理由です。現在も有効か確認してください。確認操作だけでは保存されません。理由なしの対応待ちも選べます。</p><pre class="task-text">${esc(ctx.base.block_reason||'過去の理由は記録されていません。')}</pre><div class="task-actions">${button('過去の理由を使用','task-block-use')}${button('理由を修正','task-block-edit')}${button('修正した理由を確認','task-block-edited')}${button('理由を消去して確認','task-block-clear')}${button('再Blockを取消','task-block-cancel')}</div>`;
+  host.querySelector('h3').focus();
+}
+function taskBlockChoice(ctx,action) {
+  if(!taskCurrent(ctx)||ctx.pending||ctx.frozen||!ctx.blockOpen)return;
+  ctx.readSerial++;ctx.intent=null;
+  const reason=document.getElementById('field-block_reason'),status=document.getElementById('field-status');
+  if(action==='edit'){reason.focus();return;}
+  if(action==='cancel') {status.value=ctx.blockPriorStatus;ctx.lastStatus=status.value;ctx.blockApproval=null;}
+  else {
+    if(action==='use')reason.value=ctx.base.block_reason||'';
+    if(action==='clear')reason.value='';
+    try {ctx.blockApproval=taskText(reason.value);}catch(error){taskFeedback(ctx,error.message,'alert');reason.focus();return;}
+    ctx.blockAccepted=true;
+  }
+  ctx.blockOpen=false;document.getElementById('task-block-review').hidden=true;
+  taskFeedback(ctx,action==='cancel'?'再Blockを取り消しました。ほかの入力は保持しています。':'理由を確認しました。まだ保存していません。最後に「変更を保存」を押してください。');
+  status.focus();
+}
+async function taskEditor(existing=null,operation='edit') {
+  if(restoreLocked()||state.validationBusy)return;
+  if(taskUI.active&&!allowTaskLeave())return;
+  discardTaskEditor();
+  const current=viewReadCurrent(),projectId=state.projectId,serial=++taskUI.serial;
+  let goals=[];
+  try {if(operation==='edit')goals=await request(`/projects/${projectId}/goals`);}
+  catch(error){if(!current()||serial!==taskUI.serial)return;throw error;}
+  if(!current()||serial!==taskUI.serial||restoreLocked())return;
+  const base=existing?{...existing}:null;
+  const key=`${projectId}:${base?.id||'new'}`,outstanding=taskUI.operations.get(key);
+  const display={...(base||{}),...(outstanding?.payload||{})};
+  const ctx={base,intent:outstanding?.payload||null,project:projectId,operation,current,serial,key,pending:outstanding?.pending||false,frozen:Boolean(outstanding),lastStatus:base?.status,requestId:null,readSerial:0,trigger:document.activeElement,blockAccepted:false};
+  taskUI.active=ctx;
+  const editing=Boolean(base),verb=operation==='complete'?'完了を保存':operation==='archive'?'保管を保存':editing?'変更を保存':'作成';
+  const fields=operation==='edit'?
+    field('title','タスク名','text',display.title,true)+field('description','説明','textarea',display.description)+field('goal_id','関連目標','select',display.goal_id||'',false,[{value:'',label:'関連なし'},...goals.map(g=>({value:g.id,label:g.title}))])+field('priority','優先度','number',display.priority??100)+(editing?field('status','状態','select',display.status,false,statusOptions(['TODO','IN_PROGRESS','BLOCKED','COMPLETED','CANCELLED'])):'')+
+    field('ownership','担当区分（認可権限とは別）','select',display.ownership||'UNASSIGNED',false,Object.entries(taskOwnership).map(([value,label])=>({value,label})))+
+    field('block_reason','Block理由','textarea',display.block_reason)+`<p id="task-reason-help">${base?.block_reason&&base.status!=='BLOCKED'?'保持している過去のBlock理由です。現在の妨げを示すものではありません。':''}解除後も過去の理由として保持します。再Block時に現在も有効か確認してください。理由なしも許容します。</p>`+
+    field('next_action','タスク固有の次の行動','textarea',display.next_action)+`<p id="task-next-help">AI引き継ぎのNext Actionとは別の記録です。自動同期しません。</p>`:
+    `<p>${operation==='complete'?'このタスクを完了にします。':'このタスクを保管します。'}新3項目は保持します。内容を確認してから保存してください。</p>${taskMaturityFacts(base)}`;
+  document.getElementById('dialog-title').textContent=operation==='edit'?(editing?'タスクを編集':'タスクを作成'):(operation==='complete'?'タスクの完了を確認':'タスクの保管を確認');
+  document.getElementById('dialog-kicker').textContent=project()?.name||'タスク管理';
+  document.getElementById('dialog-fields').innerHTML=`<p id="task-editor-description">${editing?`取得したタスクの版：${esc(base.revision??'不明')}`:'新規タスク'}。保存は明示操作で行います。</p><fieldset id="task-inputs" class="task-inputs"><legend class="sr-only">タスクの内容</legend>${fields}<section id="task-block-review" aria-labelledby="task-block-title" hidden></section></fieldset><div id="task-feedback" aria-live="polite"></div><div class="task-actions">${button('現在値を取得して比較','task-recheck')}</div>`;
+  dialog.classList.add('task-editor');dialog.setAttribute('aria-labelledby','dialog-title');dialog.setAttribute('aria-describedby','task-editor-description');
+  document.getElementById('dialog-submit').textContent=verb;
+  form.onsubmit=async event=>{event.preventDefault();await taskSave(ctx);};
+  dialog.showModal();ctx.initial=JSON.stringify(taskRaw());taskFreeze(ctx);
+  for(const [key,help] of [['block_reason','task-reason-help'],['next_action','task-next-help']]) {
+    const input=document.getElementById(`field-${key}`);if(input)input.setAttribute('aria-describedby',help);
+  }
+  if(outstanding)taskFeedback(ctx,'先の要求が処理中、または結果未確認です。再送せず現在値を取得してください。','alert');
+  else if(base&&!taskRevision(base.revision))taskFeedback(ctx,'取得したタスクの版を確認できません。現在値を再取得してください。','alert');
+  dialog.querySelector('input,select,textarea')?.focus();
+}
+async function taskSave(ctx) {
+  if(!taskCurrent(ctx)||ctx.pending||ctx.frozen||state.validationBusy)return;
+  if(ctx.base&&!taskRevision(ctx.base.revision))return;
+  let payload;
+  try{payload=taskPendingPayload(ctx);}catch(error){taskFeedback(ctx,error.message,'alert');return;}
+  if(ctx.operation==='edit'&&ctx.base&&document.getElementById('field-status').value==='BLOCKED'&&ctx.base.status!=='BLOCKED') {
+    const reason=taskText(document.getElementById('field-block_reason').value);
+    if(!ctx.blockAccepted||ctx.blockApproval!==reason) {taskBlockPrompt(ctx);return;}
+    payload.status='BLOCKED';payload.block_reason=reason;
+  }
+  if(ctx.operation==='edit'&&ctx.base&&!Object.keys(payload).length) {ctx.saved=true;discardTaskEditor();toast('変更はありません。保存要求は送っていません。');return;}
+  const path=taskTarget(ctx)+(ctx.operation==='edit'?'':`/${ctx.operation}`);
+  const wire=ctx.operation==='edit'?{...payload}:{};
+  if(ctx.base)wire.expected_revision=ctx.base.revision;
+  const op={pending:true,payload:{...payload},operation:ctx.operation,base:ctx.base};
+  taskUI.operations.set(ctx.key,op);ctx.pending=true;ctx.intent={...payload};taskFreeze(ctx);
+  try {
+    const result=await request(path,{method:ctx.operation==='edit'&&ctx.base?'PATCH':'POST',body:JSON.stringify(wire)});
+    if(!result||!taskRevision(result.revision)||typeof result.id!=='string'||(ctx.base&&result.id!==ctx.base.id)||result.project_id!==ctx.project)throw Error('結果を照合できません。');
+    op.pending=false;op.result=result;taskUI.operations.delete(ctx.key);
+    if(!taskCurrent(ctx))return;
+    ctx.pending=false;ctx.saved=true;discardTaskEditor();toast('サーバーの保存応答を確認しました。');
+    if(ctx.current()) {
+      await collection();
+      if(state.view==='tasks'&&state.projectId===ctx.project&&state.items.some(t=>t.id===result.id)) {state.selected=result.id;await detail();}
+    }
+  } catch(error) {
+    op.pending=false;
+    if(!taskCurrent(ctx))return;
+    ctx.pending=false;ctx.requestId=error.requestId||null;
+    if(error.manual_recovery_required||error.restart_required||['RECOVERY_REQUIRED','RESTART_REQUIRED'].includes(error.code)) {state.restoreBlock=error;restoreBlocking();return;}
+    if(error.httpStatus===409||!error.apiResponse||error.httpStatus>=500) {
+      ctx.frozen=true;ctx.intent={...payload};
+      taskFeedback(ctx,error.httpStatus===409?'競合しました（HTTP 409）。入力を保持しました。現在値を取得して比較してください。':'保存結果は不明です。成功と断定せず、GETで現在値を照合してください。再送はしていません。','alert');
+    } else {taskUI.operations.delete(ctx.key);taskFeedback(ctx,errorText(error),'alert');}
+    taskFreeze(ctx);
+  }
+}
+async function taskRecheck(ctx,trigger) {
+  if(!taskCurrent(ctx))return;
+  ctx.pending=Boolean(taskUI.operations.get(ctx.key)?.pending);
+  if(ctx.pending)return;
+  const serial=++ctx.readSerial,focus=document.activeElement,planned=ctx.intent||taskPlanned(ctx);
+  try {
+    const data=await request(ctx.base?taskTarget(ctx):`${taskTarget(ctx)}?limit=200`);
+    if(!taskCurrent(ctx)||serial!==ctx.readSerial)return;
+    if(!ctx.base) {
+      if(!Array.isArray(data.items))throw Error('一覧を照合できません。');
+      ctx.frozen=true;
+      document.getElementById('task-feedback').innerHTML=`<h3 tabindex="-1">作成結果を一覧で確認</h3><p>今回の要求が成功したとは断定できません。タイトルが同じでも別のタスクの可能性があります。自動再作成はしません。</p><ul>${data.items.map(t=>`<li>${esc(t.title)}（${esc(t.id)}）</li>`).join('')}</ul>${button('一覧を確認して作成を中止','task-abandon-create')}`;
+    } else {
+      if(data.id!==ctx.base.id||data.project_id!==ctx.project||!taskRevision(data.revision))throw Error('現在値の版または対象を確認できません。');
+      ctx.server=data;ctx.frozen=true;
+      const labels={title:'タスク名',description:'説明',goal_id:'関連目標',priority:'優先度',status:'状態',block_reason:'Block理由',ownership:'担当区分',next_action:'タスク固有の次の行動',archived_at:'保管日時'};
+      const keys=[...new Set([...taskFields,'archived_at'])];
+      document.getElementById('task-feedback').innerHTML=`<h3 tabindex="-1">送信予定値と現在のServer値の比較</h3><p>現在の版：${esc(data.revision)}。今回の要求の成功を証明するものではありません。入力は保持しています。</p><dl class="task-comparison">${keys.map(key=>`<dt>${esc(labels[key])}</dt><dd><strong>現在値</strong><pre class="task-text">${esc(taskDisplay(key,data[key]))}</pre><strong>送信予定値</strong><pre class="task-text">${esc(taskDisplay(key,Object.hasOwn(planned,key)?planned[key]:ctx.base[key]))}</pre></dd>`).join('')}</dl><label class="task-review-check"><input type="checkbox" id="task-review-ack">現在値と送信予定値を比較しました</label>${button('この版で編集・確認を続ける','task-review-continue')}`;
+    }
+    taskFreeze(ctx);
+    if(document.activeElement===focus&&focus===trigger)document.querySelector('#task-feedback h3')?.focus();
+  } catch(error) {
+    if(!taskCurrent(ctx)||serial!==ctx.readSerial)return;
+    if(error.manual_recovery_required||error.restart_required){state.restoreBlock=error;restoreBlocking();return;}
+    taskFeedback(ctx,'現在値を取得できません。入力を保持しています。取得できるまで保存しないでください。','alert');
+    ctx.frozen=true;taskFreeze(ctx);
+  }
+}
+form.addEventListener('click',async event=>{
+  const action=event.target.closest('[data-action]')?.dataset.action,ctx=taskUI.active;
+  if(!ctx||!taskCurrent(ctx)||!action?.startsWith('task-'))return;
+  if(action.startsWith('task-block-')){taskBlockChoice(ctx,action.slice(11));return;}
+  if(action==='task-recheck'){await taskRecheck(ctx,event.target);return;}
+  if(action==='task-abandon-create') {taskUI.operations.delete(ctx.key);ctx.saved=true;discardTaskEditor();return;}
+  if(action==='task-review-continue') {
+    if(!document.getElementById('task-review-ack')?.checked){document.querySelector('#task-feedback h3').textContent='比較した内容を確認するチェックが必要です。';document.getElementById('task-review-ack')?.focus();return;}
+    ctx.base=ctx.server;ctx.frozen=false;ctx.blockAccepted=false;ctx.intent=null;taskUI.operations.delete(ctx.key);
+    taskFeedback(ctx,'現在値の版を採用しました。入力は保持しています。必要な内容を再確認して、保存を明示してください。');taskFreeze(ctx);
+    document.getElementById('dialog-submit').focus();
+  }
+});
+form.addEventListener('input',()=>{
+  const ctx=taskUI.active;if(!ctx||!taskCurrent(ctx)||ctx.pending||ctx.frozen)return;
+  ctx.readSerial++;ctx.intent=null;ctx.blockAccepted=false;
+  for(const key of ['block_reason','next_action']) {
+    const input=document.getElementById(`field-${key}`);if(!input)continue;
+    try {taskText(input.value);input.setAttribute('aria-invalid','false');}catch{input.setAttribute('aria-invalid','true');}
+  }
+});
+form.addEventListener('change',event=>{
+  const ctx=taskUI.active;if(!ctx||!taskCurrent(ctx)||ctx.pending||ctx.frozen)return;
+  ctx.readSerial++;
+  if(event.target.id==='field-status') {
+    ctx.blockAccepted=false;
+    if(event.target.value==='BLOCKED'&&ctx.base?.status!=='BLOCKED')taskBlockPrompt(ctx);
+    else {ctx.lastStatus=event.target.value;ctx.blockOpen=false;document.getElementById('task-block-review').hidden=true;}
+  }
+});
+for(const id of ['dialog-close','dialog-cancel'])document.getElementById(id).addEventListener('click',event=>{
+  if(taskUI.active&&!allowTaskLeave()){event.preventDefault();event.stopImmediatePropagation();}
+},true);
+dialog.addEventListener('keydown',event=>{
+  const ctx=taskUI.active;if(!ctx||!taskCurrent(ctx)||event.key!=='Tab')return;
+  const controls=[...dialog.querySelectorAll('button,input:not([type="hidden"]),select,textarea,a[href],[tabindex]')].filter(el=>!el.disabled&&!el.closest('[hidden],fieldset[disabled]')&&el.getAttribute('tabindex')!=='-1');
+  const first=controls[0],last=controls.at(-1);if(!first)return;
+  if(!dialog.contains(document.activeElement)||(event.shiftKey&&document.activeElement===first)||(!event.shiftKey&&document.activeElement===last)){
+    event.preventDefault();(event.shiftKey?last:first).focus();
+  }
+});
+dialog.addEventListener('cancel',event=>{if(taskUI.active&&!allowTaskLeave())event.preventDefault();});
+dialog.addEventListener('close',()=>{
+  if(dialog.open)return; // A queued close from a previous editor must not close its successor.
+  const ctx=taskUI.active;discardTaskEditor();
+  if(ctx&&ctx.current()&&!restoreLocked()&&ctx.trigger?.isConnected)ctx.trigger.focus();
+});
+window.addEventListener('beforeunload',event=>{if(taskDirty()){event.preventDefault();event.returnValue='';}});
+
 let viewGeneration = 0;
 const obsoleteRead = () => Object.assign(new Error("Obsolete view response"), {obsoleteView:true});
 function viewReadCurrent() {
@@ -203,6 +448,7 @@ function navigate(view) { if (!restoreLocked() && !state.validationBusy) locatio
 async function route() { return renderRoute(); }
 async function renderRoute() {
   if (restoreLocked()) { restoreBlocking(); return; }
+  if(taskUI.active) {if(!allowTaskLeave())return;discardTaskEditor();}
   const current = beginViewRead();
   closeStepConfirmation();
   stepUI.context = null;
@@ -408,7 +654,7 @@ async function detail(current = viewReadCurrent()) {
   let actions = "";
   if (state.view==="projects") actions = button("編集","edit")+button("保管","archive","danger");
   if (state.view==="goals") actions = button("編集","edit")+button("移動","move")+button("保管","archive","danger");
-  if (state.view==="tasks") actions = button("編集","edit")+(item.status!=="COMPLETED"?button("完了にする","complete","primary"):"");
+  if (state.view==="tasks"&&!item.archived_at) actions = button("編集","edit")+(item.status!=="COMPLETED"?button("完了にする","complete","primary"):"")+button("保管","archive","danger");
   if (state.view==="decisions" && item.status==="DRAFT") actions = button("下書きを編集","edit")+button("決定を確定する","activate","primary");
   if (state.view==="decisions" && item.status==="ACTIVE") actions = button("置換案を作成","supersede","primary");
   if (state.view==="contexts") actions = button("編集","edit");
@@ -419,7 +665,7 @@ async function detail(current = viewReadCurrent()) {
   host.innerHTML = `<div class="detail"><h2>${esc(title)}</h2>${badge(item.status)}
     ${body ? `<p class="body-text">${esc(body)}</p>` : ""}
     ${item.reason ? `<p><span class="meta-label">理由</span><br>${esc(item.reason)}</p>` : ""}
-    <div class="detail-actions">${actions}</div><dl class="facts">${fields.join("")}</dl>
+    <div class="detail-actions">${actions}</div>${state.view==='tasks'?`<section class="task-detail" aria-label="タスク固有の作業情報">${taskMaturityFacts(item)}<p>AI引き継ぎのNext Actionとは別の記録です。</p></section>`:''}<dl class="facts">${fields.join("")}</dl>
     ${state.view==="artifacts" ? '<div id="versions" class="section-stack"></div>' : ""}
     ${state.view==="activity" ? `<h3>変更内容</h3><pre class="preview-text">${esc(item.after_json || item.before_json || "詳細はありません")}</pre>` : ""}
     ${state.view==="goals" ? '<div id="goal-relations" class="section-stack related-records"></div>' : ""}
@@ -458,6 +704,7 @@ async function prepareRelations() {
   state.goals=goals; state.tasks=tasks.items;
 }
 function openDialog(title,kicker,fields,submitLabel,handler) {
+  if(taskUI.active){if(!allowTaskLeave())return;discardTaskEditor();}
   if (restoreLocked() || state.validationBusy) return;
   document.getElementById("dialog-title").textContent=title;
   document.getElementById("dialog-kicker").textContent=kicker;
@@ -485,6 +732,7 @@ function openDialog(title,kicker,fields,submitLabel,handler) {
 const pick = (data,names) => Object.fromEntries(names.map(name => [name,data.get(name) || null]));
 const clean = object => Object.fromEntries(Object.entries(object).filter(([,value]) => value!==null && value!==""));
 async function editor(kind,existing=null) {
+  if(kind==="tasks")return taskEditor(existing);
   await prepareRelations();
   const editing=Boolean(existing);
   const endpoint=kind==="projects"?"/projects":kind==="goals"?`/projects/${state.projectId}/goals`:kind==="tasks"?`/projects/${state.projectId}/tasks`:kind==="decisions"?`/projects/${state.projectId}/decisions`:kind==="contexts"?`/projects/${state.projectId}/contexts`:kind==="notes"?`/projects/${state.projectId}/notes`:`/projects/${state.projectId}/artifacts`;
@@ -712,6 +960,11 @@ async function perform(action, element) {
   if(action==="select"){state.selected=element.dataset.id;await detail();return;}
   const item=state.items.find(row=>row.id===state.selected);
   if(!item)return;
+  if(state.view==='tasks'&&['complete','archive'].includes(action)){
+    if(!window.confirm(action==='complete'?'このタスクを完了にしますか？':'このタスクを保管しますか？'))return;
+    await taskEditor(item,action);const ctx=taskUI.active;
+    if(ctx?.base?.id===item.id&&ctx.operation===action)await taskSave(ctx);return;
+  }
   if(action==="edit"){await editor(state.view,item);return;}
   if(action==="move"){await prepareRelations();await moveGoal(item);return;}
   if(action==="supersede"){state.supersedesId=item.id;await editor("decisions");return;}
@@ -842,8 +1095,8 @@ function ownerReviewLink(id) {
   return validSessionId(id) ? `<a class="button secondary" href="#/ownerReview?session_id=${encodeURIComponent(id)}">この作業の提案を確認</a>` : '';
 }
 function stepDirty() { return Boolean(stepUI.context?.orphanDrafts?.length) || stepUI.drafts.size>0 || Boolean(stepUI.confirmation) || [...stepUI.operations.values()].some(op=>op.pending); }
-function allowStepLeave() { return !stepDirty() || window.confirm('未保存の操作があります。保存中の要求はサーバーで完了する場合があります。画面を離れますか？'); }
-function clearStepDrafts() { stepUI.drafts.clear(); closeStepConfirmation(); }
+function allowStepLeave() { return allowTaskLeave() && (!stepDirty() || window.confirm('未保存の操作があります。保存中の要求はサーバーで完了する場合があります。画面を離れますか？')); }
+function clearStepDrafts() { discardTaskEditor(); stepUI.drafts.clear(); closeStepConfirmation(); }
 function closeStepConfirmation() {
   stepUI.confirmation=null;
   if (stepDialog?.open) stepDialog.close();

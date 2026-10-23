@@ -112,3 +112,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-vi
 .resume-focus .facts{margin-top:12px;padding-top:12px}
 .continuity-surface .facts .facts{margin:0;padding:0;border:0;grid-template-columns:minmax(80px,120px) minmax(0,1fr)}
 @container(max-width:560px){.continuity-surface .facts .facts{grid-template-columns:minmax(0,1fr)}}
+
+/* Step 5E Task forms and comparison share the established visual language. */
+.task-editor{width:min(760px,calc(100% - 28px));max-width:calc(100vw - 28px);overflow-wrap:anywhere}
+.task-editor form{padding:clamp(14px,4vw,24px)}.task-inputs{border:0;padding:0;margin:0;min-width:0}
+.task-editor .field,.task-editor .field>*{min-width:0;max-width:100%;box-sizing:border-box}
+.task-editor textarea{width:100%;white-space:pre-wrap;min-height:110px}.task-editor p{line-height:1.7}
+.task-editor .dialog-actions,.task-actions{display:flex;gap:10px;flex-wrap:wrap}
+.task-editor button{white-space:normal;min-height:44px;overflow-wrap:anywhere}
+.task-editor .facts,.task-comparison,.task-detail .facts{display:grid;grid-template-columns:minmax(90px,140px) minmax(0,1fr);gap:8px 14px}
+.task-comparison dd,.task-detail dd{margin:0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.task-text{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin-block:8px;max-width:100%}
+.task-notice,#task-block-review{background:#f1f7f6;border-inline-start:4px solid #176b8a;padding:14px;margin-block:16px}
+.task-editor [aria-invalid="true"]{border:2px solid #9b452e}.task-review-check{display:flex;align-items:flex-start;gap:10px;margin-block:16px}
+.task-review-check input{width:20px;height:20px;flex:none}.task-detail{margin-block:18px}
+@media(max-width:700px){.task-editor .facts,.task-comparison,.task-detail .facts{grid-template-columns:minmax(0,1fr)}.task-editor .dialog-actions>*{flex:1 1 140px}}

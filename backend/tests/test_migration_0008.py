@@ -2,12 +2,12 @@ from datetime import UTC, date, datetime
 
 import pytest
 from alembic import command
-from sqlalchemy import inspect, text
+from sqlalchemy import MetaData, Table, inspect, text
 from sqlalchemy.exc import IntegrityError
 
 from app.infrastructure.db import create_sqlite_engine, make_session_factory
 from app.infrastructure.migrations import migration_config
-from app.infrastructure.models import Base, ProjectRow, TaskRow
+from app.infrastructure.models import Base, ProjectRow
 
 NOW = datetime(2026, 10, 15, tzinfo=UTC)
 DAY = date(2026, 10, 15)
@@ -33,9 +33,11 @@ def seed(factory, count=25):
                 )
             )
         session.flush()
+        # Seed the actual historical schema, not the current TaskRow metadata.
+        tasks = Table("tasks", MetaData(), autoload_with=session.connection())
         for n in range(count):
-            session.add(
-                TaskRow(
+            session.execute(
+                tasks.insert().values(
                     id=f"t{n:02}",
                     project_id="p",
                     title=f"Task {n}",
@@ -46,8 +48,8 @@ def seed(factory, count=25):
                     updated_at=NOW.isoformat(),
                 )
             )
-        session.add(
-            TaskRow(
+        session.execute(
+            tasks.insert().values(
                 id="other",
                 project_id="q",
                 title="Other",

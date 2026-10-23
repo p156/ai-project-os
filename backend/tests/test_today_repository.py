@@ -16,7 +16,7 @@ from app.infrastructure.today import TodayUnitOfWork, local_day_bounds
 @pytest.fixture
 def factory(tmp_path):
     engine = create_sqlite_engine(tmp_path / "today.sqlite3")
-    upgrade(engine, "0008")
+    upgrade(engine, "head")
     factory = make_session_factory(engine)
     seed(factory)
     return factory

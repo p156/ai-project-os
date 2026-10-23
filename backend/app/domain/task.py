@@ -2,10 +2,45 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
 from app.domain.common import InvalidStateError, ValidationError, new_id, utc_now
 from app.domain.status import TaskStatus
+
+
+class TaskOwnership(StrEnum):
+    HUMAN = "HUMAN"
+    AI = "AI"
+    UNASSIGNED = "UNASSIGNED"
+
+
+def _maturity_text(value: str | None, field: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValidationError(f"{field} must be text or null.")
+    value = value.replace("\r\n", "\n").replace("\r", "\n")
+    if any((ord(c) < 32 and c not in "\n\t") or 127 <= ord(c) <= 159 for c in value):
+        raise ValidationError(f"{field} contains an unsupported control character.")
+    try:
+        encoded = value.strip().encode("utf-8")
+    except UnicodeError as exc:
+        raise ValidationError(f"{field} contains invalid Unicode.") from exc
+    value = value.strip()
+    if len(value) > 1000 or len(encoded) > 4096:
+        raise ValidationError(f"{field} exceeds 1000 characters or 4096 UTF-8 bytes.")
+    return value or None
+
+
+def _ownership(value: TaskOwnership | str) -> TaskOwnership:
+    if not isinstance(value, str):
+        raise ValidationError("Invalid Task ownership.")
+    try:
+        return TaskOwnership(value)
+    except ValueError as exc:
+        raise ValidationError("Invalid Task ownership.") from exc
+
 
 _ALLOWED = {
     TaskStatus.TODO: {
@@ -46,6 +81,17 @@ class Task:
     updated_at: datetime
     completed_at: datetime | None = None
     archived_at: datetime | None = None
+    block_reason: str | None = None
+    ownership: TaskOwnership = TaskOwnership.UNASSIGNED
+    next_action: str | None = None
+    revision: int = 1
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "block_reason", _maturity_text(self.block_reason, "Block reason"))
+        object.__setattr__(self, "ownership", _ownership(self.ownership))
+        object.__setattr__(self, "next_action", _maturity_text(self.next_action, "Next action"))
+        if type(self.revision) is not int or self.revision < 1:
+            raise ValidationError("Task revision must be a positive integer.")
 
     @classmethod
     def create(
@@ -58,6 +104,9 @@ class Task:
         priority: int,
         due_at: datetime | None,
         sort_order: int = 0,
+        block_reason: str | None = None,
+        ownership: TaskOwnership | str = TaskOwnership.UNASSIGNED,
+        next_action: str | None = None,
     ) -> Task:
         now = utc_now()
         return cls(
@@ -72,6 +121,9 @@ class Task:
             sort_order,
             now,
             now,
+            block_reason=block_reason,
+            ownership=ownership,
+            next_action=next_action,
         )
 
     def update(
@@ -84,6 +136,9 @@ class Task:
         due_at: datetime | None,
         goal_id: UUID | None,
         fields: set[str],
+        block_reason: str | None = None,
+        ownership: TaskOwnership | str | None = None,
+        next_action: str | None = None,
     ) -> Task:
         if self.archived_at is not None:
             raise InvalidStateError("Archived task cannot be updated.")
@@ -106,6 +161,9 @@ class Task:
             due_at=due_at if "due_at" in fields else self.due_at,
             updated_at=now,
             completed_at=completed_at,
+            block_reason=block_reason if "block_reason" in fields else self.block_reason,
+            ownership=_ownership(ownership) if "ownership" in fields else self.ownership,
+            next_action=next_action if "next_action" in fields else self.next_action,
         )
 
     def complete(self) -> Task:

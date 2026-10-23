@@ -30,21 +30,22 @@ test('all editors show Japanese labels without translating English names or opti
   ui.evaluate(`state.view=${JSON.stringify(view)}`);await ui.evaluate(`editor(${JSON.stringify(view)})`);
   assert.equal(ui.w.document.querySelector(`label[for="field-${field}"]`).textContent,label);
  }
- await ui.evaluate(`editor('tasks',{id:'${taskId}',title:'English Task ACTIVE',description:'Original Goal',status:'IN_PROGRESS',priority:100})`);
+ await ui.evaluate(`editor('tasks',{id:'${taskId}',title:'English Task ACTIVE',description:'Original Goal',status:'IN_PROGRESS',priority:100,revision:7})`);
  assert.equal(ui.w.document.getElementById('field-title').value,'English Task ACTIVE');
  assert.equal(ui.w.document.getElementById('field-status').value,'IN_PROGRESS');
  assert.equal(ui.w.document.querySelector('#field-status option:checked').textContent,'進行中');
 });
 test('task editor sends original keys, enum and free text, never translated payload',async t=>{
  const ui=await setup(t);ui.evaluate("state.view='tasks'");
- await ui.evaluate(`editor('tasks',{id:'${taskId}',title:'English Task ACTIVE',description:'Original Goal',status:'IN_PROGRESS',priority:100})`);
+ await ui.evaluate(`editor('tasks',{id:'${taskId}',title:'English Task ACTIVE',description:'Original Goal',status:'IN_PROGRESS',priority:100,revision:7})`);
  ui.w.document.getElementById('field-title').value='Edited English Task ACTIVE';
  ui.w.document.getElementById('field-description').value='Original Goal amended';
  ui.w.document.getElementById('field-priority').value='101';
  ui.w.document.getElementById('field-status').value='BLOCKED';
  const form=ui.w.document.getElementById('editor-form');await form.onsubmit({preventDefault(){}});
+ ui.evaluate("taskBlockChoice(taskUI.active,'clear')");await form.onsubmit({preventDefault(){}});
  const sent=ui.calls.find(c=>c.opts.method==='PATCH');assert.equal(sent.url,'/api/v1/tasks/'+taskId);
- assert.deepEqual(JSON.parse(sent.opts.body),{title:'Edited English Task ACTIVE',description:'Original Goal amended',priority:101,status:'BLOCKED'});
+ assert.deepEqual(JSON.parse(sent.opts.body),{title:'Edited English Task ACTIVE',description:'Original Goal amended',priority:101,status:'BLOCKED',block_reason:null,expected_revision:7});
 });
 test('typed metadata is localized, user and arbitrary AI objects remain original and escaped',async t=>{
  const ui=await setup(t);

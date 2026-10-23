@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import base64
 import math
+from datetime import datetime
 from functools import wraps
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, RootModel, StrictInt, StrictStr, field_validator
 from sqlalchemy import select
 
 from app.api.dependencies import (
@@ -31,6 +32,7 @@ from app.domain.common import (
     ValidationError,
 )
 from app.domain.status import TaskStatus
+from app.domain.task import TaskOwnership
 from app.infrastructure.models import (
     ActivityRow,
     ArtifactRow,
@@ -203,7 +205,53 @@ class TasksInput(ProjectInput):
     limit: int = Field(default=100, ge=1, le=200)
 
 
+def _non_null_task_input(schema):
+    """Optional means omitted, never an explicit null for these Task inputs."""
+    schema.pop("default", None)
+    for variant in schema.pop("anyOf", []):
+        if variant.get("type") != "null":
+            schema.update(variant)
+            break
+
+
+class TaskReadValue(BaseModel):
+    """Typed wire output; direct Python callers retain the domain Task result."""
+
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    project_id: UUID
+    goal_id: UUID | None
+    title: str
+    description: str | None
+    status: TaskStatus
+    priority: int
+    due_at: datetime | None
+    sort_order: int
+    created_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None
+    archived_at: datetime | None
+    block_reason: str | None
+    ownership: TaskOwnership
+    next_action: str | None
+    revision: int
+
+
+class TaskReadError(BaseModel):
+    ok: Literal[False]
+    request_id: str
+    error: dict[str, Any]
+
+
+class TaskRead(RootModel[TaskReadValue | TaskReadError]):
+    # Existing handled errors are ordinary structured results, not isError=true.
+    model_config = ConfigDict(json_schema_extra={"type": "object"})
+
+
 class WriteTask(Strict):
+    block_reason: StrictStr | None = None
+    ownership: TaskOwnership = TaskOwnership.UNASSIGNED
+    next_action: StrictStr | None = None
     project_id: UUID
     title: str = Field(min_length=1, max_length=500)
     description: str | None = None
@@ -212,6 +260,20 @@ class WriteTask(Strict):
 
 
 class UpdateTask(Strict):
+    block_reason: StrictStr | None = None
+    ownership: TaskOwnership | None = Field(default=None, json_schema_extra=_non_null_task_input)
+    next_action: StrictStr | None = None
+    expected_revision: Annotated[StrictInt, Field(gt=0)] | None = Field(
+        default=None, json_schema_extra=_non_null_task_input
+    )
+
+    @field_validator("expected_revision", "ownership", mode="before")
+    @classmethod
+    def reject_explicit_null(cls, value):
+        if value is None:
+            raise ValueError("Field cannot be null.")
+        return value
+
     task_id: UUID
     title: str | None = Field(default=None, min_length=1, max_length=500)
     description: str | None = None
@@ -396,7 +458,7 @@ def build_context_package(
 
 
 @safe_tool()
-def create_task(payload: WriteTask) -> dict:
+def create_task(payload: WriteTask) -> TaskRead:
     row = get_task_service().create(
         payload.project_id,
         goal_id=payload.goal_id,
@@ -404,6 +466,9 @@ def create_task(payload: WriteTask) -> dict:
         description=payload.description,
         priority=payload.priority,
         due_at=None,
+        block_reason=payload.block_reason,
+        ownership=payload.ownership,
+        next_action=payload.next_action,
         request_id=None,
         actor_type=ActorType.AI_AGENT,
     )
@@ -411,8 +476,8 @@ def create_task(payload: WriteTask) -> dict:
 
 
 @safe_tool()
-def update_task(payload: UpdateTask) -> dict:
-    fields = payload.model_fields_set
+def update_task(payload: UpdateTask) -> TaskRead:
+    fields = payload.model_fields_set - {"expected_revision"}
     row = get_task_service().update(
         payload.task_id,
         title=payload.title,
@@ -422,6 +487,14 @@ def update_task(payload: UpdateTask) -> dict:
         due_at=None,
         goal_id=None,
         fields=fields,
+        block_reason=payload.block_reason,
+        ownership=payload.ownership,
+        next_action=payload.next_action,
+        **(
+            {"expected_revision": payload.expected_revision}
+            if "expected_revision" in payload.model_fields_set
+            else {}
+        ),
         request_id=None,
         actor_type=ActorType.AI_AGENT,
     )
