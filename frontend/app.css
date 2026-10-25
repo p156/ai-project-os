@@ -127,3 +127,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-vi
 .task-editor [aria-invalid="true"]{border:2px solid #9b452e}.task-review-check{display:flex;align-items:flex-start;gap:10px;margin-block:16px}
 .task-review-check input{width:20px;height:20px;flex:none}.task-detail{margin-block:18px}
 @media(max-width:700px){.task-editor .facts,.task-comparison,.task-detail .facts{grid-template-columns:minmax(0,1fr)}.task-editor .dialog-actions>*{flex:1 1 140px}}
+
+/* Step 6-2: retain free text and reflow without horizontal scrolling. */
+.top-action { margin-bottom: 20px; min-width: 0; overflow-wrap: anywhere; }
+.top-action .facts dd, .top-action h3 { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.top-action a { display: inline-block; margin: 8px 16px 8px 0; }
+.top-action-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 600px) { .top-action .facts { grid-template-columns: 1fr; } .top-action .facts dd { margin-left: 0; } }

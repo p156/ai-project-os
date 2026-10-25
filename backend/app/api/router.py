@@ -9,6 +9,7 @@ from app.api.phase5 import router as phase5_router
 from app.api.projects import router as projects_router
 from app.api.search import router as search_router
 from app.api.today import router as today_router
+from app.api.top_action import router as top_action_router
 from app.api.work import router as work_router
 
 router = APIRouter(prefix="/api/v1")
@@ -21,6 +22,7 @@ router.include_router(search_router)
 router.include_router(backups_router)
 router.include_router(continuity_router)
 router.include_router(today_router)
+router.include_router(top_action_router)
 router.include_router(owner_review_router)
 
 

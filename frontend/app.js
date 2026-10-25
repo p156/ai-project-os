@@ -403,6 +403,7 @@ async function request(path, options = {}) {
     const failure = new Error(message + (error.request_id ? `\nRequest ID: ${error.request_id}` : ""));
     Object.assign(failure, {code:error.code, requestId:error.request_id, apiResponse: true, httpStatus:response.status,
       restart_required:error.restart_required === true, manual_recovery_required:error.manual_recovery_required === true,
+      topActionDayChanged:path.includes("/top-action?") && error.code === "CONFLICT" && error.message === "Plan date changed; reload Top Action.",
       emergency_backup_ids:error.emergency_backup_ids});
     if (error.code === "CONFLICT" && error.message === "Restore maintenance or application restart required.") {
       failure.code = "RECOVERY_REQUIRED";
@@ -472,7 +473,7 @@ async function renderRoute() {
     else if (state.view === "preview") await previewPage(current);
     else await collection(current);
   } catch (error) { if (current()) errorPanel(error); }
-  if (current()) main.focus({preventScroll:true});
+  if (current() && (state.view!=='dashboard' || document.activeElement===document.body || document.activeElement===main)) main.focus({preventScroll:true});
 }
 function needProject() {
   if (state.projectId) return false;
@@ -527,25 +528,28 @@ function readCollection(title, data, view, description = '') {
   const rows = data?.items || [];
   return `<section class="panel panel-pad"><div class="panel-head"><h2>${esc(title)}</h2>${view?`<a href="#/${view}">一覧へ</a>`:''}</div>${description?`<p>${esc(description)}</p>`:''}<p>表示 ${rows.length}件 / 上限 ${esc(data?.limit ?? '—')}件</p>${data?.truncated?'<p class="approval-warning">表示上限に達しています。ほかにも項目があります。</p>':''}${data?.source_session_limit!=null?`<p>質問の探索対象: 最大 ${esc(data.source_session_limit)} 作業記録${data.source_scope_truncated?'。探索範囲外にも作業記録があります。':''}</p>`:''}${rows.length?`<ul class="continuity-list">${rows.map(item=>`<li>${readValue(item,true,view)}${item?.source_session_id?resumeLink(item.source_session_id):''}</li>`).join('')}</ul>`:empty('項目がありません','この表示対象に項目はありません。')}</section>`;
 }
-async function continuityRead(kind, viewCurrent = beginViewRead()) {
+async function continuityRead(kind, viewCurrent = beginViewRead(), host = main) {
+  if(kind==='overview' && host===main)return dashboard(viewCurrent);
   if (needProject()) return;
   const generation = ++readGeneration;
   const projectId = state.projectId;
   const hash = location.hash;
   const current = () => generation === readGeneration && projectId === state.projectId && hash === location.hash && viewCurrent() && !restoreLocked();
   const sessionId = new URLSearchParams(hash.split('?')[1] || '').get('session_id');
-  main.innerHTML = '<div class="continuity-surface">' + heading(kind === 'overview'?'概要':'作業再開','読み取り専用') + '<div class="loading" role="status">読み込み中…</div></div>';
+  const ownedFocus=kind==='overview' && host.contains(document.activeElement);
+  host.innerHTML = '<div class="continuity-surface">' + heading(kind === 'overview'?'概要':'作業再開','読み取り専用') + '<div class="loading" role="status">読み込み中…</div></div>';
+  if(ownedFocus)main.focus({preventScroll:true});
   try {
     if (kind === 'resume' && sessionId !== null && !validSessionId(sessionId)) throw new Error('作業記録IDが不正です。UUIDを確認してください。');
     const data = await request(`/projects/${encodeURIComponent(projectId)}/${kind}${kind==='resume'&&sessionId!==null?'?session_id='+encodeURIComponent(sessionId):''}`);
     if (!current()) return;
     if (kind === 'overview') {
       const groups = [['active_goals','現在の目標','goals'],['open_tasks','未完了のタスク','tasks'],['blocked_tasks','対応待ちのタスク','tasks'],['due_tasks','期限に達したタスク','tasks'],['stale_tasks','長期間未更新のタスク','tasks'],['pending_approvals','承認待ち','approvals'],['decision_drafts','決定の下書き','decisions'],['recent_decisions','最近の決定','decisions'],['recent_activities','最近の活動','activity'],['recent_artifacts','最近の成果物','artifacts'],['open_questions','複数の作業記録の未解決事項',null]];
-      main.innerHTML = heading(data.project.name,'プロジェクトの現在の状況を確認します。',button('再取得','read-refresh')+'<a class="button secondary" href="#/today">今日の作業へ</a><a class="button secondary" href="#/tasks">タスク管理へ</a>') + `<section class="panel panel-pad resume-entry" aria-labelledby="resume-entry-title"><h2 id="resume-entry-title">前回の作業を再開</h2><p>中断した位置と、次にやることを確認できます。</p>${data.last_ai_work_session?resumeLink(data.last_ai_work_session.id):'<a href="#/resume">作業再開を確認</a>'}</section>` + readValue(data.project) + `<div class="dashboard-grid">${groups.map(([key,title,view])=>readCollection(title,data[key],view)).join('')}<section class="panel panel-pad"><h2>直近のAI作業記録</h2>${data.last_ai_work_session?readValue(data.last_ai_work_session)+resumeLink(data.last_ai_work_session.id)+ownerReviewLink(data.last_ai_work_session.id):empty('作業記録がありません','AIの作業記録はまだありません。')}<p><a href="#/resume">最新の作業再開へ</a></p></section></div>`+readSnapshot(data);
+      host.innerHTML = heading(data.project.name,'プロジェクトの現在の状況を確認します。',button('再取得','read-refresh')+'<a class="button secondary" href="#/today">今日の作業へ</a><a class="button secondary" href="#/tasks">タスク管理へ</a>') + `<section class="panel panel-pad resume-entry" aria-labelledby="resume-entry-title"><h2 id="resume-entry-title">前回の作業を再開</h2><p>中断した位置と、次にやることを確認できます。</p>${data.last_ai_work_session?resumeLink(data.last_ai_work_session.id):'<a href="#/resume">作業再開を確認</a>'}</section>` + readValue(data.project) + `<div class="dashboard-grid">${groups.map(([key,title,view])=>readCollection(title,data[key],view)).join('')}<section class="panel panel-pad"><h2>直近のAI作業記録</h2>${data.last_ai_work_session?readValue(data.last_ai_work_session)+resumeLink(data.last_ai_work_session.id)+ownerReviewLink(data.last_ai_work_session.id):empty('作業記録がありません','AIの作業記録はまだありません。')}<p><a href="#/resume">最新の作業再開へ</a></p></section></div>`+readSnapshot(data);
     } else {
       const judgement=data.owner_judgement_needed;
       const previous=data.previous_work_session;
-      main.innerHTML = heading('作業再開','AIの申告と記録を読み取り専用で確認します。',button(sessionId?'この作業記録を再取得':'最新を再取得','read-refresh')+(sessionId?'<a class="button secondary" href="#/resume">最新へ戻る</a>':'')) + resumeFocus(data) + `<section class="panel panel-pad" data-session-details><h2>AIの作業記録</h2>${previous?readValue(previous)+ownerReviewLink(previous.id)+(data.has_resume_information?'':'<p>作業記録はありますが、継続情報はありません。</p>'):empty('作業記録がありません','プロジェクトの判断待ちは概要で確認してください。')}<a href="#/dashboard">概要へ</a></section><div class="dashboard-grid">` +
+      host.innerHTML = heading('作業再開','AIの申告と記録を読み取り専用で確認します。',button(sessionId?'この作業記録を再取得':'最新を再取得','read-refresh')+(sessionId?'<a class="button secondary" href="#/resume">最新へ戻る</a>':'')) + resumeFocus(data) + `<section class="panel panel-pad" data-session-details><h2>AIの作業記録</h2>${previous?readValue(previous)+ownerReviewLink(previous.id)+(data.has_resume_information?'':'<p>作業記録はありますが、継続情報はありません。</p>'):empty('作業記録がありません','プロジェクトの判断待ちは概要で確認してください。')}<a href="#/dashboard">概要へ</a></section><div class="dashboard-grid">` +
         [['completed','完了したこと'],['blocked','進行を妨げていること'],['decision_needed','判断が必要なこと']].map(([key,title])=>readCollection(title,data[key],null,'AIの引き継ぎ申告です。タスク完了や確定した決定の証明ではありません。')).join('')+
         readCollection('AIが申告した変更',data.changed.handoff,null)+readCollection('活動に関連付く変更記録',data.changed.entity_changes,'activity')+
         readCollection('利用者の判断待ち',judgement.handoff,null,'利用者に選択や判断が求められている内容です。担当者からの回答などを待つタスクとは別です。'+ownerDecisionMeaning)+readCollection('判断待ちのAI提案',judgement.proposed_actions,null,'未判断の提案のみです。全判断履歴ではありません。')+
@@ -554,16 +558,91 @@ async function continuityRead(kind, viewCurrent = beginViewRead()) {
         readCollection('選択した作業記録の未解決事項',data.open_questions,null)+readCollection('選択した参考情報',data.context_selections,'contexts','参考情報の本文は取得していません。参照の利用可能性を保証する表示ではありません。')+
         `</div>`+readSnapshot(data);
     }
-    main.innerHTML = `<div class="continuity-surface">${main.innerHTML}</div>`;
-    main.focus({preventScroll:true});
+    host.innerHTML = `<div class="continuity-surface">${host.innerHTML}</div>`;
+    if(kind==='resume')main.focus({preventScroll:true});
   } catch (error) {
     if (!current()) return;
+    if (kind==='overview' && (error.httpStatus===401 || error.httpStatus===403)) { dashboardUI=null; viewGeneration++; errorPanel(error); return; }
     if (error.manual_recovery_required || error.restart_required) { errorPanel(error); return; }
     const message = /作業記録IDが不正/.test(error.message) ? error.message : '取得に失敗しました。認証、プロジェクトと作業記録の組合せ、または保存情報を確認してください。';
-    main.innerHTML = heading(kind==='overview'?'概要':'作業再開','取得失敗')+`<div class="error-panel" role="alert"><p>${esc(message)}</p>${error.httpStatus?`<p>HTTP ${esc(error.httpStatus)}</p>`:''}${error.requestId?`<p>照会ID: ${esc(error.requestId)}</p>`:''}${button('再試行','read-refresh')}<a href="#/resume">最新の作業再開へ</a></div>`;
+    host.innerHTML = heading(kind==='overview'?'概要':'作業再開','取得失敗')+`<div class="error-panel" role="alert"><p>${esc(message)}</p>${error.httpStatus?`<p>HTTP ${esc(error.httpStatus)}</p>`:''}${error.requestId?`<p>照会ID: ${esc(error.requestId)}</p>`:''}${button('再試行','read-refresh')}<a href="#/resume">最新の作業再開へ</a></div>`;
   }
 }
-async function dashboard(current) { return continuityRead('overview', current); }
+// Independent read surfaces: an Overview refresh must not invalidate Top Action.
+let dashboardUI=null;
+function topCurrent(ctx) {
+  return dashboardUI===ctx && ctx.current() && ctx.project===state.projectId &&
+    ctx.timezone===stepUI.timezone && location.hash===ctx.hash && !restoreLocked();
+}
+function topExpired(ctx) {
+  if(!topCurrent(ctx))return false;
+  if(stepDay(ctx.timezone)===ctx.day)return false;
+  ctx.serial++;ctx.data=null;ctx.status='day';renderTop(ctx);return true;
+}
+function renderTop(ctx) {
+  if(!topCurrent(ctx))return;
+  const host=document.getElementById('top-action');if(!host)return;
+  const active=document.activeElement,owned=host.contains(active),key=active?.dataset.topKey;
+  let body='';
+  if(ctx.status==='loading')body='<p role="status">今日の先頭対象を読込中…</p>';
+  else if(ctx.status==='day')body='<p role="alert">日付が変わったか、Serverの当日と一致しません。当日を再取得してください。前日の対象は使用できません。</p>';
+  else if(ctx.status==='error')body=`<p role="alert">先頭対象の取得に失敗しました。対象なしとは断定できません。</p>${ctx.error?.httpStatus?`<p>HTTP ${esc(ctx.error.httpStatus)}</p>`:''}${ctx.error?.requestId?`<p>照会ID: ${esc(ctx.error.requestId)}</p>`:''}`;
+  else {
+    const data=ctx.data,task=data.target?.task;
+    body=`<p>計画日: ${esc(calendarDate(data.plan_date))} / ${esc(data.timezone)}</p><p>Top Action取得時刻: ${esc(date(data.snapshot_at,ctx.timezone))}（概要とは別取得）</p>`;
+    if(task)body+=`<h3>${esc(task.title)}</h3>${restoreFacts([
+      ['状態',uiLabel(task.status,'tasks')],['担当区分',taskOwnership[task.ownership]],
+      ['タスク固有の次の行動',task.next_action??'未記録'],
+      [task.status==='BLOCKED'?'記録されているBlock理由（現在の有効性は未確認）':'保持している過去のBlock理由',task.block_reason??'理由の記録なし']
+    ])}${task.status==='BLOCKED'?'<p>対応待ちの対象です。実行可能とは限りません。</p>':''}<p>担当区分は実行許可ではありません。AI担当でも自動実行しません。</p><a data-top-key="task" href="#/tasks?task_id=${encodeURIComponent(task.id)}">タスク管理で開く</a>`;
+    else body+=`<p>${data.empty_reason==='NO_SELECTED'?'今日の対象に選ばれたタスクはありません。':'選ばれたタスクはすべて完了・取消・保管済みで、表示できる対象がありません。'}</p>`;
+    body+='<a data-top-key="today" href="#/today">今日の作業で確認</a>';
+  }
+  host.setAttribute('aria-busy',String(ctx.status==='loading'));
+  host.innerHTML=`<h2 id="top-action-title">今日の先頭対象</h2><p>今日の対象から先頭を表示。優先順位の指定ではありません。</p>${body}<div class="top-action-controls">${button('先頭対象を再取得','top-refresh')}</div>`;
+  host.querySelector('[data-action="top-refresh"]').dataset.topKey='refresh';
+  // Only restore focus when the replaced subtree owned it. Never steal outside focus.
+  if(owned)(host.querySelector(`[data-top-key="${key==='task'||key==='today'?key:'refresh'}"]`)||host.querySelector('[data-top-key="refresh"]')).focus({preventScroll:true});
+}
+async function readTop(ctx) {
+  if(!topCurrent(ctx))return;
+  const serial=++ctx.serial;ctx.day=stepDay(ctx.timezone);const day=ctx.day;
+  ctx.status='loading';ctx.data=null;ctx.error=null;renderTop(ctx);
+  try {
+    const data=await request(`/projects/${encodeURIComponent(ctx.project)}/top-action?date=${encodeURIComponent(day)}&timezone=${encodeURIComponent(ctx.timezone)}`);
+    if(!topCurrent(ctx)||serial!==ctx.serial)return;
+    if(topExpired(ctx))return;
+    if(data.project_id!==ctx.project||data.plan_date!==day||data.timezone!==ctx.timezone||data.selection_method!=='TODAY_SAVED_ORDER'||!Number.isFinite(Date.parse(data.snapshot_at))||
+      (data.target===null?!['NO_SELECTED','ALL_SELECTED_INVALID'].includes(data.empty_reason):!data.target?.selection||!data.target?.task||data.empty_reason!==null))throw Error('Invalid Top Action response');
+    ctx.data=data;ctx.status='ready';renderTop(ctx);
+  } catch(error) {
+    if(!topCurrent(ctx)||serial!==ctx.serial)return;
+    if(error.manual_recovery_required||error.restart_required){errorPanel(error);return;}
+    if(error.httpStatus===401||error.httpStatus===403){dashboardUI=null;viewGeneration++;errorPanel(error);return;}
+    if(topExpired(ctx))return;
+    ctx.error=error;ctx.status=error.topActionDayChanged?'day':'error';renderTop(ctx);
+  }
+}
+async function dashboard(current=beginViewRead()) {
+  if(needProject())return;
+  const ctx={current,project:state.projectId,hash:location.hash,timezone:stepUI.timezone,day:stepDay(stepUI.timezone),serial:0};
+  dashboardUI=ctx;
+  main.innerHTML='<div class="continuity-surface"><div id="top-action" class="panel panel-pad top-action" role="region" aria-labelledby="top-action-title" aria-live="polite"></div><div id="dashboard-overview"></div></div>';
+  await Promise.all([readTop(ctx),continuityRead('overview',current,document.getElementById('dashboard-overview'))]);
+}
+main.addEventListener('click',event=>{
+  const target=event.target.closest('#top-action a, #top-action button');
+  if(!target)return;
+  const ctx=dashboardUI;
+  if(!ctx||!topCurrent(ctx)){event.preventDefault();return;}
+  if(target.dataset.action==='top-refresh'){event.preventDefault();void readTop(ctx);return;}
+  if(topExpired(ctx))event.preventDefault();
+},true);
+function checkTopDay(){const ctx=dashboardUI;if(ctx&&topCurrent(ctx))topExpired(ctx);}
+window.addEventListener('focus',checkTopDay);
+window.addEventListener('pageshow',checkTopDay);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTopDay();});
+
 async function resumePage(current) { return continuityRead('resume', current); }
 const configurations = {
   projects:{title:"プロジェクト",description:"作業の単位を管理します。",endpoint:()=>"/projects?limit=200",unwrap:data=>data.items,name:item=>item.name,body:item=>item.description},
@@ -953,7 +1032,7 @@ async function perform(action, element) {
     try{await request(`/approval-requests/${element.dataset.id}/${action==="approval-approve"?"approve":"reject"}`,{method:"POST"});toast(action==="approval-approve"?"承認して実行しました。":"承認申請を却下しました。");await refreshApprovalBadge();await approvalsPage();}finally{state.approvalBusy=false;}
     return;
   }
-  if(action==="read-refresh"){await renderRoute();return;}
+  if(action==="read-refresh"){if(dashboardUI&&topCurrent(dashboardUI)){await continuityRead('overview',dashboardUI.current,document.getElementById('dashboard-overview'));}else await renderRoute();return;}
   if(action==="new-project"){await editor("projects");return;}
   if(action==="new-task"){if(!needProject())await editor("tasks");return;}
   if(action==="new"){await editor(state.view);return;}

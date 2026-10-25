@@ -12,6 +12,7 @@ from app.application.projects import ProjectService
 from app.application.restore_api import RestoreAPIService
 from app.application.resume import ResumePackageService
 from app.application.today import TodayService
+from app.application.top_action import TopActionService
 from app.application.work import GoalService, TaskService
 from app.application.work_sessions import WorkSessionService
 from app.config import Settings
@@ -108,3 +109,8 @@ def get_today_service() -> TodayService:
 @lru_cache(maxsize=1)
 def get_owner_review_service() -> OwnerReviewService:
     return OwnerReviewService(get_session_factory())
+
+
+@lru_cache(maxsize=1)
+def get_top_action_service() -> TopActionService:
+    return TopActionService(get_session_factory())

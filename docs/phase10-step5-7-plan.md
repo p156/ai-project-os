@@ -1,5 +1,15 @@
 # Phase 10 Step 5〜7実装計画とAcceptance
 
+## 最新Owner承認：Phase 10 Step 6 COMPLETE（2026-10-25）
+
+Ownerの直接承認によりStep 6全体をCOMPLETEとする。S6-01〜S6-10は全件PASS。
+[Step 6完了承認記録](phase10-step6-complete.md)を現在状態の正とする。
+以降のStep 5承認時点の「Step 6未着手・実装未承認」「S6 NOT TESTED」やGit未承認表示は当時の履歴として保持する。
+Step 6-1 GateおよびE2E JSONの固定scope/step6_3 NOT TESTEDも保存時点の証拠であり、書き換えない。
+今回の承認は完了記録更新とStep 6差分のcommit・GitHub mainへの安全な統合/pushを含む。統合結果は別途実行証跡で確認する。
+Phase 10全体は未完了。Step 7/P10-01〜P10-10と新30秒評価は未着手・NOT TESTED、Deployは禁止。
+S3-16の過去FAIL＋EXCEPTION_ACCEPTED、元の案内なし30秒条件NOT_VERIFIEDを維持し、Step 7へ転用しない。
+
 ## 最新Owner承認：Phase 10 Step 5 COMPLETE（2026-10-24）
 
 OwnerがStep 5全体のCOMPLETEを承認した。Step 5B・5C・5D・5E・5FはCOMPLETE、S5-01〜S5-16は個別にPASS。
