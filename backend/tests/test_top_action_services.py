@@ -67,13 +67,13 @@ def corrupt(c, sql, parameters=()):
         raw.close()
 
 
-def test_saved_order_tie_candidate_limit_reselection_no_writes(top, monkeypatch):
+def test_priority_beats_saved_order_candidate_limit_reselection_no_writes(top, monkeypatch):
     c = top
     # Beyond the 20 candidate display slots; priority/sort_order deliberately inverted.
     for _ in range(25):
         c.add(TaskRow, id=str(uuid4()), project_id=c.a, priority=0, sort_order=-100)
     first = save(c, priority=3, sort_order=999, selection_id=str(uuid4()))
-    save(c, priority=0, sort_order=-999, stamp=NOW + timedelta(seconds=1))
+    higher_priority = save(c, priority=0, sort_order=-999, stamp=NOW + timedelta(seconds=1))
     with c.factory.begin() as db:
         row = db.query(TodayTaskSelectionRow).filter_by(task_id=first).one()
         row.state, row.revision = "REMOVED", 2
@@ -92,21 +92,47 @@ def test_saved_order_tie_candidate_limit_reselection_no_writes(top, monkeypatch)
         result = c.top.read(c.a, DAY)
     finally:
         event.remove(c.engine, "before_cursor_execute", capture)
-    assert result["target"]["task"]["id"] == first
-    assert result["target"]["selection"]["revision"] == 3
-    assert result["selection_method"] == "TODAY_SAVED_ORDER"
+    assert result["target"]["task"]["id"] == higher_priority
+    assert result["target"]["selection"]["revision"] == 1
+    assert result["selection_method"] == "TODAY_PRIORITY_ORDER"
     assert result["snapshot_at"] == NOW.isoformat() and c.calls == 1
     assert snapshot(c) == before
     assert not any(
         s.lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE", "REPLACE")) for s in statements
     )
     assert not c.open_connections
+    monkeypatch.undo()
+    saved = c.today.read(c.a, DAY)["saved"]
+    assert [row["task_id"] for row in saved] == [higher_priority, first]
+    assert saved[1]["revision"] == 3
 
 
-def test_same_timestamp_uses_id_not_insertion_order(top):
-    high = save(top, selection_id="ffffffff-ffff-4fff-bfff-ffffffffffff")
-    low = save(top, selection_id="00000000-0000-4000-8000-000000000001")
+def test_same_priority_and_task_timestamp_use_task_id_not_selection_order(top):
+    high = save(top, task_id="ffffffff-ffff-4fff-bfff-ffffffffffff",
+                selection_id="00000000-0000-4000-8000-000000000001")
+    low = save(top, task_id="00000000-0000-4000-8000-000000000002",
+               selection_id="ffffffff-ffff-4fff-bfff-ffffffffffff")
     assert top.top.read(top.a, DAY)["target"]["task"]["id"] == low != high
+
+
+def test_priority_change_reorders_candidates_saved_and_top_without_rewriting_selection(top):
+    c = top
+    overdue = save(c, priority=8, due_at=(NOW-timedelta(days=1)).isoformat(),
+                   status="IN_PROGRESS")
+    higher = save(c, priority=1, stamp=NOW+timedelta(seconds=1), status="BLOCKED")
+    before = snapshot(c)
+    today = c.today.read(c.a, DAY)
+    assert [row["task_id"] for row in today["saved"]] == [higher, overdue]
+    assert c.top.read(c.a, DAY)["target"]["task"]["id"] == higher
+    assert snapshot(c) == before
+    with c.factory.begin() as db:
+        db.get(TaskRow, overdue).priority = -1
+    changed = snapshot(c)
+    assert c.today.read(c.a, DAY)["candidates"][0]["task"]["id"] == overdue
+    assert c.today.read(c.a, DAY)["saved"][0]["task_id"] == overdue
+    assert c.top.read(c.a, DAY)["target"]["task"]["id"] == overdue
+    assert snapshot(c) == changed
+    assert before["today_task_selections"] == changed["today_task_selections"]
 
 
 @pytest.mark.parametrize("state", [None, "DEFERRED", "HELD", "REMOVED"])

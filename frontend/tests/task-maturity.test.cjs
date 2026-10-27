@@ -112,7 +112,7 @@ test('Long Unicode, controls and whitespace validation matches Domain without UT
 
 test('Details and comparison render XSS, long Japanese and newlines as escaped plain text',async t=>{
  const evil='<img src=x onerror=alert(1)>\n'+'長い日本語'.repeat(150),ui=await setup(t,undefined,{block_reason:evil,next_action:evil});
- ui.evaluate(`state.selected='${id}';detail()`);assert.match(ui.text(),/保持している過去のBlock理由/);assert.equal(ui.w.document.querySelectorAll('#detail img,#detail script').length,0);assert.match(ui.w.document.querySelector('.task-detail').textContent,/AI引き継ぎ/);
+ ui.evaluate(`state.selected='${id}';detail()`);assert.match(ui.text(),/保持している過去のBlock理由/);assert.equal(ui.w.document.querySelectorAll('#detail img,#detail script').length,0);assert.match(ui.w.document.querySelector('.task-detail').textContent,/「作業再開」のメモとは別/);
  await ui.edit();ui.fill('title','未保存');ui.server.revision=8;await ui.submit();await ui.click('[data-action="task-recheck"]');assert.equal(ui.w.document.querySelectorAll('#task-feedback img,#task-feedback script').length,0);assert.equal(ui.w.document.getElementById('editor').getAttribute('aria-labelledby'),'dialog-title');
 });
 

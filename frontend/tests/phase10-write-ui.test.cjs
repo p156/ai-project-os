@@ -71,7 +71,7 @@ test('MODIFIED preserves original whitespace and counts codepoints including emo
  ui.input('[data-step-modified]','  correction\n ');await ui.click('[data-action="step-review-confirm"]');assert.equal(ui.evaluate('stepUI.confirmation.payload.modified_value'),'  correction\n ');
 });
 test('Cancel dialog restores focus and has no side effect; nonMODIFIED omits text',async t=>{
- const ui=await setup(t,'review');ui.change('[data-step-decision]','MODIFIED');ui.input('[data-step-modified]','draft');ui.change('[data-step-decision]','DEFERRED');await ui.click('[data-action="step-review-confirm"]');assert.equal(ui.evaluate("Object.hasOwn(stepUI.confirmation.payload,'modified_value')"),false);await ui.click('#step-confirm-cancel');assert.equal(ui.w.document.activeElement.dataset.action,'step-review-confirm');assert.equal(ui.calls.filter(c=>c.opts.method).length,0);
+ const ui=await setup(t,'review');ui.change('[data-step-decision]','MODIFIED');ui.input('[data-step-modified]','draft');ui.change('[data-step-decision]','REJECTED');await ui.click('[data-action="step-review-confirm"]');assert.equal(ui.evaluate("Object.hasOwn(stepUI.confirmation.payload,'modified_value')"),false);await ui.click('#step-confirm-cancel');assert.equal(ui.w.document.activeElement.dataset.action,'step-review-confirm');assert.equal(ui.calls.filter(c=>c.opts.method).length,0);
 });
 test('Double-submit is synchronous guarded; shared Handoff revision updated for next action',async t=>{
  let finish;const ui=await setup(t,'review',(url,opts)=>opts.method?new Promise(r=>finish=r):response(review({proposed_actions:[action(),action({action_id:'second'})]})));
@@ -131,16 +131,71 @@ test('Late secondary Overview retains active input focus and selection',async t=
  assert.equal(ui.w.document.activeElement.dataset.stepState,'0');assert.equal(ui.w.document.querySelector('[data-step-state]').value,'HELD');
 });
 
-test('Adoption meaning is visible before confirmation and describes unchanged exact enum choices',async t=>{
+test('Adoption meaning is visible before confirmation and keeps non-execution meaning with three explicit choices',async t=>{
  const ui=await setup(t,'review'),doc=ui.w.document;
  const note=doc.getElementById('owner-decision-meaning');assert.ok(note);
  assert.ok(note.textContent.includes('「採用」は判断を記録する操作'));
  for(const text of ['タスク作成','AIの実行開始','承認の実行','正式な決定の確定は行いません'])assert.ok(note.textContent.includes(text),text);
  assert.equal(doc.getElementById('step-confirm').open,false);
  assert.equal(doc.querySelector('[data-step-decision]').getAttribute('aria-describedby'),'owner-decision-meaning');
- assert.deepEqual([...doc.querySelector('[data-step-decision]').options].map(o=>o.value),['ACCEPTED','MODIFIED','REJECTED','DEFERRED']);
+ assert.deepEqual([...doc.querySelector('[data-step-decision]').options].map(o=>o.value),['ACCEPTED','MODIFIED','REJECTED']);
  assert.equal(ui.calls.filter(c=>c.opts.method&&c.opts.method!=='GET').length,0);
  await ui.click('[data-action="step-review-confirm"]');
  assert.equal(doc.getElementById('step-confirm-description').textContent,note.textContent);
  assert.equal(ui.calls.filter(c=>c.opts.method&&c.opts.method!=='GET').length,0);
+});
+
+test('Decision roundtrip is clean, but hidden correction text and unresolved operations stay protected',async t=>{
+ const ui=await setup(t,'review');
+ ui.change('[data-step-decision]','MODIFIED');assert.equal(ui.evaluate('stepDirty()'),true);
+ ui.change('[data-step-decision]','ACCEPTED');assert.equal(ui.evaluate('stepDirty()'),false);
+ ui.change('[data-step-decision]','MODIFIED');ui.input('[data-step-modified]','keep this correction');
+ ui.change('[data-step-decision]','ACCEPTED');assert.equal(ui.evaluate('stepDirty()'),true);
+ ui.change('[data-step-decision]','MODIFIED');assert.equal(ui.w.document.querySelector('[data-step-modified]').value,'keep this correction');
+ ui.input('[data-step-modified]','');ui.change('[data-step-decision]','ACCEPTED');assert.equal(ui.evaluate('stepDirty()'),false);
+ ui.evaluate("stepUI.operations.set(stepUI.context.key,{pending:false,payload:{decision:'ACCEPTED'}})");
+ assert.equal(ui.evaluate('stepDirty()'),true);assert.equal(ui.calls.filter(c=>c.opts.method).length,0);
+});
+
+test('Legacy deferred proposals and histories survive with no new defer control',async t=>{
+ const ui=await setup(t,'review',()=>response(review({proposed_actions:[action({owner_decision:'DEFERRED',decision_history:[{status:'DEFERRED',decided_at:instant}]})]})));
+ assert.match(ui.text(),/過去の保留/);assert.equal(ui.w.document.querySelector('summary').textContent,'判断履歴 1/20件');
+ assert.deepEqual([...ui.w.document.querySelector('[data-step-decision]').options].map(x=>x.value),['ACCEPTED','MODIFIED','REJECTED']);
+ assert.equal(ui.w.document.querySelectorAll('[data-action="step-review-confirm"]').length,1);
+ assert.equal(ui.calls.filter(c=>c.opts.method).length,0);
+});
+
+test('Resume navigation is a keyboard link with button styling; confirmation still requires explicit submit',async t=>{
+ const ui=await setup(t,'review'),doc=ui.w.document;
+ const link=[...doc.querySelectorAll('a')].find(x=>x.textContent==='同じ作業記録の作業再開へ');
+ assert.equal(link.getAttribute('href'),'#/resume?session_id='+sid);assert.ok(link.classList.contains('action-link'));
+ assert.ok(!link.hasAttribute('role'));link.focus();assert.equal(doc.activeElement,link);
+ await ui.click('[data-action="step-review-confirm"]');assert.equal(doc.getElementById('step-confirm').open,true);
+ await ui.click('#step-confirm-cancel');assert.equal(doc.getElementById('step-confirm').open,false);
+ assert.equal(doc.activeElement.dataset.action,'step-review-confirm');assert.equal(ui.calls.filter(c=>c.opts.method).length,0);
+});
+
+test('Today save immediately GETs canonical priority order; GET failure is not an unknown write or a retry',async t=>{
+ for(const failFirst of [false,true]) {
+  let saved=false,failRead=failFirst;
+  const low=selection({task:task({priority:9,title:'Low priority'})});
+  const high=selection({task_id:q,task:task({id:q,priority:1,title:'High priority'})});
+  const ui=await setup(t,'today',(url,opts)=>{
+   if(opts.method){saved=true;return response({selection:high,revision:1,changed:true});}
+   if(saved&&failRead)return response({error:{request_id:'READ_FAIL'}},500);
+   return response(today({saved:saved?[high,low]:[low],candidates:[{task:high.task,reason:'OPEN'}]}));
+  });
+  await ui.click('[data-action="step-today-save"][data-index="1"]');
+  assert.equal(ui.calls.filter(c=>c.opts.method).length,1);
+  assert.equal(ui.evaluate('stepUI.operations.size'),0);
+  if(failFirst) {
+   assert.match(ui.text(),/保存は確認しましたが、表示の再取得に失敗/);
+   assert.equal(ui.evaluate('stepUI.context.savedOrderUnknown'),true);
+   assert.equal(ui.w.document.querySelectorAll('[data-row]').length,0);
+   failRead=false;await ui.click('[data-action="step-refresh"]');
+  }
+  assert.equal(ui.w.document.querySelector('[data-row] h3').textContent,'High priority');
+  assert.equal(ui.evaluate('stepUI.context.savedOrderUnknown'),false);
+  assert.equal(ui.calls.filter(c=>c.opts.method).length,1);
+ }
 });

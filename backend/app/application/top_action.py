@@ -1,4 +1,4 @@
-"""Read-only Top Action: validate every saved row before selecting in saved order."""
+"""Read-only Top Action: validate every saved row before selecting by Task priority."""
 
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
@@ -83,7 +83,7 @@ class TopActionService:
                 "plan_date": plan_date.isoformat(),
                 "timezone": timezone,
                 "snapshot_at": now.isoformat(),
-                "selection_method": "TODAY_SAVED_ORDER",
+                "selection_method": "TODAY_PRIORITY_ORDER",
                 "target": {
                     "selection": {k: v for k, v in target.items() if k != "task"},
                     "task": target["task"],

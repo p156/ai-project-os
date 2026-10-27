@@ -129,9 +129,9 @@ def test_candidates_utc_rank_sort_limit_and_snapshot(factory):
         assert len(candidates) == 21
         assert [(t.id, rank) for t, rank in candidates[:4]] == [
             ("t01", 0),
-            ("t00", 0),
             ("t02", 1),
             ("t03", 2),
+            ("t00", 0),
         ]
         with factory.begin() as session:
             session.get(TaskRow, "t00").priority = 0
@@ -213,7 +213,7 @@ def test_candidate_full_tiebreak_and_open_filter(factory):
         for n in range(25):
             task = session.get(TaskRow, f"t{n:02}")
             task.status = "CANCELLED"
-        # Each adjacent pair exercises the next sort key, including NULL-last.
+        # Due dates, status and legacy sort_order no longer change priority order.
         for task_id, priority, due, sort_order, created in [
             ("t00", 1, None, 9, NOW),
             ("t01", 2, NOW + timedelta(days=2), 9, NOW),
@@ -234,7 +234,7 @@ def test_candidate_full_tiebreak_and_open_filter(factory):
         session.get(TaskRow, "t08").archived_at = NOW.isoformat()
     with TodayUnitOfWork(factory, "p") as uow:
         assert [(task.id, rank) for task, rank in uow.today.candidates(DAY, "UTC", NOW)] == [
-            (f"t{n:02}", 3) for n in range(7)
+            (f"t{n:02}", 3) for n in (0, 4, 1, 2, 3, 5, 6)
         ]
 
 
@@ -264,11 +264,11 @@ def test_candidate_microsecond_boundaries_and_sql_limit(factory):
             rows = uow.today.candidates(DAY, "Asia/Tokyo", NOW)
             assert len(rows) == 21
             assert [(task.id, rank) for task, rank in rows[:5]] == [
+                ("t24", 3),
                 ("t00", 0),
                 ("t01", 0),
                 ("t02", 1),
                 ("t03", 1),
-                ("t24", 3),
             ]
             assert dict((task.id, rank) for task, rank in rows)["t04"] == 3
     finally:

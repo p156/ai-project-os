@@ -13,6 +13,13 @@ from app.infrastructure.read_time import instant_microseconds, utc_instant
 STATES = frozenset({"SELECTED", "DEFERRED", "HELD", "REMOVED"})
 
 
+def task_priority_key(task):
+    """Priority alone chooses precedence; creation instant/id only break ties."""
+    if type(task.priority) is not int:
+        raise ValidationError("Invalid saved Task priority.")
+    return task.priority, utc_instant(task.created_at, "created_at"), task.id
+
+
 def local_day_bounds(plan_date: date, timezone: str):
     if type(plan_date) is not date:
         raise ValidationError("Invalid plan date.")
@@ -77,11 +84,7 @@ class TodayRepository:
             select(TaskRow, rank.label("rank"))
             .where(*filters)
             .order_by(
-                rank,
                 TaskRow.priority,
-                due.is_(None),
-                due,
-                TaskRow.sort_order,
                 instant(TaskRow.created_at),
                 TaskRow.id,
             )
@@ -95,7 +98,10 @@ class TodayRepository:
             .order_by(TodayTaskSelectionRow.created_at, TodayTaskSelectionRow.id)
         ).all()
         # Independent of candidate eligibility and LIMIT; missing/cross-project references stop.
-        return [(row, self.task(row.task_id)) for row in rows]
+        return sorted(
+            [(row, self.task(row.task_id)) for row in rows],
+            key=lambda pair: task_priority_key(pair[1]),
+        )
 
     def _write(self):
         if not self.writable or not self.session.info.get("today_immediate"):
