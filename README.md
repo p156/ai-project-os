@@ -14,7 +14,7 @@ AI自身のチャット履歴を長期記憶として依存するのではなく
 - Web UIはlocalhostから利用する
 - MCP経由で外部AI Clientと連携する
 - AIの重要操作はApprovalを経由する
-- 最終的には `AIProjectOS.exe` から起動できる形を目標とする
+- Phase 10完成版を `AIProjectOS.exe` から日常利用できるWindows Packageにする
 - Core機能はInternet接続なしでも利用可能にする
 
 ## Status
@@ -26,6 +26,23 @@ Owner本人が実操作を通じて十分実用できると評価し、正式完
 [Phase 10正式完了記録](docs/phase10-complete.md)を現在状態の正とし、公開とDeployは未承認です。
 
 実装進捗は [Implementation TODO](docs/TODO.md) で管理します。
+
+### 次の目標（Owner承認方針、2026-10-31）
+
+Phase 10完成版を土台に、ChatGPT/CodexとのMCP連携を含む個人用Windowsアプリケーションを早期実用化します。
+Phase 11と12は最小構成とし、Phase 13の起動、終了、実接続、データ保存、安全な手動更新とBackup/Restoreを優先します。
+
+| 状態 | 範囲 |
+|---|---|
+| 実装済み | Project管理、内部検索とContext Package、MCP 23 Tool、Approval、Backup/Restore、Overview/Resume/Work Session、Phase 10の日常操作UI |
+| 既存基盤あり、最新Packageの総合検証は未完了 | Windows Launcher、Browser/Tray、Single Instance、User Data分離、PyInstaller定義 |
+| 未実装／実接続未検証 | Markdown Sourceと取得状態管理、一般Launcher更新のPre-Migration Backup、最新PackageからChatGPTとCodex双方への実接続 |
+| 延期 | 高度な検索、知識自動整理、高度なContext Health、Embedding/Vector DB、複数ユーザー、Cloud Sync、自動更新、Installer等 |
+
+既存stdio MCPと過去のClaude Desktop接続確認だけでは、ChatGPT/Codexとの接続完了とは扱いません。
+接続方式と各Clientの条件はPhase 13で確認します。
+通常起動時のMigration前Backupも、既存RestoreのEmergency Backupとは別の未完了項目です。
+詳細な実装との照合、縮小／延期範囲、実装順序とGateは[実装計画](docs/13_implementation-plan.md)を参照してください。
 
 ## Design Documents
 
@@ -43,11 +60,11 @@ Owner本人が実操作を通じて十分実用できると評価し、正式完
 | 10 | [セキュリティ・安全設計](docs/10_security.md) | localhost、権限、Approval、Path、Secret等 |
 | 11 | [Backup / Recovery設計](docs/11_backup-recovery.md) | SQLite Snapshot、Artifact、Restore、NAS |
 | 12 | [Packaging / Distribution設計](docs/12_packaging-distribution.md) | Windows EXE化、PyInstaller、配布、更新 |
-| 13 | [実装計画](docs/13_implementation-plan.md) | Phase 0〜10、依存関係、完了条件 |
+| 13 | [実装計画](docs/13_implementation-plan.md) | Phase 0〜13、依存関係、完了条件 |
 
 ## Implementation
 
-- [詳細ToDoリスト](docs/TODO.md) — Phase 0〜10の実装チェックリスト、検証項目、Phase Gate、MVP Acceptance Scenario
+- [詳細ToDoリスト](docs/TODO.md) — Phase 0〜13の実装チェックリスト、検証項目、Phase Gate、MVP Acceptance Scenario
 - [実装計画](docs/13_implementation-plan.md) — 実装順序と各Phaseの設計上の位置付け
 
 ### Implementation Phases
@@ -62,29 +79,24 @@ Phase 5   Web UI
 Phase 6   MCP
 Phase 7   Approval / Security
 Phase 8   Backup / Recovery
-Phase 9   Packaging
-Phase 10  Release Validation
+Phase 9   Conversational Action Loop / AI Work Continuity
+Phase 10  Daily Project Surface / Today / Resume UI
+Phase 11  Markdown / Project Context Minimal Reference
+Phase 12  Source / Update State / Retrieval Failure
+Phase 13  Windows Packaging / MCP Connection / Safe Operations
 ```
 
-最初の目標は、Project管理機能を作り込む前に以下をTechnical Spikeで成立させることです。
+Phase 11はRead-onlyのMarkdown登録、Project関連付け、手動再読込とMCP参照に限定します。
+Phase 12は出所、更新／取得時点、失敗と古さをOwnerとAIが区別できる状態管理に限定します。
+Phase 13は既存基盤を継承し、最新製品を同梱したZIPとEXE、起動／終了、ChatGPT/Codex実接続、保存、手動更新前Backupと復旧を総合検証します。
 
-```text
-AIProjectOS.exe
-      │
-      ├─ FastAPI
-      ├─ SQLite
-      ├─ Static Frontend
-      ├─ Browser Auto Open
-      ├─ Single Instance
-      ├─ System Tray
-      └─ MCP
-```
-
-Phase 0が成立した後、本体機能の実装へ進みます。
+Phase 13のPackage成立性、更新保護と接続方式調査は先行できます。
+高度な検索や自動整理を待たず、Phase 11と12の最小範囲をPackageへ統合します。
+実装済みCore機能を作り直す工程ではありません。
 
 ## MVP Scope
 
-MVPで優先するもの：
+初期Windows実用版で継承／完成させるもの（上記の実装状態を参照）：
 
 - Project / Goal / Task
 - Decision / Context / Note

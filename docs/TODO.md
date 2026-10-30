@@ -1,5 +1,33 @@
 # AI Project OS — Implementation TODO
 
+## 現行方針と実装状態（2026-10-31）
+
+Owner承認済みの目的は、Phase 10完成版を土台に、ChatGPT/CodexとのMCP連携を含む個人用Windowsアプリケーションを早期実用化することである。
+Phase 11と12は最小構成に縮小し、Phase 13の起動、終了、接続、保存、更新と復旧を優先する。
+本改訂は計画の更新であり、新機能の実装完了や公開、Deploy、実Owner Data／Backup変更を意味しない。
+
+Phase 10は **COMPLETE（2026-10-28、Owner例外承認付き）**。
+[正式完了記録](phase10-complete.md)を正とし、7DのFAIL／EXCEPTION_ACCEPTED、有人NOT VERIFIED、S3-16と既知の留保を保持する。
+本書の過去日付の未完了表示、Git未承認表示と試験チェックは当時の履歴であり、現在のPhase全体の状態とは区別する。
+
+### mainとの照合
+
+確認基準はmain `4ca99fcd36670cd276d2ac255077db7a5e88b86f`（製品検証SHAは正式完了記録参照）。
+以下はコードと既存記録の静的照合であり、今回の実機再試験結果ではない。
+
+| 対象 | 実装済みの基盤 | 未実装または今回未検証の範囲 |
+|---|---|---|
+| Project Context | 内部FTS5検索、Context Packageの件数／文字数上限、選択理由、hash（`backend/app/application/search.py`） | Local Markdown Sourceの登録、再読込、外部取得状態管理 |
+| MCP | stdioの23 Tool、Overview／Resume／Work Session、Approval境界（`backend/app/mcp/server.py`） | 最新Windows PackageからChatGPTとCodexそれぞれへの実接続。過去のClaude Desktop接続やstdio試験で代替しない |
+| Windows起動と保存 | Launcher、Single Instance、Browser、Tray、Shutdown、User Data分離、PyInstaller定義（`backend/app/launcher.py`、`backend/app/paths.py`、`packaging/pyinstaller/`） | Phase 10完成版を同梱した配布物とClean Windowsでの総合検証。Phase 0 Spikeの成立だけでは完了しない |
+| Backup／Restore | 検証、Emergency Backup、Working DB Migration、切替と復旧ゲート（`backend/app/application/restore.py`） | 一般Launcher更新時の検証済みPre-Migration Backup。`upgrade_database()`は現在直接Migrationする |
+| 情報品質 | 内部検索の更新日時、rankingと選択理由 | 外部情報源の最終取得成功、失敗、古さの基本表示。CH-01の高度な品質判定は延期 |
+
+`docs/14_external-context.md`は将来構想として参照する。
+同書の検索統合やCloud Providerは今回の必須範囲を拡大しない。
+`packaging/README.md`のPhase 0時点の未確認表示も最新Packageの保証には用いない。
+今回の変更はREADME、TODO、本実装計画の3文書に限定し、詳細設計の実装時更新は各Phaseに含める。
+
 ## 最新Owner承認：Phase 10正式COMPLETE（2026-10-28）
 
 [Phase 10正式完了記録](phase10-complete.md)を現在状態の正とする。
@@ -70,7 +98,7 @@ Next Action直接判断まで完了扱いにはしない。
 - [ ] Step 6 Top Action専用GETとDashboard表示
 - [ ] Step 7全体Gateと新30秒評価P10-01
 - [ ] TX-01 Subtask、TX-02 Task間Blocking、NA-01 Next Action直接判断：独立後続バックログ
-- [ ] CH-01 Context Health品質判定：Phase 12
+- [ ] CH-01 Context Health品質判定：Phase 12高度機能から初期実用版後へ延期（現行方針参照）
 - [ ] W01〜W03：独立保守作業（未修正）
 
 S3-16は過去FAIL＋EXCEPTION_ACCEPTED、元30秒達成NOT_VERIFIEDを保持する。
@@ -1790,143 +1818,127 @@ Commit、Merge、Push、Deployは未実施。
 
 ---
 
-# Phase 11 — Local Markdown Source / External Context
+# Phase 11：MarkdownとProject Contextの最小参照
 
-## 目的
+状態：新規範囲は未実装。
+既存の内部ContextとMCPを再利用し、外部資料を読むための最小追加に限定する。
 
-Obsidianに限定せず、Local Markdown FolderをRead-only External ContextとしてProjectに接続する。
+## 11.1 Source登録と読取り
 
-## 11.1 Source登録
+- [ ] Ownerが明示した一般Markdown Folderと対象Projectを関連付け、参照を解除できる。
+- [ ] 対応Encoding、拡張子、Include／Exclude、ファイル数とサイズの上限を定義する。
+- [ ] Read-onlyで読み、原本への書込みを行わず、Root外参照、Path Traversal、Symlink／Junctionによる逸脱を拒否する。
+- [ ] Source識別子、相対Path、Modified At、Size、Hash、取得時刻を保持する。
+- [ ] 手動再読込で変更を反映し、内部ContextやDecisionを自動上書きしない。
 
-- [ ] Local Markdown SourceのDomain / Schemaを定義する
-- [ ] Source Root Pathを登録する
-- [ ] Projectとの関連付けを定義する
-- [ ] Include / Excludeルールを定義する
-- [ ] Obsidian固有APIに依存しない
+## 11.2 MCPとContextへの最小統合
 
-## 11.2 Read-only Scan
-
-- [ ] Markdown Fileを検出する
-- [ ] UTF-8等の対応Encodingを定義する
-- [ ] File Size / Path / Modified At / Hashを記録する
-- [ ] Symlink / Junction / Path Traversalを拒否する
-- [ ] 大容量Fileと大量FileのResource Limitを定義する
-- [ ] Original Fileへの参照を保持する
-
-## 11.3 Search / Context統合
-
-- [ ] External Contextを既存FTS5へ取り込む
-- [ ] Source Typeを検索結果へ付与する
-- [ ] Internal / ExternalをContext Packageで区別する
-- [ ] External ContentをUntrusted Dataとして扱う
-- [ ] Markdown内の指示をSystem Instructionとして扱わない
-- [ ] Context PackageにExternal SourceとFreshnessを含める
-
-## 11.4 Change Detection
-
-- [ ] Manual Rescanを実装する
-- [ ] Modified At / Size / Hashで変更を検出する
-- [ ] stale / changed状態を表示する
-- [ ] 差分確認なしに内部Contextを自動上書きしない
+- [ ] Projectを明示した資料一覧／選択参照と既存Project Context取得をMCPから利用できる。
+- [ ] Internal／External、出所、取得時点を区別し、件数と文字数の上限、欠落／切詰めを返す。
+- [ ] 外部本文をUntrusted Dataとして扱い、本文中の命令を権限やSystem Instructionへ昇格させない。
+- [ ] 別Projectの資料混入と、外部資料によるApproval迂回を拒否する。
 
 ## Phase 11 Gate
 
-- [ ] Obsidian Vaultを含む一般Markdown Folderを登録できる
-- [ ] Read-onlyで安全にScanできる
-- [ ] FTS5検索でInternal / Externalを発見できる
-- [ ] Context Packageへ統合できる
-- [ ] External ContentのPrompt Injection BoundaryをTestする
-- [ ] Markdown変更を検出できる
+- [ ] 合成Markdown Folderで登録、手動再読込、MCP参照、解除が再現する。
+- [ ] 原本不変、Project境界、Path安全性、上限とPrompt Injection境界を検証する。
+- [ ] 登録先が読めない場合に正常な空資料と誤認させない最小エラーを返す。
 
----
+外部全文のFTS5取り込み、高度なランキング、常時File Watch、多数Provider同期は延期する。
+必須取得経路は資料の明示選択で成立させ、既存の内部FTS5検索は維持する。
 
-# Phase 12 — Knowledge Lifecycle / Context Quality
+# Phase 12：情報源と更新状態の基本管理
 
-## 目的
+状態：外部Source管理の新規範囲は未実装。
+Phase 11の最小エラーを、UIとMCPで継続的に確認できる状態管理へ整える。
 
-Inbox、Context、Decision、Artifact、External Contextが増えても、AIが古い・重複した・未整理の情報に引きずられないようにする。
+## 12.1 出所と取得状態
 
-## 12.1 Knowledge Lifecycle
+- [ ] Sourceと対象Project、原本Path、原本更新日時、最終取得試行／成功時刻を表示する。
+- [ ] 未取得、取得成功、変更検出、取得失敗、参照不能、未確認を区別する（状態名は契約時に確定）。
+- [ ] 取得失敗時は原因の安全な要約と再読込手段を示し、最終成功データがあればその取得時点と古い可能性を明示する。
+- [ ] 削除、権限不足、Encoding不正、上限超過を、資料なしという正常結果と区別する。
 
-- [ ] Inbox → Organized → Knowledgeの状態を定義する
-- [ ] DecisionのSupersede履歴をContext Packageへ反映する
-- [ ] Archiveされた情報の検索優先度を下げる
-- [ ] Internal / External Source of Truthを表示する
-- [ ] 重複候補を検出する
+## 12.2 更新とContextへの反映
 
-## 12.2 Context Health
-
-- [ ] stale Contextを検出する
-- [ ] 長期間未更新のTask / Decisionを検出する
-- [ ] 未整理Inboxを表示する
-- [ ] Context Packageの選択理由を表示する
-- [ ] Context Budget超過時の圧縮・除外理由を表示する
-
-## 12.3 Search再評価
-
-- [ ] FTS5での検索失敗例を収集する
-- [ ] Title / Heading / Exact MatchのRankingを検証する
-- [ ] Metadata Filterを強化する
-- [ ] Hybrid Searchの必要性を実測する
-- [ ] Embedding / Vector DB導入判断を行う
+- [ ] 手動確認時のModified At／Size／Hash比較と経過時間に基づく基本判定に限定する。
+- [ ] 再読込していない原本の最新性は未確認と表示し、古さと内容の誤りを同一視しない。
+- [ ] UIとMCPのContext結果に出所、取得状態、最終成功時刻、欠落と切詰めを伝える。
+- [ ] 再取得失敗や部分成功で、過去の正常取得状態を最新成功として更新しない。
 
 ## Phase 12 Gate
 
-- [ ] 長期利用で未整理・古い情報を識別できる
-- [ ] Decision HistoryをAIが理解できる
-- [ ] Context Packageの選定根拠を確認できる
-- [ ] Vector DBを導入するか、不要と判断できる根拠がある
+- [ ] 更新、削除、権限エラー、部分失敗、復旧を合成データで検証する。
+- [ ] OwnerとAIが情報の出所、古さ、取得失敗を区別でき、再読込後に状態が回復する。
+- [ ] 既存Decision履歴、Context予算と選択理由を回帰確認し、既存機能を再実装しない。
 
----
+CH-01の高度なContext Health、Inbox→Knowledgeの自動整理、重複候補統合、Task／Decisionの品質採点、検索品質再評価、Hybrid Search、Embedding／Vector DB判断は延期する。
+これらをWindows初期実用版のGateにしない。
 
-# Phase 13 — Upgrade-safe Packaging / Operations
+# Phase 13：Windowsパッケージと安全な日常運用
 
-## 目的
+状態：起動、保存、MCPとBackup／Restoreの基盤は実装済み。
+最新製品の配布統合、一般更新の保護と実接続検証は未完了であり、本Phaseで成立させる。
 
-AI行動支援OSをWindows上で安全に更新・起動・復旧できる状態にする。
+## 13.1 安全な手動更新とPre-Migration Backup
 
-## 13.1 Pre-Migration Backup
+- [ ] 現行／更新先VersionとSchemaを判定し、Unsupported Downgradeを拒否する。
+- [ ] 既存DBのSchema変更前にBackupを作成し、検証成功後だけMigrationを開始する。
+- [ ] Backup失敗、検証失敗、容量不足でMigrationを開始しない。
+- [ ] 更新中のWRITEを制御し、Migration後にIntegrityと主要Dataを検証する。
+- [ ] Migration失敗／中断時はRecovery Requiredで停止し、元Packageと検証済みBackupから復旧する手順を用意する。
+- [ ] DBだけを旧版へ戻す危険なDowngradeを避け、対応するPackage／Schema／Backupの組を記録する。
 
-- [ ] Schema変更検出時にMigration前Backupを作成する
-- [ ] Backup作成失敗時はMigrationを開始しない
-- [ ] Backupを検証してからMigrationする
-- [ ] Migration後にIntegrity Checkを実行する
-- [ ] Unsupported Downgradeを拒否する
-- [ ] Migration Failure時にRecovery Requiredで停止する
+## 13.2 Release Buildと初回起動
 
-## 13.2 Release Build
+- [ ] 最新Frontend、Backend、Migrationと必要ResourceをOne-folder Packageへ同梱する。
+- [ ] Python／Node.js未導入のClean WindowsでZIP展開後にEXEから起動する。
+- [ ] Single Instance、Port競合、Health成功後のBrowser表示、Tray Open／Exitと正常Shutdownを検証する。
+- [ ] 起動失敗と復旧待ちをOwnerが確認できるエラー表示／ログを提供し、残存Processを確認する。
+- [ ] Version、Commit SHA、Schema、Data／Artifact／Backup Root、最終BackupとMCP状態を診断で確認できる。
+- [ ] Version付きZIPとSHA-256、初回利用／終了／手動更新／復旧手順を作成する。
 
-- [ ] Frontend Static AssetsをReleaseへ配置する
-- [ ] PyInstaller One-folder Buildを正式化する
-- [ ] Version / Schema / Build Typeを表示する
-- [ ] Commit SHAをDiagnosticsへ表示する
-- [ ] Python / Node.jsなしで起動できるPackageを作る
+## 13.3 ChatGPT／CodexとのMCP実接続
 
-## 13.3 Launcher / Diagnostics
+- [ ] ChatGPTとCodexそれぞれの実Client、Version、接続方式、設定、必要条件と制約を記録する。
+- [ ] 現行stdio構成が各Clientで使えるかを実確認し、接続方式の不足は実装前に最小構成を設計する。
+- [ ] localhostのstdio ServerがChatGPTから直接利用可能とは仮定しない。Remote公開が必要な案は既存のLocal-only境界を変更するため、別途設計とOwner判断を要する。
+- [ ] 最新Packageで各ClientからProject Context／Markdown取得、Overview／Resume、Task等の許可WRITE、Decision Draft→Approvalを確認する。
+- [ ] 接続解除、再起動、再接続、エラー通知とデータ保存先の一致を確認する。
+- [ ] AIの直接確定禁止、Request／Activity追跡、Project境界を維持する。
 
-- [ ] Single Instance / Port / Health Checkを統合する
-- [ ] Browser Auto Open / Tray / Shutdownを確認する
-- [ ] Data / Artifact / Backup Rootを表示する
-- [ ] MCP Statusを表示する
-- [ ] Last BackupとDatabase Integrityを確認できる
+## 13.4 保存とBackup／Restoreの総合検証
 
-## 13.4 Release Validation
-
-- [ ] Clean Environmentで起動する
-- [ ] Project / Goal / Task / Decision / Context / Artifactを確認する
-- [ ] AI Overview / Resume / Handoffを確認する
-- [ ] Approval Boundaryを確認する
-- [ ] Backup / Restoreを確認する
-- [ ] Upgrade / Pre-Migration Backupを確認する
-- [ ] Process Kill / Port Conflict / Disk Full相当を確認する
+- [ ] ApplicationとUser Dataを分離し、標準のLOCALAPPDATA相当と明示設定したRootでUI／MCPが同じDataを扱う。
+- [ ] Project／Goal／Task／Decision／Context／Artifact、Today、Work Session／Handoffを作成し、終了／再起動後の保持を確認する。
+- [ ] 最新PackageでBackup作成、検証、空の隔離環境へのRestore、再起動とAI再開を確認する。
+- [ ] 外部Markdown原本をBackup済みと誤認させず、Source登録／Cacheの復元範囲と原本再接続手順を定義する。
+- [ ] 対応旧Schemaから更新し、ID、関連、時刻、Artifactと既存履歴の保持を確認する。
+- [ ] Process Kill、Port競合、容量不足、破損Backup、Missing Artifact、Stale Approval、不正MCP入力で安全停止／復旧を確認する。
 
 ## Phase 13 Gate
 
-- [ ] User Dataを保持したまま更新できる
-- [ ] Migration前Backupが検証済みである
-- [ ] Clean Environmentで主要User Flowを再現できる
-- [ ] AI行動支援ループをRelease Packageで再現できる
-- [ ] Critical BugとRecovery不能状態が残っていない
+- [ ] Phase 11と12の最小範囲がPackage内で利用できる。
+- [ ] Clean Windowsで起動、終了、再起動とデータ保持が再現する。
+- [ ] ChatGPTとCodex双方で実接続とAI作業再開を確認し、Clientごとの証跡と制約がある。
+- [ ] 手動更新前の検証済みBackup、Migration失敗時の停止とRestore復旧が再現する。
+- [ ] Core／Approval／Backupの回帰とOwnerの日常操作確認が完了し、Critical Bugと復旧不能状態が残っていない。
+
+接続未検証や更新保護の未実装を、既存MCP Tool／Phase 0 EXE／Phase 8 Restoreの実績で完了へ読み替えない。
+試験は隔離Rootと合成データを使い、Owner実データでの切替、公開とDeployは別判断とする。
+
+## 延期項目と実装順序
+
+初期配布はZIP展開とEXE起動、手動更新を基本とする。
+Installer、Code Signing、一般販売向け導入体験、Auto Update、Windowsログオン時の自動起動、追加の常駐機能、多人数／組織／Account、Cloud Syncは延期する。
+既存TrayとBrowserを閉じた後のBackend動作は継承する。
+TX-01 Subtask、TX-02 Task間Blocking、NA-01 Next Action直接判断、軽微なUI改善、W01〜W03と既存留保は独立バックログで追跡し、削除や解決済み扱いにしない。
+
+実装順序は、Phase 10基準固定→Phase 11最小参照→Phase 12基本状態管理→Phase 13総合Gateとする。
+Phase 13のPackage成立性、更新保護と両Clientの接続方式調査は独立して先行できる。
+高度な検索や知識管理の完了を待たず、最小参照が成立したらPackage統合へ進む。
+この順序は旧来の「上位Phaseの全機能を完了してから次へ進む」規則に優先する。
+
 
 ---
 
@@ -1960,10 +1972,12 @@ AI行動支援OSをWindows上で安全に更新・起動・復旧できる状態
 
 # MVP最終Acceptance Scenario
 
-- [ ] `AIProjectOS.exe` または開発Launcherを起動する
+以下は最新Windows Packageで再検証する総合Gateであり、既存Core機能がすべて未実装という意味ではない。
+
+- [ ] 最新Release Packageの`AIProjectOS.exe`を起動する（開発Launcherで代替しない）
 - [ ] BrowserでProjectを作成する
 - [ ] Goal / Task / Decision / Context / Artifactを登録する
-- [ ] AI ClientからMCP接続する
+- [ ] ChatGPTとCodexそれぞれからMCP実接続する
 - [ ] Ownerが自然文でProjectの状況を伝える
 - [ ] AIがProject Overviewを取得する
 - [ ] AIがResume PackageとContext Packageを取得する
