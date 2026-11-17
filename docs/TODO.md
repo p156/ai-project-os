@@ -22,7 +22,10 @@ Launcherに更新前Backup、Backup検証、更新中の書込み停止、Migrat
 更新専用9件PASS。Restore CoreとMarkdown統合も含む関連回帰は46件PASS（0009の追加ケース前に実施）。
 実装コードは作業コピーのみ。展開したWindows x64検証用ZIPで、0009 → 0011の更新、0010の書込み禁止によるMigration失敗と再起動拒否、記録済みBackupを使った別隔離環境へのRestoreと再起動を確認した。
 検証用ZIPの同梱MCPから復元済みProjectのMarkdownと取得状態を確認した。
-実Owner Dataへの切替、開発環境のないWindowsでの試験、ChatGPTとCodex双方の最新Package総合試験、Owner評価は後半Gateに残す。
+同じ検証用ZIPと合成データでCodex実ClientからMarkdown／Overviewを取得し、Task作成、Decisionの承認申請、認証済みアプリでの承認、接続し直した後のResumeと確定済みDecisionの取得を確認した。
+Schema 0011と更新保護を含むバックエンド全体1,279件、フロントエンド全体149件PASS。
+ChatGPTのカスタムMCP接続フォームとトンネルID欄を確認した。トンネル設定、対象ワークスペースの権限、読み書きの実呼び出しは未確認。
+実Owner Dataへの切替、開発環境のないWindowsでの試験、実タスクトレイからのExit、ChatGPT実接続、Owner評価は後半Gateに残す。
 
 ### Phase 13後半の残件
 
