@@ -1,5 +1,28 @@
 # AI Project OS — Implementation TODO
 
+## 統合開発の進捗と残件（2026-11-17）
+
+この節は基準main `0a79cc90f625ed3b11ad7c988cf1b6390ce0f84c` に対するローカル変更と検証の記録である。
+実装コードのGitHub mainへの統合とOwnerの正式完了承認は保留中。
+
+| 工程 | 作業コピーで確認済み | 次に残る作業 |
+|---|---|---|
+| Phase 13前半 | Phase 10を基準にEXEのMigration同梱、初回起動、二重起動時の認証付き再表示、Tray Open、終了とデータ保持を検証。Codexのローカルstdioから合成ProjectのContextを取得 | 実タスクトレイのExit操作と実ブラウザー描画。Phase 11・12を含む配布物で再検証 |
+| Phase 11 | 登録、再読込、解除、MCPの資料選択、別Projectの分離と原本不変を隔離データで確認。Schema 0010時点でバックエンド全体1,268件PASS | Ownerの正式判断と最新EXEへの統合 |
+| Phase 12 | 最終試行と成功の区別、出所、変更、参照不能、取得失敗、古さの扱いを実装。Schema 0011の関連バックエンド80件、フロントエンド全体149件PASS | Schema 0011での全体回帰、最新EXEでの確認とOwnerの正式判断 |
+
+現在の実装順序は Phase 13前半 → Phase 11 → Phase 12 → Phase 13後半 → Owner総合評価。
+詳細チェックリストの確認単位には配布物とOwner実機での試験も含まれる。
+Phase 10の正式完了と例外は[正式完了記録](phase10-complete.md)を参照する。
+
+### Phase 13後半の残件
+
+- [ ] 更新前に既存Schemaを判定し、検証済みBackupを確保してからMigrationする。失敗時の停止、書込み制御、整合性検査、旧PackageとBackupからの復旧を検証する。
+- [ ] Phase 11・12を含むWindows ZIPとSHA-256、起動・終了・手動更新・復旧手順を用意する。開発環境のないWindowsで動作を確認する。
+- [ ] 最新PackageでCodexとChatGPTそれぞれの読み取り、許可された書込み、Approval、再接続と作業再開を検証する。ChatGPTはSecure MCP Tunnel候補の利用権限と接続条件を確認する。
+- [ ] 最新Packageで保存、旧Schemaからの更新、Backup／Restoreと失敗時の挙動を総合検証する。Markdown原本の再接続手順を用意する。
+- [ ] Owner総合評価を行い、残る不具合と軽微なUI改善を整理して正式承認を記録する。
+
 ## 現行方針と実装状態（2026-10-31）
 
 Owner承認済みの目的は、Phase 10完成版を土台に、ChatGPT/CodexとのMCP連携を含む個人用Windowsアプリケーションを早期実用化することである。
