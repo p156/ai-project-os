@@ -15,6 +15,13 @@
 詳細チェックリストの確認単位には配布物とOwner実機での試験も含まれる。
 Phase 10の正式完了と例外は[正式完了記録](phase10-complete.md)を参照する。
 
+### 更新前Backupと安全停止（2026-11-17、作業コピー）
+
+Launcherに更新前Backup、Backup検証、更新中の書込み停止、Migration後の整合性検査と異常時の起動停止を追加した。
+隔離データで 0009／0010 → 0011、準備失敗時の旧Schema保持、Migration／整合性検査失敗後の再起動拒否、新規DB作成、未知Schemaの拒否を確認した。
+更新専用9件PASS。Restore CoreとMarkdown統合も含む関連回帰は46件PASS（0009の追加ケース前に実施）。
+実装コードは作業コピーのみ。配布EXEでの再検証、失敗DBと記録済みBackupからの復旧実演は後半Gateに残す。
+
 ### Phase 13後半の残件
 
 - [ ] 更新前に既存Schemaを判定し、検証済みBackupを確保してからMigrationする。失敗時の停止、書込み制御、整合性検査、旧PackageとBackupからの復旧を検証する。
