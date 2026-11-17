@@ -20,7 +20,9 @@ Phase 10の正式完了と例外は[正式完了記録](phase10-complete.md)を�
 Launcherに更新前Backup、Backup検証、更新中の書込み停止、Migration後の整合性検査と異常時の起動停止を追加した。
 隔離データで 0009／0010 → 0011、準備失敗時の旧Schema保持、Migration／整合性検査失敗後の再起動拒否、新規DB作成、未知Schemaの拒否を確認した。
 更新専用9件PASS。Restore CoreとMarkdown統合も含む関連回帰は46件PASS（0009の追加ケース前に実施）。
-実装コードは作業コピーのみ。配布EXEでの再検証、失敗DBと記録済みBackupからの復旧実演は後半Gateに残す。
+実装コードは作業コピーのみ。展開したWindows x64検証用ZIPで、0009 → 0011の更新、0010の書込み禁止によるMigration失敗と再起動拒否、記録済みBackupを使った別隔離環境へのRestoreと再起動を確認した。
+検証用ZIPの同梱MCPから復元済みProjectのMarkdownと取得状態を確認した。
+実Owner Dataへの切替、開発環境のないWindowsでの試験、ChatGPTとCodex双方の最新Package総合試験、Owner評価は後半Gateに残す。
 
 ### Phase 13後半の残件
 
