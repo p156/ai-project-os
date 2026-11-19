@@ -1,5 +1,6 @@
 import json
 from contextlib import contextmanager
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,6 +19,24 @@ def api(maturity, monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, get_task_service, lambda: service)
     with TestClient(app, headers={"Authorization": f"Bearer {SESSION_TOKEN}"}) as client:
         yield client, factory, service, task
+
+
+def test_confirmed_small_goals_are_registered_together(api):
+    client, _, _, task = api
+    tasks_url = f"/api/v1/projects/{task.project_id}/tasks"
+    drafts = [
+        {"title": "Story", "description": "Opening and ending", "next_action": "Pick a setting"},
+        {"title": "Map", "next_action": "Sketch the entrance"},
+    ]
+    failed = client.post(
+        tasks_url + "/batch", json=[drafts[0], {**drafts[1], "goal_id": str(uuid4())}]
+    )
+    assert failed.status_code == 404
+    assert client.get(tasks_url).json()["total"] == 1
+    response = client.post(tasks_url + "/batch", json=drafts)
+    assert response.status_code == 201
+    assert [row["title"] for row in response.json()] == ["Story", "Map"]
+    assert client.get(tasks_url).json()["total"] == 3
 
 
 @contextmanager

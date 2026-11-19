@@ -181,8 +181,12 @@ def edit_context(
 
 
 @router.get("/projects/{project_id}/artifacts")
-def artifacts(project_id: UUID, service: Annotated[Phase5Service, Depends(get_phase5_service)]):
-    return [_out(row) for row in service.artifacts(project_id)]
+def artifacts(
+    project_id: UUID,
+    service: Annotated[Phase5Service, Depends(get_phase5_service)],
+    task_id: UUID | None = None,
+):
+    return [_out(row) for row in service.artifacts(project_id, task_id=task_id)]
 
 
 @router.get("/artifacts/{artifact_id}")

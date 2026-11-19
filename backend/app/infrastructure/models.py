@@ -26,6 +26,21 @@ class ProjectRow(Base):
     archived_at: Mapped[str | None] = mapped_column(Text)
 
 
+class MarkdownSourceRow(Base):
+    __tablename__ = "markdown_sources"
+
+    project_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True
+    )
+    source_id: Mapped[str] = mapped_column(Text)
+    root_path: Mapped[str] = mapped_column(Text)
+    retrieved_at: Mapped[str] = mapped_column(Text)
+    documents_json: Mapped[str] = mapped_column(Text)
+    last_attempt_at: Mapped[str | None] = mapped_column(Text)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    changed: Mapped[int | None] = mapped_column(Integer)
+
+
 class GoalRow(Base):
     __tablename__ = "goals"
     __table_args__ = (

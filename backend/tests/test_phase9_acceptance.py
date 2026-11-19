@@ -393,7 +393,7 @@ def test_core_stdio_owner_approval_restart_and_full_restore(tmp_path):
         with sqlite3.connect(f"{target.database.as_uri()}?mode=ro", uri=True) as db:
             assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
             assert not db.execute("PRAGMA foreign_key_check").fetchall()
-            assert db.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0009"
+            assert db.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0011"
     finally:
         app.dependency_overrides.clear()
         app.dependency_overrides.update(saved_overrides)

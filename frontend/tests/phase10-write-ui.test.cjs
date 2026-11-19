@@ -24,7 +24,7 @@ async function setup(t,kind='today',handler){
 }
 test('Today displays independent candidates/saved, source clocks, blocked and stale without sorting',async t=>{
  const ui=await setup(t,'today',()=>response(today({saved:[selection({task:task({id:tid,title:'Outside candidate'})})],candidates:[{task:task({id:q,title:'First'}),reason:'OPEN'},{task:task({id:sid,title:'Second'}),reason:'DUE_TODAY'}],truncated:true})));
- for(const text of ['Outside candidate','対応待ち','168時間','今日の作業の取得時刻','概要の取得時刻','2','枠は回復しません','表示上限'])assert.ok(ui.text().includes(text),text);
+ for(const text of ['Outside candidate','待ち・詰まり','168時間','今日の作業の取得時刻','概要の取得時刻','2','枠は回復しません','表示上限'])assert.ok(ui.text().includes(text),text);
  assert.ok(ui.text().indexOf('First')<ui.text().indexOf('Second'));assert.equal(ui.w.document.querySelectorAll('[data-row]').length,3);
 });
 test('Today exact PUT fields, numeric revision0 and unmodified Task timestamp; no Task write',async t=>{

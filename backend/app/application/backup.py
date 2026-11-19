@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app.domain.common import ConflictError, NotFoundError, StorageError
-from app.infrastructure.restore_gate import STATE_FILE, operation_lock
+from app.infrastructure.restore_gate import STATE_FILE, operation_lock, project_files_lock
 
 FORMAT_VERSION = 1
 APPLICATION_VERSION = "0.1.0"
@@ -133,6 +133,11 @@ def create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> Ba
 
 def _create_backup(database: Path, artifacts_root: Path, backup_root: Path) -> BackupResult:
     """Internal builder; caller must already own the shared operation lock."""
+    with project_files_lock(artifacts_root.resolve().parent):
+        return _build_backup(database, artifacts_root, backup_root)
+
+
+def _build_backup(database: Path, artifacts_root: Path, backup_root: Path) -> BackupResult:
     database = database.resolve()
     artifacts_root = artifacts_root.resolve()
     backup_root = backup_root.resolve()

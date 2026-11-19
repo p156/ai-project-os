@@ -52,7 +52,7 @@ async function confirmDecision(index,decision,text){await page.locator(`[data-st
  const sessions=JSON.parse(execFileSync(python,['-c',seedScript,root,project.id,special],{cwd:repo,env,windowsHide:true,encoding:'utf8'}));
  await page.goto(url);await page.locator('#project-select option[value="'+project.id+'"]').waitFor({state:'attached'});await page.locator('#project-select').selectOption(project.id);
  stage='today-real-write';await navigate('today');await readyStep();await page.getByRole('heading',{name:'プロジェクト全体の判断待ち'}).waitFor();
- assert.equal(await page.locator('[data-row]').count(),20);assert((await page.locator('#main').innerText()).includes('対応待ち'));
+ assert.equal(await page.locator('[data-row]').count(),20);assert((await page.locator('#main').innerText()).includes('待ち・詰まり'));
  await page.locator('[data-action="step-today-save"]').first().click();await page.getByText('保存を確認しました。',{exact:true}).waitFor();
  const plan=await page.evaluate(()=>({day:stepUI.context.day,timezone:stepUI.context.timezone}));
  let data=await api('GET',p+'/today?date='+plan.day+'&timezone=Asia%2FTokyo');assert.equal(data.saved.length,1);assert.equal(data.saved[0].task_id,tasks[0].id);assert.equal(data.saved[0].revision,1);checked('Today real PUT, task timestamp and integer revision');

@@ -5,6 +5,8 @@ import shutil
 from io import BytesIO
 from pathlib import Path
 
+from sqlalchemy import text
+
 from app.application.decisions import DecisionService
 from app.domain.common import (
     ActorType,
@@ -144,6 +146,8 @@ class Phase3Service:
         description=None,
         actor_type=ActorType.OWNER,
         max_bytes=250 * 1024 * 1024,
+        *,
+        task_id=None,
     ):
         if (
             not name
@@ -155,7 +159,9 @@ class Phase3Service:
             raise ValidationError("Unsafe artifact filename.")
 
         with self.factory.begin() as session:
+            session.execute(text("BEGIN IMMEDIATE"))
             _project(session, project_id)
+            _relation(session, project_id, None, task_id)
             artifact_id = new_id()
             version = 1
             final = self.paths.artifacts / str(project_id) / str(artifact_id) / str(version)
@@ -178,7 +184,7 @@ class Phase3Service:
                     id=str(artifact_id),
                     project_id=str(project_id),
                     goal_id=None,
-                    task_id=None,
+                    task_id=str(task_id) if task_id else None,
                     name=name,
                     description=description,
                     artifact_type="FILE",

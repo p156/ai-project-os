@@ -76,7 +76,7 @@ def test_real_old_and_new_backup_restore(tmp_path, monkeypatch, source_revision)
                 "SELECT * FROM today_task_selections ORDER BY id"
             ).fetchall()
     package = create_backup(paths.database, paths.artifacts, paths.backups).package_path
-    expected_status = "VALID_REQUIRES_MIGRATION"  # Both historical sources precede 0009.
+    expected_status = "VALID_REQUIRES_MIGRATION"  # Both historical sources precede 0011.
     assert (
         RestoreValidationService(paths.temp / "validation").validate(package).status
         == expected_status
@@ -88,7 +88,7 @@ def test_real_old_and_new_backup_restore(tmp_path, monkeypatch, source_revision)
     assert result.status == "COMPLETED", result
     assert result.restart_required and not result.manual_recovery_required
     with closing(sqlite3.connect(paths.database)) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("0009",)
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("0011",)
         assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
         assert (

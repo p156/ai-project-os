@@ -79,7 +79,10 @@ def test_empty_and_0008_upgrade_preserves_every_old_value_and_relationship(tmp_p
         assert connection.execute(text("PRAGMA foreign_key_check")).fetchall() == []
         assert connection.scalar(text("PRAGMA foreign_keys")) == 1
         schema = inspect(connection)
+        assert not schema.has_table("markdown_sources")
         for table in Base.metadata.sorted_tables:
+            if table.name == "markdown_sources":
+                continue
             assert {c["name"] for c in schema.get_columns(table.name)} == set(table.columns.keys())
         if previous:
             projected = sorted(

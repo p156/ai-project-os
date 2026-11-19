@@ -6,12 +6,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.api.dependencies import get_project_service
+from app.api.dependencies import get_project_service, get_search_session, get_session_factory
+from app.application.project_deletion import delete_project, deletion_summary
 from app.application.projects import ProjectService
 from app.domain.common import ValidationError
 from app.domain.project import Project
 from app.domain.status import ProjectStatus
+from app.paths import ensure_app_paths
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -25,6 +28,10 @@ class ProjectUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
     status: ProjectStatus | None = None
+
+
+class ProjectDeleteRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
 
 
 class ProjectResponse(BaseModel):
@@ -121,6 +128,24 @@ def update_project(
         request_id=request.state.request_id,
     )
     return _response(project)
+
+
+@router.get("/{project_id}/deletion")
+def preview_delete_project(
+    project_id: UUID,
+    db: Annotated[Session, Depends(get_search_session)],
+):
+    return deletion_summary(db, project_id)
+
+
+@router.delete("/{project_id}")
+def permanently_delete_project(
+    project_id: UUID,
+    payload: ProjectDeleteRequest,
+    factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+):
+    files_removed = delete_project(factory, ensure_app_paths(), project_id, payload.name)
+    return {"files_removed": files_removed}
 
 
 @router.post("/{project_id}/archive", response_model=ProjectResponse)

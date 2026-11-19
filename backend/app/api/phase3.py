@@ -89,6 +89,7 @@ async def upload_artifact(
     service: Annotated[Phase3Service, Depends(get_phase3_service)],
     file: Annotated[UploadFile, File()],
     description: Annotated[str | None, Form()] = None,
+    task_id: Annotated[UUID | None, Form()] = None,
 ):
     artifact, version = service.artifact_stream(
         project_id,
@@ -97,5 +98,6 @@ async def upload_artifact(
         file.content_type,
         description,
         max_bytes=MAX_HTTP_ARTIFACT_BYTES,
+        task_id=task_id,
     )
     return {"artifact": _row(artifact), "version": _row(version)}

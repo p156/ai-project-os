@@ -16,9 +16,9 @@ async function setup(t){
 }
 test('all navigation labels are Japanese while routes and typed enum values stay exact',async t=>{
  const ui=await setup(t),links=[...ui.w.document.querySelectorAll('nav a')];
- assert.deepEqual(links.map(a=>a.textContent.trim()),['概要','今日の作業','作業再開','プロジェクト','目標','タスク','決定','参考情報','受信箱・メモ','成果物','活動履歴','AIに渡す情報の確認','承認 0','バックアップ']);
+ assert.deepEqual(links.map(a=>a.textContent.trim()),['ホーム','作業ボード','概要','今日の作業','作業再開','プロジェクト','目標','タスク','決定','参考情報','受信箱・メモ','成果物','活動履歴','AIに渡す情報の確認','承認 0','バックアップ']);
  assert.equal(links.find(a=>a.dataset.view==='decisions').getAttribute('href'),'#/decisions');
- for(const [view,value,label] of [['tasks','TODO','未着手'],['decisions','ACTIVE','確定済み'],['notes','INBOX','未整理'],['contexts','RESEARCH','調査'],['activity','AI_AGENT','AI']]){
+ for(const [view,value,label] of [['tasks','TODO','次にやる'],['decisions','ACTIVE','確定済み'],['notes','INBOX','未整理'],['contexts','RESEARCH','調査'],['activity','AI_AGENT','AI']]){
   ui.evaluate(`state.view=${JSON.stringify(view)};state.filter='';`);const host=ui.w.document.createElement('div');host.innerHTML=ui.evaluate(`filterOptions(${JSON.stringify(view)})`);
   assert.equal(host.querySelector(`option[value="${value}"]`).textContent,label);
  }
@@ -52,7 +52,7 @@ test('typed metadata is localized, user and arbitrary AI objects remain original
  const html=ui.evaluate(`readValue({title:'ACTIVE Task',proposal:{status:'ACTIVE',custom_key:'English'},operation:'TASK_UPDATE'})`);
  assert.ok(html.includes('ACTIVE Task'));assert.ok(html.includes('custom_key'));assert.ok(html.includes('English'));assert.ok(html.includes('ACTIVE'));assert.ok(html.includes('タスク：更新'));
  const raw=ui.evaluate(`readValue('<img src=x onerror=alert(1)>')`);assert.ok(raw.includes('&lt;img'));assert.ok(!raw.includes('<img'));
- for(const [value,expected] of [['text match','検索語に一致'],['candidate','候補'],['decision status: ACTIVE','決定の状態：確定済み'],['task status: TODO','タスクの状態：未着手']])assert.equal(ui.evaluate(`uiSelectionReason(${JSON.stringify(value)})`),expected);
+ for(const [value,expected] of [['text match','検索語に一致'],['candidate','候補'],['decision status: ACTIVE','決定の状態：確定済み'],['task status: TODO','タスクの状態：次にやる']])assert.equal(ui.evaluate(`uiSelectionReason(${JSON.stringify(value)})`),expected);
  const compared=ui.evaluate("(()=>{const original={decision:'ACCEPTED',modified:'Original ACTIVE Task'};const rendered=readComparison(original,'review');return {rendered,original:JSON.stringify(original)};})()");
  assert.ok(compared.rendered.includes('採用済み'));assert.ok(compared.rendered.includes('Original ACTIVE Task'));assert.equal(compared.original,JSON.stringify({decision:'ACCEPTED',modified:'Original ACTIVE Task'}));
  assert.ok(ui.evaluate("readComparison({state:'SELECTED'},'today')").includes('今日の対象'));

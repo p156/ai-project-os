@@ -4,6 +4,7 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+from urllib.parse import urlsplit
 
 
 def wait_until_ready(url: str, timeout_seconds: float = 15.0) -> bool:
@@ -24,7 +25,10 @@ def open_when_ready(
     health_path: str = "/health",
     timeout_seconds: float = 15.0,
 ) -> bool:
-    health_url = f"{base_url.rstrip('/')}{health_path}"
+    browser_url = urlsplit(base_url)
+    health_url = browser_url._replace(
+        path=f"{browser_url.path.rstrip('/')}{health_path}", query="", fragment=""
+    ).geturl()
     if not wait_until_ready(health_url, timeout_seconds):
         return False
     return webbrowser.open(base_url)

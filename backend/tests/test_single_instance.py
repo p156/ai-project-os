@@ -1,32 +1,39 @@
 import sys
-from unittest.mock import Mock, patch
+import threading
+from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 
-from app.launcher import acquire_or_focus, base_url_for_port
+from app.launcher import acquire_or_focus
 from app.single_instance import SingleInstance
-
-
-def test_base_url_uses_selected_port() -> None:
-    assert base_url_for_port(43127) == "http://127.0.0.1:43127"
 
 
 def test_primary_instance_does_not_open_existing_ui() -> None:
     instance = Mock()
     instance.acquire.return_value = True
-    with patch("app.launcher.webbrowser.open") as browser_open:
-        assert acquire_or_focus(instance, "http://127.0.0.1:8000") is True
-        browser_open.assert_not_called()
-        instance.release.assert_not_called()
+    assert acquire_or_focus(instance) is True
+    instance.request_reopen.assert_not_called()
+    instance.release.assert_not_called()
 
 
 def test_secondary_instance_opens_existing_ui_and_exits() -> None:
     instance = Mock()
     instance.acquire.return_value = False
-    with patch("app.launcher.webbrowser.open", return_value=True) as browser_open:
-        assert acquire_or_focus(instance, "http://127.0.0.1:43127") is False
-        browser_open.assert_called_once_with("http://127.0.0.1:43127")
-        instance.release.assert_called_once()
+    instance.request_reopen.return_value = True
+    assert acquire_or_focus(instance) is False
+    instance.request_reopen.assert_called_once_with()
+    instance.release.assert_called_once()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows event test")
+def test_secondary_signals_primary_to_reopen() -> None:
+    name = "Local\\AIProjectOS-Test-" + str(uuid4())
+    reopened = threading.Event()
+    with SingleInstance(name) as primary:
+        primary.listen_for_reopen(reopened.set)
+        assert acquire_or_focus(SingleInstance(name)) is False
+        assert reopened.wait(2)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows mutex test")

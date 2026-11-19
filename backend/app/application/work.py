@@ -271,34 +271,36 @@ class TaskService:
         request_id: str | None = None,
         actor_type: ActorType = ActorType.OWNER,
     ) -> Task:
+        return self.create_many(project_id, [{
+            "goal_id": goal_id, "title": title, "description": description, "priority": priority,
+            "due_at": due_at, "sort_order": sort_order, "block_reason": block_reason,
+            "ownership": ownership, "next_action": next_action,
+        }], request_id=request_id, actor_type=actor_type)[0]
+
+    def create_many(
+        self, project_id: UUID, drafts: list[dict], *, request_id: str | None = None,
+        actor_type: ActorType = ActorType.OWNER,
+    ) -> list[Task]:
         with self._write() as uow:
             if not uow.tasks.project_exists(project_id):
                 raise NotFoundError("Project was not found.")
-            self._goal(uow, project_id, goal_id)
-            task = Task.create(
-                project_id=project_id,
-                goal_id=goal_id,
-                title=title,
-                description=description,
-                priority=priority,
-                due_at=due_at,
-                sort_order=sort_order,
-                block_reason=block_reason,
-                ownership=ownership,
-                next_action=next_action,
-            )
-            uow.tasks.add(task)
-            uow.activity(
-                actor_type=actor_type,
-                operation="TASK_CREATE",
-                project_id=project_id,
-                target_type="TASK",
-                target_id=task.id,
-                before=None,
-                after=snapshot(task),
-                request_id=request_id,
-            )
-        return task
+            tasks = []
+            for draft in drafts:
+                self._goal(uow, project_id, draft["goal_id"])
+                task = Task.create(project_id=project_id, **draft)
+                uow.tasks.add(task)
+                uow.activity(
+                    actor_type=actor_type,
+                    operation="TASK_CREATE",
+                    project_id=project_id,
+                    target_type="TASK",
+                    target_id=task.id,
+                    before=None,
+                    after=snapshot(task),
+                    request_id=request_id,
+                )
+                tasks.append(task)
+            return tasks
 
     def get(self, task_id: UUID) -> Task:
         with self.uow_factory() as uow:

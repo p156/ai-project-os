@@ -26,7 +26,8 @@ class LocalServer:
 
     @property
     def browser_url(self) -> str:
-        return f"http://127.0.0.1:{self.port}/#session={self.session_token}"
+        version = app.state.frontend_version
+        return f"http://127.0.0.1:{self.port}/?v={version}#session={self.session_token}"
 
     def run(self) -> None:
         self.server.run()

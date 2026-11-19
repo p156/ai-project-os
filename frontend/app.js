@@ -130,10 +130,15 @@ function taskDisplay(key,value) {
   if(key==='archived_at'&&value&&value!=='保管する')return date(value);
   return structuredValue(value);
 }
+const taskWaitReasonLabel = "待ち・詰まりの理由";
+const taskWaitExplanation = "何を待っているか、何が原因で進めないかを書きます。";
+function taskRecordedWaitReason(status) {
+  return status === "BLOCKED" ? "記録した待ち・詰まりの理由（現在も有効か未確認）" : "前回の待ち・詰まりの理由";
+}
 function taskMaturityFacts(item) {
   return restoreFacts([
     ['版',item.revision],['状態',uiLabel(item.status,'tasks')],['担当区分',taskOwnership[item.ownership]||'取得できません'],
-    [item.status==='BLOCKED'?'記録されているBlock理由（現在の有効性は未確認）':'保持している過去のBlock理由',item.block_reason||'理由の記録なし'],
+    [taskRecordedWaitReason(item.status),item.block_reason||'理由の記録なし'],
     ['このタスクで次にやること',item.next_action||'未記録'],['更新時刻',date(item.updated_at)],['保管日時',date(item.archived_at)]
   ]);
 }
@@ -153,7 +158,17 @@ function taskBlockPrompt(ctx) {
   ctx.blockOpen=true;ctx.blockPriorStatus=ctx.lastStatus||ctx.base.status;
   const host=document.getElementById('task-block-review');
   host.hidden=false;
-  host.innerHTML=`<h3 id="task-block-title" tabindex="-1">過去のBlock理由を再確認</h3><p>過去に記録した理由です。現在も有効か確認してください。確認操作だけでは保存されません。理由なしの対応待ちも選べます。</p><pre class="task-text">${esc(ctx.base.block_reason||'過去の理由は記録されていません。')}</pre><div class="task-actions">${button('過去の理由を使用','task-block-use')}${button('理由を修正','task-block-edit')}${button('修正した理由を確認','task-block-edited')}${button('理由を消去して確認','task-block-clear')}${button('再Blockを取消','task-block-cancel')}</div>`;
+  const previous=ctx.base.block_reason;
+  host.innerHTML=`<h3 id="task-block-title" tabindex="-1">「待ち・詰まり」に移す</h3>
+    <p>${taskWaitExplanation}たとえば「参考画像が届くのを待っている」です。</p>
+    ${previous ? `<p>前回の理由が今も当てはまるか確認してください。</p><pre class="task-text">${esc(previous)}</pre>` : ""}
+    <div class="task-actions">
+      ${button('理由を書く・直す','task-block-edit')}
+      ${button('入力した理由で続ける','task-block-edited')}
+      ${previous ? button('前回の理由を使う','task-block-use') : ""}
+      ${button('理由なしで続ける','task-block-clear')}
+      ${button('移動をやめる','task-block-cancel')}
+    </div>`;
   host.querySelector('h3').focus();
 }
 function taskBlockChoice(ctx,action) {
@@ -169,7 +184,7 @@ function taskBlockChoice(ctx,action) {
     ctx.blockAccepted=true;
   }
   ctx.blockOpen=false;document.getElementById('task-block-review').hidden=true;
-  taskFeedback(ctx,action==='cancel'?'再Blockを取り消しました。ほかの入力は保持しています。':'理由を確認しました。まだ保存していません。最後に「変更を保存」を押してください。');
+  taskFeedback(ctx,action==='cancel'?'移動を取り消しました。ほかの入力は保持しています。':'「変更を保存」で「待ち・詰まり」に移します。');
   status.focus();
 }
 async function taskEditor(existing=null,operation='edit') {
@@ -188,9 +203,9 @@ async function taskEditor(existing=null,operation='edit') {
   taskUI.active=ctx;
   const editing=Boolean(base),verb=operation==='complete'?'完了を保存':operation==='archive'?'保管を保存':editing?'変更を保存':'作成';
   const fields=operation==='edit'?
-    field('title','タスク名','text',display.title,true)+field('description','説明','textarea',display.description)+field('goal_id','関連目標','select',display.goal_id||'',false,[{value:'',label:'関連なし'},...goals.map(g=>({value:g.id,label:g.title}))])+field('priority','優先度','number',display.priority??100)+(editing?field('status','状態','select',display.status,false,statusOptions(['TODO','IN_PROGRESS','BLOCKED','COMPLETED','CANCELLED'])):'')+
+    field('title','タスク名','text',display.title,true)+field('description','説明','textarea',display.description)+field('goal_id','関連目標','select',display.goal_id||'',false,[{value:'',label:'関連なし'},...goals.map(g=>({value:g.id,label:g.title}))])+field('priority','優先度','number',display.priority??100)+(editing?field('status','状態','select',display.status,false,statusOptions(taskStatusValues)):'')+
     field('ownership','担当区分（認可権限とは別）','select',display.ownership||'UNASSIGNED',false,Object.entries(taskOwnership).map(([value,label])=>({value,label})))+
-    field('block_reason','Block理由','textarea',display.block_reason)+`<p id="task-reason-help">${base?.block_reason&&base.status!=='BLOCKED'?'保持している過去のBlock理由です。現在の妨げを示すものではありません。':''}解除後も過去の理由として保持します。再Block時に現在も有効か確認してください。理由なしも許容します。</p>`+
+    field('block_reason',taskWaitReasonLabel,'textarea',display.block_reason)+`<p id="task-reason-help">${taskWaitExplanation}${base?.block_reason&&base.status!=='BLOCKED'?'表示されているのは前回の理由です。':''}</p>`+
     field('next_action','このタスクで次にやること','textarea',display.next_action)+`<p id="task-next-help">「作業再開」にある前回の続きのメモとは別です。片方を変えても、もう片方は変わりません。</p>`:
     `<p>${operation==='complete'?'このタスクを完了にします。':'このタスクを保管します。'}新3項目は保持します。内容を確認してから保存してください。</p>${taskMaturityFacts(base)}`;
   document.getElementById('dialog-title').textContent=operation==='edit'?(editing?'タスクを編集':'タスクを作成'):(operation==='complete'?'タスクの完了を確認':'タスクの保管を確認');
@@ -230,8 +245,9 @@ async function taskSave(ctx) {
     if(!taskCurrent(ctx))return;
     ctx.pending=false;ctx.saved=true;discardTaskEditor();toast('サーバーの保存応答を確認しました。');
     if(ctx.current()) {
-      await collection();
-      if(state.view==='tasks'&&state.projectId===ctx.project&&state.items.some(t=>t.id===result.id)) {state.selected=result.id;await detail();}
+      if(state.view==='workboard') await renderWorkboard();
+      else await collection();
+      if(state.view==='tasks'&&!workCardRoute()&&state.projectId===ctx.project&&state.items.some(t=>t.id===result.id)) {state.selected=result.id;await detail();}
     }
   } catch(error) {
     op.pending=false;
@@ -260,7 +276,7 @@ async function taskRecheck(ctx,trigger) {
     } else {
       if(data.id!==ctx.base.id||data.project_id!==ctx.project||!taskRevision(data.revision))throw Error('現在値の版または対象を確認できません。');
       ctx.server=data;ctx.frozen=true;
-      const labels={title:'タスク名',description:'説明',goal_id:'関連目標',priority:'優先度',status:'状態',block_reason:'Block理由',ownership:'担当区分',next_action:'このタスクで次にやること',archived_at:'保管日時'};
+      const labels={title:'タスク名',description:'説明',goal_id:'関連目標',priority:'優先度',status:'状態',block_reason:taskWaitReasonLabel,ownership:'担当区分',next_action:'このタスクで次にやること',archived_at:'保管日時'};
       const keys=[...new Set([...taskFields,'archived_at'])];
       document.getElementById('task-feedback').innerHTML=`<h3 tabindex="-1">送信予定値と現在のServer値の比較</h3><p>現在の版：${esc(data.revision)}。今回の要求の成功を証明するものではありません。入力は保持しています。</p><dl class="task-comparison">${keys.map(key=>`<dt>${esc(labels[key])}</dt><dd><strong>現在値</strong><pre class="task-text">${esc(taskDisplay(key,data[key]))}</pre><strong>送信予定値</strong><pre class="task-text">${esc(taskDisplay(key,Object.hasOwn(planned,key)?planned[key]:ctx.base[key]))}</pre></dd>`).join('')}</dl><label class="task-review-check"><input type="checkbox" id="task-review-ack">現在値と送信予定値を比較しました</label>${button('この版で編集・確認を続ける','task-review-continue')}`;
     }
@@ -340,6 +356,8 @@ async function viewRequest(current, path, options) {
   }
 }
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]));
+const taskStatusLabels = {TODO:"次にやる", IN_PROGRESS:"進行中", BLOCKED:"待ち・詰まり", COMPLETED:"完了", CANCELLED:"取消済み"};
+const taskStatusValues = Object.keys(taskStatusLabels);
 const displayTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Tokyo';
 function date(value, timezone=displayTimezone) {
   if (!value) return '—';
@@ -357,7 +375,8 @@ function calendarDate(value) {
 // Translate only typed application metadata. User and AI text is never passed here.
 function uiLabel(value, domain=state.view) {
   if(typeof value!=='string')return value;
-  const labels={ACTIVE:domain==='decisions'?'確定済み':'進行中',PENDING:domain==='approvals'?'承認待ち':'未判断',TODO:'未着手',IN_PROGRESS:'進行中',BLOCKED:'対応待ち',COMPLETED:'完了',CANCELLED:'取消済み',PAUSED:'一時停止',PLANNED:'計画中',ARCHIVED:'保管済み',DRAFT:'下書き',SUPERSEDED:'置換済み',REJECTED:'却下済み',APPROVED:'承認済み',EXECUTED:'実行済み',CONFLICTED:'競合あり',INBOX:'未整理',ORGANIZED:'整理済み',REQUIREMENT:'要件',CONSTRAINT:'制約',BACKGROUND:'背景',RESEARCH:'調査',CHARACTER:'登場人物',WORLD_SETTING:'世界設定',TECHNICAL:'技術情報',REFERENCE:'参照資料',SUMMARY:'要約',OTHER:'その他',OWNER:'利用者',AI_AGENT:'AI',SYSTEM:'システム',TASK:'タスク',GOAL:'目標',DECISION:'決定',CONTEXT:'参考情報',NOTE:'メモ',ARTIFACT:'成果物',APPROVAL:'承認',WORK_SESSION:'作業記録',VALID:'検証済み',VALID_REQUIRES_MIGRATION:'データ形式の更新が必要',INVALID:'検証不合格',FAILED:'失敗',ABANDONED:'中断',ACTIVATE:'決定の確定',SUPERSEDE:'決定の置換',ACCEPTED:'採用済み',MODIFIED:'修正済み',DEFERRED:'保留',SNAPSHOT:'取得時点の情報'};
+  if(Object.hasOwn(taskStatusLabels,value))return taskStatusLabels[value];
+  const labels={ACTIVE:domain==='decisions'?'確定済み':'進行中',PENDING:domain==='approvals'?'承認待ち':'未判断',PAUSED:'一時停止',PLANNED:'計画中',ARCHIVED:'保管済み',DRAFT:'下書き',SUPERSEDED:'置換済み',REJECTED:'却下済み',APPROVED:'承認済み',EXECUTED:'実行済み',CONFLICTED:'競合あり',INBOX:'未整理',ORGANIZED:'整理済み',REQUIREMENT:'要件',CONSTRAINT:'制約',BACKGROUND:'背景',RESEARCH:'調査',CHARACTER:'登場人物',WORLD_SETTING:'世界設定',TECHNICAL:'技術情報',REFERENCE:'参照資料',SUMMARY:'要約',OTHER:'その他',OWNER:'利用者',AI_AGENT:'AI',SYSTEM:'システム',TASK:'タスク',GOAL:'目標',DECISION:'決定',CONTEXT:'参考情報',NOTE:'メモ',ARTIFACT:'成果物',APPROVAL:'承認',WORK_SESSION:'作業記録',VALID:'検証済み',VALID_REQUIRES_MIGRATION:'データ形式の更新が必要',INVALID:'検証不合格',FAILED:'失敗',ABANDONED:'中断',ACTIVATE:'決定の確定',SUPERSEDE:'決定の置換',ACCEPTED:'採用済み',MODIFIED:'修正済み',DEFERRED:'保留',SNAPSHOT:'取得時点の情報'};
   if(Object.hasOwn(labels,value))return labels[value];
   const entities={PROJECT:'プロジェクト',FILE:'ファイル',task:'タスク',goal:'目標',decision:'決定',context:'参考情報',note:'メモ',artifact:'成果物',approval:'承認',work_session:'作業記録',PASSED:'検証合格',HISTORY:'履歴'};
   if(Object.hasOwn(entities,value))return entities[value];
@@ -427,7 +446,10 @@ function errorPanel(error) {
 }
 async function loadProjects() {
   const result = await request("/projects?limit=200");
-  state.projects = result.items;
+  setProjects(result.items);
+}
+function setProjects(projects) {
+  state.projects = projects;
   if (!state.projects.some(item => item.id === state.projectId)) state.projectId = state.projects[0]?.id || "";
   const select = document.getElementById("project-select");
   select.innerHTML = state.projects.length
@@ -439,13 +461,16 @@ async function loadProjects() {
 }
 async function refreshApprovalBadge() {
   const approvals = await request("/approvals");
+  showPendingApprovalCount(approvals);
+}
+function showPendingApprovalCount(approvals) {
   document.getElementById("approval-count").textContent = approvals.filter(item => item.status === "PENDING").length;
-  return approvals;
 }
 function viewName(view) {
-  return ({dashboard:"概要",today:"今日の作業",ownerReview:"提案の確認",resume:"作業再開",projects:"プロジェクト",goals:"目標",tasks:"タスク",decisions:"決定",contexts:"参考情報",notes:"受信箱・メモ",artifacts:"成果物",activity:"活動履歴",preview:"AIに渡す情報の確認",search:"検索",approvals:"承認",backups:"バックアップ",settings:"設定・状態"})[view] || "概要";
+  return ({home:"ホーム",workboard:"作業ボード",dashboard:"概要",today:"今日の作業",ownerReview:"提案の確認",resume:"作業再開",projects:"プロジェクト",goals:"目標",tasks:"タスク",decisions:"決定",contexts:"参考情報",notes:"受信箱・メモ",artifacts:"成果物",activity:"活動履歴",preview:"AIに渡す情報の確認",search:"検索",approvals:"承認",backups:"バックアップ",settings:"設定・状態"})[view] || "概要";
 }
 function navigate(view) { if (!restoreLocked() && !state.validationBusy) location.hash = "#/" + view; }
+function requestedView() { return location.hash.replace(/^#\//, "").split("?")[0] || "home"; }
 async function route() { return renderRoute(); }
 async function renderRoute() {
   if (restoreLocked()) { restoreBlocking(); return; }
@@ -454,7 +479,7 @@ async function renderRoute() {
   closeStepConfirmation();
   stepUI.context = null;
   discardReview();
-  state.view = location.hash.replace(/^#\//, "").split("?")[0] || "dashboard";
+  state.view = requestedView();
   state.selected = "";
   document.querySelectorAll("[data-view]").forEach(link => link.classList.toggle("active", link.dataset.view === state.view));
   document.getElementById("breadcrumb-view").textContent = viewName(state.view);
@@ -462,7 +487,9 @@ async function renderRoute() {
   document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
   main.innerHTML = '<div class="loading">読み込み中…</div>';
   try {
-    if (state.view === "dashboard") await dashboard(current);
+    if (state.view === "home") await renderGoalHome(current);
+    else if (state.view === "workboard") await renderWorkboard(current);
+    else if (state.view === "dashboard") await dashboard(current);
     else if (state.view === "resume") await resumePage(current);
     else if (state.view === "today") await todayPage(current);
     else if (state.view === "ownerReview") await ownerReviewPage(current);
@@ -482,6 +509,254 @@ function needProject() {
   return true;
 }
 
+const workLanes = Object.entries(taskStatusLabels).filter(([status]) => status !== "CANCELLED");
+const workBadge = '<span class="work-approval">確認が必要</span>';
+const workCardDragType = "application/x-ai-project-os-card";
+const workNext = card => (card.status === "BLOCKED" ? card.block_reason : card.next_action);
+const progressText = cards => `小目標 ${cards.filter(card => card.status === "COMPLETED").length} / ${cards.filter(card => card.status !== "CANCELLED").length} 件完了`;
+const pendingProjects = approvals => new Set(approvals.filter(item => item.status === "PENDING").map(item => item.project_id));
+
+async function workCards(current, projectId) {
+  const cards = [];
+  for (let offset = 0;;) {
+    const page = await viewRequest(current, `/projects/${encodeURIComponent(projectId)}/tasks?limit=200${offset ? `&offset=${offset}` : ""}`);
+    cards.push(...page.items.filter(card => !card.archived_at && Object.hasOwn(taskStatusLabels,card.status)));
+    offset += page.items.length;
+    if (!page.items.length || offset >= page.total || page.total === undefined) return cards;
+  }
+}
+
+async function renderGoalHome(current = beginViewRead()) {
+  const projects = state.projects.filter(item => item.status !== "ARCHIVED");
+  const [approvals, rows] = await Promise.all([
+    viewRequest(current, "/approvals", {cache:"no-store"}),
+    Promise.allSettled(projects.map(item => workCards(current, item.id))),
+  ]);
+  if (!current()) return;
+  showPendingApprovalCount(approvals);
+  const pending = pendingProjects(approvals);
+  main.innerHTML = heading("最終目標を選ぶ", "", button("最終目標を追加", "new-project", "primary")) +
+    (projects.length ? `<div class="goal-home-grid">${projects.map((item, index) => {
+      const row = rows[index];
+      const cards = row.status === "fulfilled" ? row.value : [];
+      const next = ["IN_PROGRESS", "TODO", "BLOCKED"].map(status => cards.find(card => card.status === status)).find(Boolean);
+      const text = next ? `${taskStatusLabels[next.status]}　${next.title}${workNext(next) ? " ／ " + workNext(next) : ""}` : "";
+      return `<button type="button" class="goal-home-card" data-action="open-workboard" data-id="${esc(item.id)}">
+        <strong>${esc(item.name)}</strong>${pending.has(item.id) ? workBadge : ""}
+        <span>${row.status === "fulfilled" ? progressText(cards) : "進捗を取得できませんでした"}</span>
+        ${text ? `<span>${esc(text)}</span>` : ""}</button>`;
+    }).join("")}</div>` : empty("最終目標がありません", "「最終目標を追加」から始められます。"));
+}
+
+let homeApprovalGeneration = 0;
+async function refreshHomeApprovals() {
+  const cards = [...main.querySelectorAll(".goal-home-card")];
+  if (state.view !== "home" || !cards.length || restoreLocked()) return;
+  const generation = ++homeApprovalGeneration;
+  try {
+    const approvals = await viewRequest(viewReadCurrent(), "/approvals", {cache:"no-store"});
+    if (generation !== homeApprovalGeneration) return;
+    const pending = pendingProjects(approvals);
+    showPendingApprovalCount(approvals);
+    for (const card of cards) {
+      const mark = card.querySelector(".work-approval");
+      if (!pending.has(card.dataset.id)) mark?.remove();
+      else if (!mark) card.querySelector("strong").insertAdjacentHTML("afterend", workBadge);
+    }
+  } catch (error) {
+    if (!error.obsoleteView && (error.restart_required || error.manual_recovery_required)) errorPanel(error);
+  }
+}
+window.addEventListener("focus", refreshHomeApprovals);
+
+async function renderWorkboard(current = beginViewRead()) {
+  if (needProject()) return;
+  const [cards, approvals] = await Promise.all([
+    workCards(current, state.projectId), viewRequest(current, "/approvals", {cache:"no-store"}),
+  ]);
+  const pending = approvals.filter(item => item.project_id === state.projectId && item.status === "PENDING");
+  const active = cards.find(card => card.status === "IN_PROGRESS");
+  const cancelled = cards.filter(card => card.status === "CANCELLED");
+  const cardLink = (card, label) => `<a class="work-card${card === active ? " work-current" : ""}" href="#/tasks?task_id=${encodeURIComponent(card.id)}&from=workboard"${label || card.status === "CANCELLED" ? ' draggable="false"' : ` draggable="true" data-work-card="${esc(card.id)}"`}><strong>${esc(label || card.title)}</strong>${!label && workNext(card) ? `<span>${esc(workNext(card))}</span>` : ""}</a>`;
+  main.innerHTML = `<a class="button secondary work-back" href="#/home">‹ 最終目標の一覧に戻る</a>` +
+    heading(project()?.name || "作業ボード", progressText(cards), button("小目標を追加", "new-task") + button("対話で小目標を作る", "work-plan", "primary")) +
+    (active ? `<section class="work-now" aria-label="現在の作業"><strong>今ここ</strong><span>${esc(active.title)}${active.next_action ? " ／ " + esc(active.next_action) : ""}</span>${cardLink(active, "作業を開く")}</section>` : "") +
+    `<p class="work-drag-help">カードを別の列へドラッグして状態を変更できます。</p><div class="work-lanes">${workLanes.map(([status, label]) => {
+      const tasks = cards.filter(card => card.status === status);
+      const requests = status === "BLOCKED" ? pending : [];
+      return `<section class="work-lane" data-work-lane="${status}"><h2>${label}<span>${tasks.length + requests.length}</span></h2>
+        ${status === "BLOCKED" ? '<p class="work-lane-help">返事待ちや、問題があって進められない作業。</p>' : ""}
+        ${tasks.map(card => cardLink(card)).join("")}
+        ${requests.map(item => `<a class="work-card" draggable="false" href="#/approvals?approval_id=${encodeURIComponent(item.id)}">${workBadge}<strong>${esc(uiLabel(item.operation))}</strong>${item.reason ? `<span>${esc(item.reason)}</span>` : ""}</a>`).join("")}
+        ${tasks.length || requests.length ? "" : "<p>項目なし</p>"}</section>`;
+    }).join("")}</div>` + (cancelled.length ?
+      `<details class="work-cancelled"><summary>${taskStatusLabels.CANCELLED}（${cancelled.length}件）</summary>${cancelled.map(card => cardLink(card)).join("")}</details>` : "");
+  bindWorkboardDrag(main.querySelector(".work-lanes"), cards, current);
+}
+
+function workboardCanMove(card, status) {
+  return card.status !== status && !(card.status === "COMPLETED" && status === "BLOCKED");
+}
+
+async function moveWorkboardCard(card, status, current) {
+  try {
+    if (status === "BLOCKED") {
+      await taskEditor(card);
+      const ctx = taskUI.active;
+      if (current() && ctx?.base?.id === card.id && !ctx.frozen) {
+        document.getElementById("field-status").value = status;
+        taskBlockPrompt(ctx);
+      }
+      return;
+    }
+    if (!taskRevision(card.revision)) throw Error("カードの版を確認できません。ボードを再読み込みしてください。");
+    const result = await viewRequest(current, `/tasks/${encodeURIComponent(card.id)}`, {
+      method:"PATCH", body:JSON.stringify({status, expected_revision:card.revision}),
+    });
+    if (result?.id !== card.id || result.project_id !== card.project_id ||
+        result.status !== status || !taskRevision(result.revision)) {
+      throw Error("移動結果を確認できません。");
+    }
+    await renderWorkboard(current);
+    toast(`「${taskStatusLabels[status]}」に移動しました。`);
+    [...main.querySelectorAll("[data-work-card]")].find(link => link.dataset.workCard === card.id)?.focus();
+  } catch (error) {
+    if (!current() || error.obsoleteView) return;
+    if (error.manual_recovery_required || error.restart_required) { errorPanel(error); return; }
+    toast(`移動の保存を確認できませんでした。 ${errorText(error)}`, true);
+    try { await renderWorkboard(current); }
+    catch (refreshError) { if (current()) errorPanel(refreshError); }
+  }
+}
+
+function bindWorkboardDrag(board, cards, current) {
+  const byId = new Map(cards.map(card => [card.id, card]));
+  let drag = null;
+  let highlighted = null;
+  let saving = false;
+  const available = () => current() && !state.validationBusy && !saving;
+  const highlight = lane => {
+    if (lane === highlighted) return;
+    highlighted?.classList.remove("work-drop-target");
+    highlighted = lane;
+    highlighted?.classList.add("work-drop-target");
+  };
+  const stopDrag = () => {
+    drag?.link.classList.remove("work-dragging");
+    highlight(null);
+    drag = null;
+  };
+  const destination = event => {
+    const lane = event.target.closest("[data-work-lane]");
+    return drag && lane && available() && workboardCanMove(drag.card, lane.dataset.workLane) ? lane : null;
+  };
+  board.addEventListener("dragstart", event => {
+    const link = event.target.closest("[data-work-card]");
+    if (!link) return;
+    const card = byId.get(link.dataset.workCard);
+    const transfer = event.dataTransfer;
+    if (!card || !available() || !transfer) {
+      event.preventDefault();
+      return;
+    }
+    stopDrag();
+    drag = {card, link};
+    transfer.effectAllowed = "move";
+    transfer.setData(workCardDragType, card.id);
+    transfer.setData("text/plain", card.id);
+    link.classList.add("work-dragging");
+  });
+  board.addEventListener("dragover", event => {
+    const lane = destination(event);
+    highlight(lane);
+    if (!lane || !event.dataTransfer) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  });
+  board.addEventListener("dragleave", event => {
+    if (highlighted && !highlighted.contains(event.relatedTarget)) highlight(null);
+  });
+  board.addEventListener("dragend", stopDrag);
+  board.addEventListener("drop", async event => {
+    if (!drag) return;
+    event.preventDefault();
+    const lane = destination(event);
+    const {card} = drag;
+    const transfer = event.dataTransfer;
+    const id = transfer?.getData(workCardDragType) || transfer?.getData("text/plain");
+    stopDrag();
+    if (!lane || id !== card.id) return;
+    saving = true;
+    try { await moveWorkboardCard(card, lane.dataset.workLane, current); }
+    finally { saving = false; }
+  });
+}
+
+async function copyWorkText(input, status, label) {
+  if (!input.value) return;
+  try { await navigator.clipboard.writeText(input.value); status.textContent = label + "をコピーしました。"; }
+  catch { input.select(); status.textContent = label + "を選択しました。Ctrl+Cでコピーできます。"; }
+}
+
+function workPlan() {
+  const projectId = state.projectId;
+  const title = project()?.name || "";
+  openDialog("対話で小目標を作る", title, `
+    <div class="work-exchange">
+      <label>今回は何を完成させますか？<input id="work-plan-scope"></label>
+      <label>誰に使ってもらいますか？<input id="work-plan-audience"></label>
+      <button type="button" class="button secondary" id="work-plan-copy">ChatGPTへの相談文をコピー</button>
+      <label>相談文<textarea id="work-plan-prompt" rows="4" readonly></textarea></label>
+      <label>ChatGPTからの小目標案（1行に1件、項目はタブ区切り）<textarea id="work-plan-import" rows="4"></textarea></label>
+      <button type="button" class="button secondary" id="work-plan-review">案を確認欄に取り込む</button>
+      <p role="status" id="work-plan-status"></p>
+      <div id="work-plan-rows"></div>
+      <button type="button" class="button secondary" id="work-plan-add">案に小目標を追加</button>
+    </div>`, "確認した小目標を登録", async () => {
+    const rows = [...document.querySelectorAll("[data-work-draft]")].map(row =>
+      [...row.querySelectorAll("input")].map(input => input.value.trim()));
+    if (!rows.length || rows.some(row => row.some(value => !value))) throw new Error("小目標、完了条件、最初の一手を入力してください。");
+    await request(`/projects/${encodeURIComponent(projectId)}/tasks/batch`, {method:"POST", body:JSON.stringify(
+      rows.map(([title, description, next_action]) => ({title, description, next_action})),
+    )});
+  });
+  const fieldArea = document.getElementById("work-plan-rows");
+  const status = document.getElementById("work-plan-status");
+  const addRow = (values = []) => {
+    const row = document.createElement("fieldset");
+    row.dataset.workDraft = "";
+    row.innerHTML = `<legend>小目標案</legend>${["小目標", "完了条件", "最初の一手"].map((label, index) =>
+      `<label>${label}<input required value="${esc(values[index])}"></label>`).join("")}<button type="button" class="button secondary">この案を外す</button>`;
+    row.querySelector("button").onclick = () => { row.remove(); document.getElementById("work-plan-add").focus(); };
+    fieldArea.append(row);
+    return row;
+  };
+  document.getElementById("work-plan-add").onclick = () => {
+    if (fieldArea.children.length >= 30) { status.textContent = "一度に登録できる案は30件までです。"; return; }
+    addRow().querySelector("input").focus();
+  };
+  document.getElementById("work-plan-review").onclick = () => {
+    const lines = document.getElementById("work-plan-import").value.trim().split(/\r?\n/).map(line => line.split("\t"));
+    if (lines.length + fieldArea.children.length > 30 || lines.some(row => row.length !== 3 || row.some(value => !value.trim()))) {
+      status.textContent = "1行に小目標・完了条件・最初の一手の3項目をタブで区切り、合計30件以内にしてください。";
+      return;
+    }
+    lines.forEach(addRow);
+    document.getElementById("work-plan-import").value = "";
+    status.textContent = "確認欄に取り込みました。登録する内容を見直してください。";
+  };
+  const prompt = document.getElementById("work-plan-prompt");
+  const updatePrompt = () => {
+    const scope = document.getElementById("work-plan-scope").value.trim();
+    const audience = document.getElementById("work-plan-audience").value.trim();
+    prompt.value = [`最終目標：${title}`, scope && `最初に完成させたいもの：${scope}`, audience && `対象：${audience}`,
+      "必要なら先に質問してください。必要な小目標を相談し、最後に小目標、完了条件、最初の一手の3項目をタブで区切って1行に1件ずつ出力してください。"].filter(Boolean).join("\n");
+  };
+  for (const id of ["work-plan-scope", "work-plan-audience"]) document.getElementById(id).oninput = updatePrompt;
+  updatePrompt();
+  document.getElementById("work-plan-copy").onclick = () => copyWorkText(prompt, status, "相談文");
+}
+
 let readGeneration = 0;
 const validSessionId = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 function actionLink(label, href, topKey = '') {
@@ -493,7 +768,7 @@ function resumeLink(id) {
 function structuredValue(value) {
   return value == null ? '—' : typeof value === 'object' ? JSON.stringify(value,null,2) : String(value);
 }
-const uiStates = {TODO:'未着手',IN_PROGRESS:'進行中',BLOCKED:'対応待ち',COMPLETED:'完了',CANCELLED:'取消済み',ACTIVE:'進行中',FAILED:'失敗',ABANDONED:'中断',PENDING:'未判断',DEFERRED:'保留',ACCEPTED:'採用済み',MODIFIED:'修正済み',REJECTED:'却下済み',DRAFT:'下書き',EXECUTED:'実行済み',APPROVED:'承認済み',CONFLICTED:'競合あり',SUPERSEDED:'置換済み',ARCHIVED:'保管済み',SNAPSHOT:'取得時点の情報'};
+const uiStates = {...taskStatusLabels,ACTIVE:'進行中',FAILED:'失敗',ABANDONED:'中断',PENDING:'未判断',DEFERRED:'保留',ACCEPTED:'採用済み',MODIFIED:'修正済み',REJECTED:'却下済み',DRAFT:'下書き',EXECUTED:'実行済み',APPROVED:'承認済み',CONFLICTED:'競合あり',SUPERSEDED:'置換済み',ARCHIVED:'保管済み',SNAPSHOT:'取得時点の情報'};
 const uiReferences = {NONE:'参照先の指定なし',AVAILABLE:'参照可能',FOUND:'参照可能',ARCHIVED:'保管済み',MISSING:'参照先が見つかりません'};
 const uiTodayStates = {SELECTED:'今日の対象',DEFERRED:'当日の延期扱い',HELD:'保留',REMOVED:'対象から外した記録'};
 const uiReason = value => ({OVERDUE:'期限到達',DUE_TODAY:'当日期限',IN_PROGRESS:'進行中',OPEN:'未完了の作業',TASK_LIST:'タスク管理から選択'})[value] || value;
@@ -550,7 +825,7 @@ async function continuityRead(kind, viewCurrent = beginViewRead(), host = main) 
     const data = await request(`/projects/${encodeURIComponent(projectId)}/${kind}${kind==='resume'&&sessionId!==null?'?session_id='+encodeURIComponent(sessionId):''}`);
     if (!current()) return;
     if (kind === 'overview') {
-      const groups = [['active_goals','現在の目標','goals'],['open_tasks','未完了のタスク','tasks'],['blocked_tasks','対応待ちのタスク','tasks'],['due_tasks','期限に達したタスク','tasks'],['stale_tasks','長期間未更新のタスク','tasks'],['pending_approvals','承認待ち','approvals'],['decision_drafts','決定の下書き','decisions'],['recent_decisions','最近の決定','decisions'],['recent_activities','最近の活動','activity'],['recent_artifacts','最近の成果物','artifacts'],['open_questions','複数の作業記録の未解決事項',null]];
+      const groups = [['active_goals','現在の目標','goals'],['open_tasks','未完了のタスク','tasks'],['blocked_tasks','待ち・詰まりのタスク','tasks'],['due_tasks','期限に達したタスク','tasks'],['stale_tasks','長期間未更新のタスク','tasks'],['pending_approvals','承認待ち','approvals'],['decision_drafts','決定の下書き','decisions'],['recent_decisions','最近の決定','decisions'],['recent_activities','最近の活動','activity'],['recent_artifacts','最近の成果物','artifacts'],['open_questions','複数の作業記録の未解決事項',null]];
       host.innerHTML = heading(data.project.name,'プロジェクトの現在の状況を確認します。',button('再取得','read-refresh')+'<a class="button secondary" href="#/today">今日の作業へ</a><a class="button secondary" href="#/tasks">タスク管理へ</a>') + `<section class="panel panel-pad resume-entry" aria-labelledby="resume-entry-title"><h2 id="resume-entry-title">前回の作業を再開</h2><p>中断した位置と、次にやることを確認できます。</p>${data.last_ai_work_session?resumeLink(data.last_ai_work_session.id):actionLink('作業再開を確認','#/resume')}</section>` + readValue(data.project) + `<div class="dashboard-grid">${groups.map(([key,title,view])=>readCollection(title,data[key],view)).join('')}<section class="panel panel-pad"><h2>直近のAI作業記録</h2>${data.last_ai_work_session?readValue(data.last_ai_work_session)+resumeLink(data.last_ai_work_session.id)+ownerReviewLink(data.last_ai_work_session.id):empty('作業記録がありません','AIの作業記録はまだありません。')}<p>${actionLink('最新の作業再開へ','#/resume')}</p></section></div>`+readSnapshot(data);
     } else {
       const judgement=data.owner_judgement_needed;
@@ -599,8 +874,8 @@ function renderTop(ctx) {
     if(task)body+=`<h3>${esc(task.title)}</h3>${restoreFacts([
       ['状態',uiLabel(task.status,'tasks')],['担当区分',taskOwnership[task.ownership]],
       ['このタスクで次にやること',task.next_action??'未記録'],
-      [task.status==='BLOCKED'?'記録されているBlock理由（現在の有効性は未確認）':'保持している過去のBlock理由',task.block_reason??'理由の記録なし']
-    ])}${task.status==='BLOCKED'?'<p>対応待ちの対象です。実行可能とは限りません。</p>':''}<p>担当区分は実行許可ではありません。AI担当でも自動実行しません。</p>${actionLink('タスク管理で開く',`#/tasks?task_id=${encodeURIComponent(task.id)}`,'task')}`;
+      [taskRecordedWaitReason(task.status),task.block_reason??'理由の記録なし']
+    ])}${task.status==='BLOCKED'?'<p>「待ち・詰まり」のタスクです。実行可能とは限りません。</p>':''}<p>担当区分は実行許可ではありません。AI担当でも自動実行しません。</p>${actionLink('タスク管理で開く',`#/tasks?task_id=${encodeURIComponent(task.id)}`,'task')}`;
     else body+=`<p>${data.empty_reason==='NO_SELECTED'?'今日の対象に選ばれたタスクはありません。':'選ばれたタスクはすべて完了・取消・保管済みで、表示できる対象がありません。'}</p>`;
     body+=actionLink('今日の作業で確認','#/today','today');
   }
@@ -663,7 +938,7 @@ const configurations = {
 function filterOptions(view) {
   const options = {
     projects:["ALL","ACTIVE","PAUSED","COMPLETED","ARCHIVED"],goals:["ALL","PLANNED","ACTIVE","BLOCKED","COMPLETED","ARCHIVED"],
-    tasks:["ALL","TODO","IN_PROGRESS","BLOCKED","COMPLETED","CANCELLED"],decisions:["ALL","DRAFT","ACTIVE","SUPERSEDED","REJECTED"],
+    tasks:["ALL",...taskStatusValues],decisions:["ALL","DRAFT","ACTIVE","SUPERSEDED","REJECTED"],
     contexts:["ALL","REQUIREMENT","CONSTRAINT","BACKGROUND","RESEARCH","REFERENCE","SUMMARY","OTHER"],
     notes:["ALL","INBOX","ORGANIZED","ARCHIVED"],artifacts:["ALL"],activity:["ALL","OWNER","AI_AGENT","SYSTEM"]
   };
@@ -690,11 +965,123 @@ function decisionList(items) {
   const config=configurations.decisions;
   return sections.map(([title,description,rows])=>`<section class="decision-section decision-${title.toLowerCase()}"><div class="decision-section-head"><div><h3>${esc(uiLabel(title))}</h3><p>${description}</p></div><strong>${rows.length}件</strong></div>${rows.length?rows.map(item=>`<button type="button" class="record ${item.id===state.selected?"selected":""}" data-action="select" data-id="${esc(item.id)}"><span class="record-title">${esc(config.name(item))} ${badge(item.status)}</span><span class="record-sub">${date(item.updated_at||item.created_at)}</span>${config.body(item)?`<span class="record-body">${esc(config.body(item))}</span>`:""}</button>`).join(""):empty(`${uiLabel(title)}はありません`,description)}</section>`).join("");
 }
+async function markdownSourcePanel(current, container) {
+  const endpoint = `/projects/${encodeURIComponent(state.projectId)}/markdown-source`;
+  const statusLabels = {SUCCESS:"取得成功", CHANGED:"変更を検出して更新", FAILED:"取得失敗",
+    UNAVAILABLE:"参照不能", UNVERIFIED:"取得状態は未確認"};
+  const errorLabels = {NOT_FOUND:"フォルダーまたは資料が見つかりません。",
+    ACCESS_DENIED:"読み取り権限がありません。", INVALID_ENCODING:"UTF-8ではない資料があります。",
+    LIMIT_EXCEEDED:"件数または容量の上限を超えています。", READ_FAILED:"安全に読み取れませんでした。"};
+  try {
+    const source = await viewRequest(current, endpoint);
+    if (!current()) return;
+    container.innerHTML = `<div class="panel-head"><h2>Markdown資料</h2></div><div class="panel-pad">` +
+      (source
+        ? `<p>${esc(source.root_path)}</p><p>${esc(statusLabels[source.status] || statusLabels.UNVERIFIED)}</p>
+           <dl><dt>最終取得試行</dt><dd>${esc(date(source.last_attempt_at))}</dd>
+           <dt>最終取得成功</dt><dd>${esc(date(source.retrieved_at))}</dd></dl>
+           ${source.retrieval_error ? `<p role="status">${esc(errorLabels[source.retrieval_error] || errorLabels.READ_FAILED)} 最後に取得できた資料を表示しています。</p>` : ""}
+           <p>再読込後の原本の更新は未確認です。${source.possibly_stale ? " 保存済みの内容は古くなっている可能性があります。" : ""}</p>
+           ${source.documents.length
+             ? `<ul>${source.documents.map(doc => `<li>${esc(doc.path)}（原本更新 ${esc(date(doc.modified_at))}）</li>`).join("")}</ul>`
+             : "<p>対象のMarkdownファイルはありません。</p>"}
+           <button type="button" class="button" data-markdown-reload>再読込</button>
+           <button type="button" class="button" data-markdown-remove>登録解除</button>`
+        : `<p>資料は未取得です。</p><form><label for="markdown-root">ローカルフォルダーの絶対パス</label>
+           <input id="markdown-root" name="root_path" required maxlength="1024">
+           <p>直下のUTF-8 Markdownを読み取ります。取得した本文はMCPから参照でき、バックアップにも含まれます。</p>
+           <button class="button">登録して読み込む</button></form>`) + "</div>";
+    let changing = false;
+    const change = async (path, options) => {
+      if (changing || !current() || restoreLocked()) return;
+      changing = true;
+      const controls = container.querySelectorAll("button");
+      controls.forEach(control => { control.disabled = true; });
+      try {
+        await request(path, options);
+        if (current()) await markdownSourcePanel(current, container);
+      } catch (error) {
+        if (current()) {
+          if (source && error.httpStatus === 422) await markdownSourcePanel(current, container);
+          if (!current()) return;
+          const message = error.httpStatus === 422
+            ? "Markdown資料を読み込めませんでした。フォルダーのパス、ファイルの形式と容量を確認してください。"
+            : error.message;
+          toast(message, true);
+        }
+      } finally {
+        changing = false;
+        controls.forEach(control => { control.disabled = false; });
+      }
+    };
+    container.querySelector("form")?.addEventListener("submit", event => {
+      event.preventDefault();
+      const rootPath = new FormData(event.currentTarget).get("root_path");
+      void change(endpoint, {method:"POST", body:JSON.stringify({root_path:rootPath})});
+    });
+    container.querySelector("[data-markdown-reload]")?.addEventListener("click", () => {
+      void change(endpoint + "/reload", {method:"POST"});
+    });
+    container.querySelector("[data-markdown-remove]")?.addEventListener("click", () => {
+      if (window.confirm("このプロジェクトからMarkdown資料の登録を解除しますか？")) {
+        void change(endpoint, {method:"DELETE"});
+      }
+    });
+  } catch (error) {
+    if (current()) container.textContent = error.message;
+  }
+}
+
+function taskRouteParams() {
+  return new URLSearchParams(location.hash.split("?")[1] || "");
+}
+function workCardRoute(params = taskRouteParams()) {
+  return state.view === "tasks" && params.get("from") === "workboard" && params.has("task_id");
+}
+async function readProjectTask(current, id) {
+  if (!validSessionId(id)) throw new Error("タスク IDが不正です。");
+  const task = await viewRequest(current, `/tasks/${encodeURIComponent(id)}`);
+  if (task.project_id !== state.projectId) throw new Error("同じプロジェクトのタスクを選んでください。");
+  return task;
+}
+function taskActions(item) {
+  if (item.archived_at) return "";
+  return button("編集","edit") +
+    (item.status !== "COMPLETED" ? button("完了にする","complete","primary") : "") +
+    button("保管","archive","danger") +
+    (["TODO","IN_PROGRESS","BLOCKED"].includes(item.status)
+      ? `<a class="button secondary" href="#/today?task_id=${encodeURIComponent(item.id)}">今日の作業で選ぶ</a>` : "");
+}
+async function workCardPage(current, id) {
+  const task = await readProjectTask(current, id);
+  state.items = [task];
+  state.selected = task.id;
+  const next = restoreFacts([
+    [task.status === "BLOCKED" ? taskWaitReasonLabel : "次の一手", workNext(task) || "未記録"],
+  ]);
+  main.innerHTML = `<a href="#/workboard" class="button secondary work-back">‹ 作業ボードに戻る</a>
+    <section class="panel detail">
+      <h1>${esc(task.title)}</h1>${badge(task.status)}
+      ${task.description ? `<p class="body-text">${esc(task.description)}</p>` : ""}
+      ${next}<div class="detail-actions">${taskActions(task)}</div>
+      <div id="work-exchange"><p class="loading">資料と成果物を読み込み中…</p></div>
+    </section>`;
+  const exchange = document.getElementById("work-exchange");
+  try { await taskExchange(task, current, exchange); }
+  catch (error) {
+    if (!current()) return;
+    if (error.manual_recovery_required || error.restart_required) { errorPanel(error); return; }
+    exchange.innerHTML = `<div class="error-panel"><p>${esc(errorText(error))}</p>${button("資料と成果物を再取得","retry")}</div>`;
+  }
+}
+
 async function collection(current = beginViewRead()) {
   const view = state.view;
   const config = configurations[view];
   if (!config) { navigate("dashboard"); return; }
   if (view !== "projects" && needProject()) return;
+  const params = taskRouteParams();
+  if (workCardRoute(params)) { await workCardPage(current, params.get("task_id")); return; }
   if (view === "tasks") state.goals=await viewRequest(current, `/projects/${state.projectId}/goals`);
   let items = config.unwrap ? config.unwrap(await viewRequest(current, config.endpoint())) : await viewRequest(current, config.endpoint());
   if (state.view !== view) return;
@@ -707,16 +1094,19 @@ async function collection(current = beginViewRead()) {
   if (term) items = items.filter(item => JSON.stringify(item).toLowerCase().includes(term));
   const actions = state.view === "activity" ? "" : button(state.view === "artifacts" ? "ファイルを追加" : "新規作成", "new", "primary");
   main.innerHTML = heading(config.title, config.description, actions) +
+    (view === "contexts" ? '<section class="panel" id="markdown-source"></section>' : "") +
     (state.view==="goals" ? '<section class="panel" style="margin-bottom:18px"><div class="panel-head"><h2>目標の階層</h2></div><div class="panel-pad" id="goal-tree"></div></section>' : "") +
     `<div class="toolbar"><input id="list-search" type="search" placeholder="この一覧を絞り込む" aria-label="一覧を絞り込む" value="${esc(term)}">${filterOptions(state.view)}${extraFilters(state.view,state.items)}</div>
     <div class="grid"><section class="panel"><div class="panel-head"><h2>一覧</h2><span>${items.length}件</span></div>
     ${state.view==="decisions"?decisionList(items):(items.length ? items.map(item => `<button type="button" class="record ${item.id===state.selected?"selected":""}" data-action="select" data-id="${esc(item.id)}"><span class="record-title">${esc(config.name(item))} ${badge(item.status || (state.view==="contexts" ? item.type : ""))}</span><span class="record-sub">${date(item.updated_at || item.created_at)}</span>${config.body(item) ? `<span class="record-body">${esc(config.body(item))}</span>` : ""}</button>`).join("") : empty("まだありません","新規作成から追加できます。"))}</section>
     <aside class="panel" id="detail">${empty("項目を選択","一覧から選ぶと詳細を表示します。")}</aside></div>`;
-  const targetId = new URLSearchParams(location.hash.split('?')[1] || '').get('task_id');
+  if (view === "contexts") {
+    await markdownSourcePanel(current, document.getElementById("markdown-source"));
+    if (!current()) return;
+  }
+  const targetId = params.get("task_id");
   if (view === 'tasks' && targetId !== null) {
-    if (!validSessionId(targetId)) throw new Error('タスク IDが不正です。');
-    const target = await viewRequest(current, `/tasks/${encodeURIComponent(targetId)}`);
-    if (target.project_id !== state.projectId) throw new Error('同じプロジェクトのタスクを選んでください。');
+    const target = await readProjectTask(current, targetId);
     if (!state.items.some(row => row.id === target.id)) state.items.push(target);
     state.selected = target.id;
   }
@@ -737,15 +1127,14 @@ async function detail(current = viewReadCurrent()) {
   const add = (label,value) => {if(value!==null && value!==undefined && value!=="")fields.push(`<dt>${label}</dt><dd>${esc(value)}</dd>`);};
   add("状態",uiLabel(item.status)); add("種別",uiLabel(item.type || item.artifact_type)); add("更新",date(item.updated_at || item.created_at)); add("作成者",uiLabel(item.created_by)); add("関連目標",item.goal_id); add("関連タスク",item.task_id); add("親目標",item.parent_goal_id);
   let actions = "";
-  if (state.view==="projects") actions = button("編集","edit")+button("保管","archive","danger");
+  if (state.view==="projects") actions = button("編集","edit")+button("保管","archive")+button("削除","delete-project","danger");
   if (state.view==="goals") actions = button("編集","edit")+button("移動","move")+button("保管","archive","danger");
-  if (state.view==="tasks"&&!item.archived_at) actions = button("編集","edit")+(item.status!=="COMPLETED"?button("完了にする","complete","primary"):"")+button("保管","archive","danger");
+  if (state.view==="tasks") actions = taskActions(item);
   if (state.view==="decisions" && item.status==="DRAFT") actions = button("下書きを編集","edit")+button("決定を確定する","activate","primary");
   if (state.view==="decisions" && item.status==="ACTIVE") actions = button("置換案を作成","supersede","primary");
   if (state.view==="contexts") actions = button("編集","edit");
   if (state.view==="notes") actions = button("編集","edit")+(item.status!=="ARCHIVED"?button("保管","archive","danger"):"");
   if (state.view==="artifacts") actions = button("新版","new-version","primary")+button("現行版をダウンロード","download");
-  if (state.view === "tasks" && !item.archived_at && ["TODO","IN_PROGRESS","BLOCKED"].includes(item.status)) actions += `<a class="button secondary" href="#/today?task_id=${encodeURIComponent(item.id)}">今日の作業で選ぶ</a>`;
   const body = item.decision || item.content || item.description || item.reason || "";
   host.innerHTML = `<div class="detail"><h2>${esc(title)}</h2>${badge(item.status)}
     ${body ? `<p class="body-text">${esc(body)}</p>` : ""}
@@ -767,6 +1156,133 @@ async function detail(current = viewReadCurrent()) {
     const related=(title,rows,view)=>`<section><h3>${esc(uiLabel(title))}</h3>${rows.length?`<ul class="mini-list">${rows.map(row=>`<li><a href="#/${view}">${esc(row.title)}</a><small>${esc(uiLabel(row.status))}</small></li>`).join("")}</ul>`:empty("関連項目はありません",`${title}はまだ関連付けられていません。`)}</section>`;
     document.getElementById("goal-relations").innerHTML=related("関連タスク",tasksResult.items.filter(row=>row.goal_id===item.id),"tasks")+related("関連する決定",decisions.filter(row=>row.goal_id===item.id),"decisions");
   }
+}
+
+const workResultSource = "workboard-chatgpt-result";
+const workOutputDescription = "カードの成果物";
+async function taskExchange(task, current, host) {
+  const base = `/projects/${encodeURIComponent(task.project_id)}/contexts`;
+  const artifactPath = `/projects/${encodeURIComponent(task.project_id)}/artifacts`;
+  const [rows, artifactRows] = await Promise.all([
+    viewRequest(current, `${base}?task_id=${encodeURIComponent(task.id)}`),
+    viewRequest(current, `${artifactPath}?task_id=${encodeURIComponent(task.id)}`),
+  ]);
+  if (!host.isConnected) return;
+  const materials = rows.filter(row => row.source !== workResultSource);
+  const results = rows.filter(row => row.source === workResultSource);
+  host.innerHTML = `<section class="work-exchange">
+    <h3>ChatGPTへの依頼</h3>
+    <label>今回の指示<textarea data-work-instruction rows="3"></textarea></label>
+    <fieldset><legend>今回渡す資料</legend>
+      ${materials.map((row, index) => `<label><input type="checkbox" value="${index}"> ${esc(row.title)}</label>`).join("") || "<p>タスクに関連付けた参考情報はありません。</p>"}
+      <div data-work-file-materials></div>
+      <a href="#/contexts">参考情報を管理</a>
+    </fieldset>
+    <label>資料ファイルを追加<input type="file" data-work-upload="material"></label>
+    <button class="button secondary" type="button" data-work-folder>エクスプローラーで資料フォルダを開く</button>
+    <p role="status" data-work-folder-status></p>
+    <label>送る内容<textarea data-work-preview rows="5" readonly></textarea></label>
+    <button class="button secondary" type="button" data-work-copy>依頼文をコピー</button>
+    <p role="status" data-work-copy-status></p></section>
+    <section class="work-exchange"><h3>結果・成果物</h3>
+    <form><label>ChatGPTの回答<textarea name="answer" rows="4" required></textarea></label>
+      <label>採用した内容<textarea name="adopted" rows="2"></textarea></label>
+      <button class="button primary" type="submit">このカードに結果を保存</button><p role="status" data-work-save-status></p>
+    </form><div data-work-results></div>
+    <label>成果物ファイルを追加<input type="file" data-work-upload="output"></label>
+    <div data-work-file-outputs></div>
+    <p role="status" data-work-upload-status></p></section>`;
+  const instruction = host.querySelector("[data-work-instruction]");
+  const preview = host.querySelector("[data-work-preview]");
+  const updatePreview = () => {
+    const chosen = [...host.querySelectorAll("input[type=checkbox]:checked")];
+    const text = chosen.filter(input => !input.dataset.file).map(input => materials[Number(input.value)]);
+    const files = chosen.filter(input => input.dataset.file).map(input => input.value);
+    preview.value = [instruction.value.trim(), ...text.map(row => `【${row.title}】\n${row.content}`),
+      files.length ? "【ChatGPTに手動で添付するファイル】\n" + files.join("\n") : ""].filter(Boolean).join("\n\n");
+  };
+  host.addEventListener("input", updatePreview);
+  const addArtifact = artifact => {
+    const output = artifact.description === workOutputDescription;
+    const row = document.createElement("div");
+    if (!output) {
+      const label = document.createElement("label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.file = "true";
+      checkbox.value = artifact.name;
+      label.append(checkbox, " " + artifact.name);
+      row.append(label);
+    }
+    const link = document.createElement("button");
+    link.className = "text-button";
+    link.type = "button";
+    link.textContent = output ? artifact.name + " をダウンロード" : "ダウンロード";
+    link.onclick = () => download(artifact).catch(error => toast(errorText(error), true));
+    row.append(link);
+    host.querySelector(output ? "[data-work-file-outputs]" : "[data-work-file-materials]").append(row);
+  };
+  artifactRows.forEach(addArtifact);
+  for (const input of host.querySelectorAll("[data-work-upload]")) input.onchange = async () => {
+    if (!current() || !host.isConnected || state.validationBusy || !input.files.length) return;
+    const status = host.querySelector("[data-work-upload-status]");
+    const upload = new FormData();
+    upload.append("file", input.files[0]);
+    upload.append("task_id", task.id);
+    upload.append("description", input.dataset.workUpload === "output" ? workOutputDescription : "カードの資料");
+    input.disabled = true;
+    try {
+      const result = await request(artifactPath, {method:"POST", body:upload});
+      if (!current() || !host.isConnected) return;
+      addArtifact(result.artifact);
+      status.textContent = "ファイルを保存しました。";
+    } catch (error) {
+      if (current()) status.textContent = errorText(error);
+    } finally { input.value = ""; input.disabled = false; }
+  };
+  host.querySelector("[data-work-folder]").onclick = async () => {
+    if (!current() || !host.isConnected || state.validationBusy) return;
+    const message = host.querySelector("[data-work-folder-status]");
+    try {
+      await request(`/projects/${encodeURIComponent(task.project_id)}/markdown-source/open-folder`, {method:"POST"});
+      message.textContent = "登録済みの資料フォルダを開きました。";
+    } catch (error) {
+      message.textContent = error.httpStatus === 404 ? "先に「参考情報」でこのプロジェクトの資料フォルダを登録してください。" : errorText(error);
+    }
+  };
+  host.querySelector("[data-work-copy]").onclick = () =>
+    copyWorkText(preview, host.querySelector("[data-work-copy-status]"), "依頼文");
+  const history = host.querySelector("[data-work-results]");
+  const renderResults = () => {
+    history.innerHTML = results.map(row => `<details><summary>保存した回答 ${esc(date(row.created_at))}</summary><pre class="task-text">${esc(row.content)}</pre></details>`).join("");
+  };
+  renderResults();
+  const resultForm = host.querySelector("form");
+  resultForm.onsubmit = async event => {
+    event.preventDefault();
+    if (!current() || !host.isConnected || state.validationBusy) return;
+    const submit = resultForm.querySelector("button");
+    if (submit.disabled) return;
+    const values = new FormData(resultForm);
+    const answer = values.get("answer").trim();
+    const adopted = values.get("adopted").trim();
+    if (!answer) return;
+    const status = host.querySelector("[data-work-save-status]");
+    submit.disabled = true;
+    try {
+      const saved = await request(base, {method:"POST", body:JSON.stringify({
+        title:"ChatGPTの回答", type:"SUMMARY", task_id:task.id, source:workResultSource,
+        content: adopted ? `${answer}\n\n採用した内容\n${adopted}` : answer,
+      })});
+      if (!current() || !host.isConnected) return;
+      results.unshift(saved);
+      renderResults();
+      resultForm.reset();
+      status.textContent = "このカードに結果を保存しました。";
+    } catch (error) {
+      if (current()) status.textContent = errorText(error);
+    } finally { submit.disabled = false; }
+  };
 }
 
 const field = (name,label,type="text",value="",required=false,options=[]) => {
@@ -802,11 +1318,11 @@ function openDialog(title,kicker,fields,submitLabel,handler) {
     submit.disabled=true;
     try {
       const data=new FormData(form);
-      await handler(data);
+      const feedback = await handler(data);
       dialog.close();
-      toast(submitLabel+"しました。");
+      toast(feedback?.message || submitLabel+"しました。", feedback?.error === true);
       if (state.view==="dashboard") await dashboard();
-      else if (state.view==="search" || state.view==="preview") await route();
+      else if (["home","workboard","search","preview"].includes(state.view)) await route();
       else await collection();
     } catch(error) {toast(error.message,true);}
     finally {submit.disabled=false;}
@@ -816,20 +1332,48 @@ function openDialog(title,kicker,fields,submitLabel,handler) {
 }
 const pick = (data,names) => Object.fromEntries(names.map(name => [name,data.get(name) || null]));
 const clean = object => Object.fromEntries(Object.entries(object).filter(([,value]) => value!==null && value!==""));
+async function confirmProjectDeletion(item) {
+  const current = viewReadCurrent();
+  const endpoint = `/projects/${encodeURIComponent(item.id)}`;
+  const summary = await viewRequest(current, endpoint + "/deletion");
+  if (state.selected !== item.id) return;
+  const counts = restoreFacts([
+    ["目標", summary.goals], ["タスク", summary.tasks], ["参考情報・回答", summary.contexts],
+    ["資料・成果物", summary.artifacts], ["メモ", summary.notes], ["決定", summary.decisions],
+    ["承認申請", summary.approvals], ["作業記録", summary.work_sessions],
+    ["登録したMarkdown資料", summary.markdown_source ? "あり" : "なし"],
+  ]);
+  openDialog("プロジェクトを削除", summary.name,
+    `<p>プロジェクトと以下の関連データを削除します。カードもカンバンとホームから消えます。</p>
+    ${counts}
+    <p>アプリに取り込んだファイルも削除します。登録した資料フォルダの原本と既存のバックアップは残ります。</p>
+    <p>削除を確定するには、プロジェクト名「${esc(summary.name)}」を入力してください。</p>
+    ${field("confirm_name","プロジェクト名を入力","text","",true)}`,
+    "削除", async data => {
+      const name = data.get("confirm_name");
+      if (name !== summary.name) throw new Error("入力した名前がプロジェクト名と一致しません。");
+      const result = await request(endpoint, {method:"DELETE", body:JSON.stringify({name})});
+      state.selected = "";
+      setProjects(state.projects.filter(project => project.id !== item.id));
+      return result.files_removed
+        ? {message:"プロジェクトと関連データを削除しました。"}
+        : {message:"プロジェクトを削除しました。残ったファイルの削除は、アプリの再起動時に再試行します。", error:true};
+    });
+}
 async function editor(kind,existing=null) {
   if(kind==="tasks")return taskEditor(existing);
-  await prepareRelations();
+  if (["goals","decisions","contexts"].includes(kind)) await prepareRelations();
   const editing=Boolean(existing);
-  const endpoint=kind==="projects"?"/projects":kind==="goals"?`/projects/${state.projectId}/goals`:kind==="tasks"?`/projects/${state.projectId}/tasks`:kind==="decisions"?`/projects/${state.projectId}/decisions`:kind==="contexts"?`/projects/${state.projectId}/contexts`:kind==="notes"?`/projects/${state.projectId}/notes`:`/projects/${state.projectId}/artifacts`;
+  const endpoint=kind==="projects"?"/projects":`/projects/${state.projectId}/${kind}`;
   let fields="",submitLabel=editing?"変更を保存":"作成";
-  if(kind==="projects") fields=field("name","プロジェクト名","text",existing?.name,true)+field("description","説明","textarea",existing?.description)+(editing?field("status","状態","select",existing.status,false,statusOptions(["ACTIVE","PAUSED","COMPLETED","ARCHIVED"])):"");
+  const fromHome=kind==="projects" && !editing && state.view==="home";
+  if(kind==="projects") fields=field("name",fromHome?"最終目標":"プロジェクト名","text",existing?.name,true)+field("description","説明","textarea",existing?.description)+(editing?field("status","状態","select",existing.status,false,statusOptions(["ACTIVE","PAUSED","COMPLETED","ARCHIVED"])):"");
   if(kind==="goals") fields=field("title","目標名","text",existing?.title,true)+field("description","説明","textarea",existing?.description)+(!editing?field("parent_goal_id","親目標","select","",false,goalOptions()):field("status","状態","select",existing.status,false,statusOptions(["PLANNED","ACTIVE","BLOCKED","COMPLETED","ARCHIVED"])))+field("priority","優先度","number",existing?.priority??100);
-  if(kind==="tasks") fields=field("title","タスク名","text",existing?.title,true)+field("description","説明","textarea",existing?.description)+field("goal_id","関連目標","select",existing?.goal_id||"",false,goalOptions())+field("priority","優先度","number",existing?.priority??100)+(editing?field("status","状態","select",existing.status,false,statusOptions(["TODO","IN_PROGRESS","BLOCKED","COMPLETED","CANCELLED"])):"");
   if(kind==="decisions") fields=field("title","決定名","text",existing?.title,true)+field("decision","決定内容","textarea",existing?.decision,true)+field("reason","理由","textarea",existing?.reason)+field("goal_id","関連目標","select",existing?.goal_id||"",false,goalOptions());
   if(kind==="contexts") fields=field("title","タイトル","text",existing?.title,true)+field("type","参考情報の種別","select",existing?.type||"REFERENCE",false,statusOptions(["REQUIREMENT","CONSTRAINT","BACKGROUND","RESEARCH","CHARACTER","WORLD_SETTING","TECHNICAL","REFERENCE","SUMMARY","OTHER"]))+field("content","本文","textarea",existing?.content,true)+field("source","情報源","text",existing?.source)+field("goal_id","関連目標","select",existing?.goal_id||"",false,goalOptions())+field("task_id","関連タスク","select",existing?.task_id||"",false,[{value:"",label:"関連なし"},...state.tasks.map(item=>({value:item.id,label:item.title}))]);
   if(kind==="notes") fields=field("title","タイトル（任意）","text",existing?.title)+field("content","本文","textarea",existing?.content,true)+(editing?field("status","状態","select",existing.status,false,statusOptions(["INBOX","ORGANIZED","ARCHIVED"])):"");
   if(kind==="artifacts") {fields=field("file","ファイル","file","",true)+field("description","説明","textarea");submitLabel="アップロード";}
-  const title=existing ? `${viewName(kind)}を編集` : kind==="artifacts"?"ファイルを追加":`${viewName(kind)}を作成`;
+  const title=fromHome?"最終目標を追加":existing ? `${viewName(kind)}を編集` : kind==="artifacts"?"ファイルを追加":`${viewName(kind)}を作成`;
   openDialog(title,project()?.name||"作業場所",fields,submitLabel,async data=>{
     if(kind==="artifacts"){
       const upload=new FormData();
@@ -838,8 +1382,8 @@ async function editor(kind,existing=null) {
       await request(endpoint,{method:"POST",body:upload});
       return;
     }
-    let payload=pick(data,kind==="projects"?["name","description","status"]:kind==="goals"?["title","description","parent_goal_id","status","priority"]:kind==="tasks"?["title","description","goal_id","status","priority"]:kind==="decisions"?["title","decision","reason","goal_id"]:kind==="contexts"?["title","type","content","source","goal_id","task_id"]:["title","content","status"]);
-    if(["goals","tasks"].includes(kind))payload.priority=Number(data.get("priority"));
+    let payload=pick(data,kind==="projects"?["name","description","status"]:kind==="goals"?["title","description","parent_goal_id","status","priority"]:kind==="decisions"?["title","decision","reason","goal_id"]:kind==="contexts"?["title","type","content","source","goal_id","task_id"]:["title","content","status"]);
+    if(kind==="goals")payload.priority=Number(data.get("priority"));
     if(!editing){
       payload=clean(payload);
       if(kind==="notes" && !payload.title)delete payload.title;
@@ -911,6 +1455,8 @@ async function settings(current = beginViewRead()) {
 }
 async function approvalsPage(current = beginViewRead()) {
   const approvals = await viewRequest(current, "/approvals");
+  const target = new URLSearchParams(location.hash.split("?")[1] || "").get("approval_id");
+  if (target && approvals.some(item => item.id === target) && !state.approvalSelected) state.approvalSelected = target;
   const pending = approvals.filter(item => item.status === "PENDING");
   document.getElementById("approval-count").textContent = pending.length;
   const list = approvals.length ? approvals.map(item => `<button type="button" class="record ${item.id===state.approvalSelected?"selected":""}" data-action="approval-select" data-id="${esc(item.id)}"><span class="record-title">${esc(uiLabel(item.operation))} ${badge(item.status)}</span><span class="record-sub">${esc(uiLabel(item.requested_by))}　${date(item.created_at)}</span>${item.reason ? `<span class="record-body">${esc(item.reason)}</span>` : ""}</button>`).join("") : empty("承認待ちはありません","承認待ちの変更申請はありません。");
@@ -1035,16 +1581,25 @@ async function perform(action, element) {
     if(state.approvalBusy)return;
     if(!window.confirm(action==="approval-approve"?"この変更申請を承認して実行しますか？確認した変更内容が反映されます。":"この変更申請を却下しますか？変更は実行されません。"))return;
     state.approvalBusy=true;
-    try{await request(`/approval-requests/${element.dataset.id}/${action==="approval-approve"?"approve":"reject"}`,{method:"POST"});toast(action==="approval-approve"?"承認して実行しました。":"承認申請を却下しました。");await refreshApprovalBadge();await approvalsPage();}finally{state.approvalBusy=false;}
+    try{await request(`/approval-requests/${element.dataset.id}/${action==="approval-approve"?"approve":"reject"}`,{method:"POST"});toast(action==="approval-approve"?"承認して実行しました。":"承認申請を却下しました。");await approvalsPage();}finally{state.approvalBusy=false;}
     return;
   }
   if(action==="read-refresh"){if(dashboardUI&&topCurrent(dashboardUI)){await continuityRead('overview',dashboardUI.current,document.getElementById('dashboard-overview'));}else await renderRoute();return;}
   if(action==="new-project"){await editor("projects");return;}
+  if(action==="work-plan"){workPlan();return;}
+  if(action==="open-workboard"){
+    const picker=document.getElementById("project-select");
+    if(!state.projects.some(item=>item.id===element.dataset.id))return;
+    picker.value=element.dataset.id;
+    if(changeProject(picker))navigate("workboard");
+    return;
+  }
   if(action==="new-task"){if(!needProject())await editor("tasks");return;}
   if(action==="new"){await editor(state.view);return;}
   if(action==="select"){state.selected=element.dataset.id;await detail();return;}
   const item=state.items.find(row=>row.id===state.selected);
   if(!item)return;
+  if(action==="delete-project" && state.view==="projects"){await confirmProjectDeletion(item);return;}
   if(state.view==='tasks'&&['complete','archive'].includes(action)){
     if(!window.confirm(action==='complete'?'このタスクを完了にしますか？':'このタスクを保管しますか？'))return;
     await taskEditor(item,action);const ctx=taskUI.active;
@@ -1065,6 +1620,7 @@ async function perform(action, element) {
   const target=action==="activate"?`/decisions/${item.id}/activate`:action==="complete"?`/tasks/${item.id}/complete`:`/${state.view}/${item.id}/archive`;
   if(action==="archive" && state.view==="notes") await request(`/notes/${item.id}`,{method:"PATCH",body:JSON.stringify({status:"ARCHIVED"})});
   else await request(target,{method:"POST"});
+  if(action==="archive" && state.view==="projects") await loadProjects();
   toast(action==="activate"?"確定しました。":action==="complete"?"完了にしました。":"保管しました。");
   state.selected="";
   await collection();
@@ -1119,21 +1675,23 @@ main.addEventListener("submit",async event=>{
     }catch(error){host.innerHTML=`<div class="error-panel">${esc(errorText(error))}</div>`;}
   }
 });
-document.getElementById("project-select").addEventListener("change",event=>{
-  if (restoreLocked() || state.validationBusy) return;
-  if (!allowStepLeave()) { event.target.value = state.projectId; return; }
+function changeProject(picker){
+  if (restoreLocked() || state.validationBusy) return false;
+  if (!allowStepLeave()) { picker.value = state.projectId; return false; }
   clearStepDrafts();
   readGeneration++;
   if (location.hash.startsWith('#/ownerReview') || location.hash.startsWith('#/today?') || location.hash.startsWith('#/tasks?')) history.replaceState(null,'','#/'+(state.view === 'ownerReview' ? 'resume' : state.view));
   stepUI.hash = location.hash;
   if (location.hash.startsWith('#/resume?')) history.replaceState(null,'','#/resume');
-  state.projectId=event.target.value;
+  state.projectId=picker.value;
   localStorage.setItem("ai-project-os.project",state.projectId);
   document.getElementById("breadcrumb-project").textContent=project()?.name||"プロジェクト未選択";
   state.filter="";state.selected="";
-  route();
+  return true;
+}
+document.getElementById("project-select").addEventListener("change",event=>{
+  if(changeProject(event.target))route();
 });
-document.getElementById("new-project").addEventListener("click",()=>editor("projects").catch(error=>toast(error.message,true)));
 document.getElementById("menu-toggle").addEventListener("click",()=>{
   const sidebar=document.getElementById("sidebar");
   const open=sidebar.classList.toggle("open");
@@ -1152,6 +1710,7 @@ dialog.addEventListener("close",()=>{state.supersedesId="";});
 window.addEventListener("hashchange",()=>{
   if (!allowStepLeave()) { history.replaceState(null,'',stepUI.hash); return; }
   clearStepDrafts(); stepUI.hash=location.hash;
+  state.approvalSelected="";
   state.filter="";state.goalFilter="";state.priorityFilter="";state.operationFilter="";route();});
 
 async function checkHealth(){
@@ -1162,7 +1721,11 @@ async function checkHealth(){
 }
 async function start(){
   await checkHealth();
-  try{await loadProjects();await refreshApprovalBadge();await route();}catch(error){errorPanel(error);}
+  try {
+    await loadProjects();
+    if (!["home","approvals"].includes(requestedView())) await refreshApprovalBadge();
+    await route();
+  } catch (error) { errorPanel(error); }
 }
 // Step 3F: drafts and outstanding requests stay in memory, never in browser storage.
 const stepUI = {context:null, hash:location.hash, timezone:'Asia/Tokyo', drafts:new Map(), operations:new Map(), confirmation:null};
@@ -1255,7 +1818,7 @@ function stepButton(label,action,index,disabled=false) {
 }
 function taskFacts(task,ctx) {
   return restoreFacts([['タスクの状態',uiStates[task.status]||task.status],['優先度',task.priority],['期限',stepTime(task.due_at,ctx.timezone)],['実完了日時',stepTime(task.completed_at,ctx.timezone)],['タスク更新時刻',stepTime(task.updated_at,ctx.timezone)],['参照状態',uiReferences[task.reference_state || (task.archived_at?'ARCHIVED':'FOUND')] || task.reference_state]])+
-    `${task.blocked?'<p class="approval-warning">対応待ち：選択可能ですが、実行可能性を保証しません。</p>':''}${task.stale?'<p class="approval-warning">長期間未更新（168時間以上）</p>':''}`;
+    `${task.blocked?'<p class="approval-warning">待ち・詰まり：選択可能ですが、実行可能性を保証しません。</p>':''}${task.stale?'<p class="approval-warning">長期間未更新（168時間以上）</p>':''}`;
 }
 function renderToday(ctx) {
   const data=ctx.data;

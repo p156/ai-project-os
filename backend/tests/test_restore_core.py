@@ -369,7 +369,7 @@ def test_supported_older_schema_only_migrates_working(restore_case, monkeypatch,
         assert result.status == "COMPLETED", result
         with closing(sqlite3.connect(paths.database)) as connection:
             assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-                "0009",
+                "0011",
             )
             assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
         assert paths.artifacts.joinpath("a1/2/hello.txt").read_bytes() == b"hello 2"

@@ -90,7 +90,7 @@ def test_restore_preserves_rows_and_post_restart_http_stdio_contract(
         historical = snapshot(paths.database)
         package = create_backup(paths.database, paths.artifacts, paths.backups).package_path
         # Build the expected migration result separately from Restore itself.
-        upgrade(engine, "0009")
+        upgrade(engine, "0011")
         expected = snapshot(paths.database)
         service = TaskService(lambda: SqlAlchemyWorkUnitOfWork(factory))
         original = service.get(task_id)
@@ -252,7 +252,7 @@ def test_activity_flush_failure_after_restore_is_atomic(tmp_path, monkeypatch):
     monkeypatch.setenv("AI_PROJECT_OS_DATA_DIR", str(paths.root))
     engine = create_sqlite_engine(paths.database)
     try:
-        upgrade(engine, "0009")
+        upgrade(engine, "0011")
         factory = make_session_factory(engine)
         from app.application.projects import ProjectService
         from app.infrastructure.projects import SqlAlchemyProjectUnitOfWork

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from PyInstaller.utils.hooks import collect_submodules
 
@@ -7,16 +8,22 @@ BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 
 hiddenimports = collect_submodules("uvicorn") + collect_submodules("pystray")
+owner_preview = os.environ.get("AI_PROJECT_OS_OWNER_PREVIEW_BUILD") == "1"
 
 a = Analysis(
     [str(BACKEND / "app" / "launcher.py")],
     pathex=[str(BACKEND)],
     binaries=[],
-    datas=[(str(FRONTEND), "frontend")],
+    datas=[
+        *((str(FRONTEND / name), "frontend") for name in ("index.html", "app.css", "app.js")),
+        (str(BACKEND / "alembic.ini"), "."),
+        (str(BACKEND / "migrations" / "env.py"), "migrations"),
+        (str(BACKEND / "migrations" / "versions" / "*.py"), "migrations/versions"),
+    ],
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=[],
+    runtime_hooks=[str(SPEC_DIR / "owner_preview_runtime.py")] if owner_preview else [],
     excludes=[],
     noarchive=False,
 )

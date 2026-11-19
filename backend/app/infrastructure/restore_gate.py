@@ -83,6 +83,13 @@ def process_generation(root: Path) -> str:
         return _generations.setdefault(root, generation(root))
 
 
+def refresh_process_generation(root: Path) -> None:
+    """Adopt the new generation in the Launcher after its verified startup upgrade."""
+    root = root.resolve()
+    with _generation_lock:
+        _generations[root] = generation(root)
+
+
 class DataLease:
     def __init__(self, lock: FileLock):
         self.lock = lock
@@ -138,6 +145,20 @@ def durable_json(path: Path, value: dict):
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+@contextmanager
+def project_files_lock(root: Path):
+    """Prevent a backup snapshot from racing removal of its managed files."""
+    lock = FileLock(root / "runtime" / "project-files.lock")
+    try:
+        lock.acquire()
+    except OSError:
+        raise ConflictError("Project files are being backed up or deleted.") from None
+    try:
+        yield
+    finally:
+        lock.close()
 
 
 @contextmanager

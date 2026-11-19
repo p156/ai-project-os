@@ -10,13 +10,14 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#/dashboard" aria-label="AI Project OS ホーム"><span class="brand-mark">◈</span><span>AI Project OS</span></a>
+      <a class="brand" href="#/home" aria-label="AI Project OS ホーム"><span class="brand-mark">◈</span><span>AI Project OS</span></a>
       <div class="workspace-picker">
         <label for="project-select">現在のプロジェクト</label>
         <select id="project-select" aria-label="プロジェクトを選択"></select>
-        <button type="button" class="text-button" id="new-project">＋ プロジェクトを作成</button>
       </div>
       <nav class="nav" aria-label="主な機能">
+        <a href="#/home" data-view="home">ホーム</a>
+        <a href="#/workboard" data-view="workboard">作業ボード</a>
         <a href="#/dashboard" data-view="dashboard">概要</a>
         <a href="#/today" data-view="today">今日の作業</a>
         <a href="#/resume" data-view="resume">作業再開</a>
@@ -37,7 +38,7 @@
     <div class="workspace">
       <header class="topbar">
         <button type="button" class="icon-button menu-button" id="menu-toggle" aria-label="メニューを開く" aria-expanded="false">☰</button>
-        <div class="breadcrumbs"><span id="breadcrumb-project">プロジェクト未選択</span><span class="slash">/</span><strong id="breadcrumb-view">概要</strong></div>
+        <div class="breadcrumbs"><span id="breadcrumb-project">プロジェクト未選択</span><span class="slash">/</span><strong id="breadcrumb-view">ホーム</strong></div>
         <form id="global-search" role="search"><label class="sr-only" for="search-input">全体検索</label><input id="search-input" type="search" placeholder="プロジェクト内を検索" autocomplete="off"><button type="submit">検索</button></form>
       </header>
       <main id="main" tabindex="-1" aria-live="polite"><div class="loading">読み込み中…</div></main>

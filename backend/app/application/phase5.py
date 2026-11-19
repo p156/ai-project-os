@@ -7,7 +7,7 @@ from io import BytesIO
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from app.application.activity import record_activity
 from app.application.decisions import DecisionService
@@ -181,17 +181,16 @@ class Phase5Service:
             self._activity(session, row, "CONTEXT_UPDATE", "CONTEXT", request_id, before, changes)
             return row
 
-    def artifacts(self, project_id):
+    def artifacts(self, project_id, task_id=None):
         with self.factory() as session:
             _project(session, project_id)
+            statement = select(ArtifactRow).where(
+                ArtifactRow.project_id == str(project_id), ArtifactRow.archived_at.is_(None)
+            )
+            if task_id is not None:
+                statement = statement.where(ArtifactRow.task_id == str(task_id))
             return list(
-                session.scalars(
-                    select(ArtifactRow)
-                    .where(
-                        ArtifactRow.project_id == str(project_id), ArtifactRow.archived_at.is_(None)
-                    )
-                    .order_by(ArtifactRow.updated_at.desc(), ArtifactRow.id)
-                )
+                session.scalars(statement.order_by(ArtifactRow.updated_at.desc(), ArtifactRow.id))
             )
 
     def artifact(self, artifact_id):
@@ -225,6 +224,7 @@ class Phase5Service:
     ):
         name = _name(name)
         with self.factory() as session:
+            session.execute(text("BEGIN IMMEDIATE"))
             artifact = _row(session, ArtifactRow, artifact_id)
             if artifact.archived_at:
                 raise ConflictError("Archived artifact cannot receive a version.")

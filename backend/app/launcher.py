@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import argparse
 import threading
-import webbrowser
 
-from alembic import command
-
+from app.application.project_deletion import resume_project_deletions
 from app.application.restore import check_restore_startup
+from app.application.upgrade import upgrade_database
 from app.browser import open_when_ready
-from app.infrastructure.migrations import migration_config
 from app.logging_config import configure_logging
 from app.paths import ensure_app_paths, get_data_root
 from app.server import LocalServer
@@ -25,17 +23,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def base_url_for_port(port: int) -> str:
-    return f"http://127.0.0.1:{port}"
-
-
-def upgrade_database() -> None:
-    """Bring an existing local database to the application's current schema."""
-    config = migration_config()
-    command.upgrade(config, "head")
-
-
-def acquire_or_focus(instance: SingleInstance, base_url: str) -> bool:
+def acquire_or_focus(instance: SingleInstance) -> bool:
     """Acquire the app mutex or focus the already-running local UI.
 
     Returns True only for the primary instance. A secondary invocation opens
@@ -43,8 +31,11 @@ def acquire_or_focus(instance: SingleInstance, base_url: str) -> bool:
     """
     if instance.acquire():
         return True
-    webbrowser.open(base_url)
-    instance.release()
+    try:
+        if not instance.request_reopen():
+            raise SystemExit("Could not reopen the running AI Project OS.")
+    finally:
+        instance.release()
     return False
 
 
@@ -53,18 +44,19 @@ def main() -> None:
     if args.host not in {"127.0.0.1", "localhost"}:
         raise SystemExit("Refusing non-loopback bind in the local MVP.")
 
-    base_url = base_url_for_port(args.port)
     instance = SingleInstance()
 
-    if not acquire_or_focus(instance, base_url):
+    if not acquire_or_focus(instance):
         return
 
     try:
         check_restore_startup(get_data_root())
         paths = ensure_app_paths()
         configure_logging(paths.logs)
-        upgrade_database()
+        upgrade_database(paths)
+        resume_project_deletions(paths)
         server = LocalServer("127.0.0.1", args.port)
+        instance.listen_for_reopen(lambda: open_when_ready(server.browser_url))
         if not args.no_browser:
             threading.Thread(
                 target=open_when_ready,
@@ -72,7 +64,7 @@ def main() -> None:
                 daemon=True,
             ).start()
         if not args.no_tray:
-            TrayController(base_url, server.stop).run_detached()
+            TrayController(server.browser_url, server.stop).run_detached()
         server.run()
     finally:
         instance.release()

@@ -252,6 +252,18 @@ def create_task(
     return task_out(task)
 
 
+@router.post("/projects/{project_id}/tasks/batch", response_model=list[TaskOut], status_code=201)
+def create_task_batch(
+    project_id: UUID,
+    payload: Annotated[list[TaskCreate], Body(min_length=1, max_length=30)],
+    request: Request,
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> list[TaskOut]:
+    tasks = service.create_many(project_id, [item.model_dump() for item in payload],
+                                request_id=request.state.request_id)
+    return [task_out(task) for task in tasks]
+
+
 @router.get("/projects/{project_id}/tasks", response_model=TaskListOut)
 def list_tasks(
     project_id: UUID,
